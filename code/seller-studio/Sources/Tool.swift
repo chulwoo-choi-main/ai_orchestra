@@ -1,0 +1,64 @@
+import Foundation
+
+/// 코덱스와 안티그래비티 같은 명령줄 프로그램을 실행한다.
+enum Tool {
+    struct Result { let status: Int32; let output: String; let errors: String; var log: String { output + "\n" + errors } }
+
+    static func find(_ paths: [String]) -> URL? {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return paths.map { $0.replacingOccurrences(of: "~", with: home) }
+            .first { FileManager.default.isExecutableFile(atPath: $0) }.map { URL(fileURLWithPath: $0) }
+    }
+
+    /// 작업용 임시 폴더를 만들어 쓰고 지운다.
+    static func withFolder<T>(_ body: (URL) async throws -> T) async throws -> T {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("seller-studio-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        return try await body(dir)
+    }
+
+    static func run(_ exe: URL, _ args: [String], in dir: URL, input: String = "", timeout: TimeInterval, name: String) async throws -> Result {
+        // 입출력은 파일로 주고받는다. 파이프가 가득 차서 멈추는 일을 막는다.
+        let files = ["in", "out", "err"].map { dir.appendingPathComponent(".\($0).txt") }
+        try input.write(to: files[0], atomically: true, encoding: .utf8)
+        for file in files[1...] { FileManager.default.createFile(atPath: file.path, contents: nil) }
+        let process = Process()
+        process.executableURL = exe
+        process.arguments = args
+        process.currentDirectoryURL = dir
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = "\(NSHomeDirectory())/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        process.environment = env
+        process.standardInput = try FileHandle(forReadingFrom: files[0])
+        process.standardOutput = try FileHandle(forWritingTo: files[1])
+        process.standardError = try FileHandle(forWritingTo: files[2])
+        try process.run()
+        let start = Date()
+        while process.isRunning {
+            if Task.isCancelled { process.terminate(); throw CancellationError() }
+            if Date().timeIntervalSince(start) > timeout {
+                process.terminate()
+                throw AppError("\(name)의 답이 너무 늦어요. 잠시 뒤 다시 시도해 주세요.")
+            }
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+        func read(_ url: URL) -> String { (try? String(contentsOf: url, encoding: .utf8)) ?? "" }
+        return Result(status: process.terminationStatus, output: read(files[1]), errors: read(files[2]))
+    }
+}
+
+/// AI에게 받을 답의 형식(JSON Schema).
+enum Schema {
+    static let string = "{\"type\":\"string\"}"
+    static let integer = "{\"type\":\"integer\"}"
+    static let bool = "{\"type\":\"boolean\"}"
+    static let strings = array(string)
+    static func array(_ item: String) -> String { "{\"type\":\"array\",\"items\":\(item)}" }
+    static func oneOf(_ values: [String]) -> String { "{\"type\":\"string\",\"enum\":[\(values.map { "\"\($0)\"" }.joined(separator: ","))]}" }
+    static func object(_ fields: [(String, String)]) -> String {
+        let props = fields.map { "\"\($0.0)\":\($0.1)" }.joined(separator: ",")
+        let names = fields.map { "\"\($0.0)\"" }.joined(separator: ",")
+        return "{\"type\":\"object\",\"additionalProperties\":false,\"required\":[\(names)],\"properties\":{\(props)}}"
+    }
+}
