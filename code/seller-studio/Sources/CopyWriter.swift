@@ -41,9 +41,9 @@ enum CopyWriter {
         문구
         - caption: 화면에 크게 나오는 자막. 공백 포함 6~18자. 짧은 광고 카피체로, 강조할 낱말 하나를 *별표*로 감쌉니다. 이모지와 해시태그 금지.
         - label: 자막 위 작은 말, 8자 이내. 필요한 장면에만 쓰고 나머지는 빈 문자열.
-        - narration: 성우가 읽을 말. 공백 포함 18~38자.
+        - narration: 성우가 읽을 말. 공백 포함 18~38자, 한 장면에 한 문장.
           - 사람이 실제로 소리 내어 말할 때처럼 앞뒤가 이어지는 완성된 문장 하나로 씁니다. 낱말을 쉼표로 토막 내지 않고, 쉼표는 한 번까지만 씁니다.
-          - 존댓말 대신 라디오 광고나 친구의 추천처럼 편한 말투로 씁니다. 예: "아침 커피가 기다려지는 이유, 바로 이 컵이야.", "식탁에 올려 두기만 해도 분위기가 달라지거든."
+          - 부드러운 해요체로 씁니다. 자막은 짧은 카피, 음성은 차분한 광고 내레이션입니다. 예: "헤드보드 조명을 켜면 잠들기 전 시간이 한결 느긋해져요.", "오늘 밤부터 편하게 쉬어 보세요."
           - 느낌표는 쓰지 않습니다. 숫자와 영어는 소리 나는 대로 한글로 씁니다(예: 9,000원 → 구천 원, SS → 슈퍼싱글). 읽기 어려운 상품명은 한 번만 부릅니다.
           - 장면마다 말끝을 다르게 하고, 자막을 그대로 반복하지 않습니다. 이어서 읽으면 하나의 이야기가 되어야 합니다.
         - youtubeTitle: 40자 이내. youtubeDescription: 2~3문장. instagramCaption: 2~4문장. hashtags: 5~8개, # 없이.
@@ -186,12 +186,12 @@ enum CopyWriter {
 
     static func basicShorts(photos: [CGImage], info: ProductInfo) -> ShortsCopy {
         let name = info.name.trimmed.isEmpty ? "오늘의 상품" : info.name.trimmed
-        var lines = [(name, "\(name), 지금 만나 볼 시간이야.")]
+        var lines = [(name, "\(name), 지금 만나 보세요.")]
         lines += info.featureLines.prefix(4).map { ($0, $0) }
         while lines.count < min(4, max(3, photos.count)) {
-            lines.append(lines.count == 1 ? ("첫눈에 반하는 순간", "보자마자 마음이 가는 데는 이유가 있어.") : ("가까이 볼수록", "가까이서 볼수록 더 마음에 들 거야."))
+            lines.append(lines.count == 1 ? ("첫눈에 반하는 순간", "보자마자 마음이 가는 데는 이유가 있어요.") : ("가까이 볼수록", "가까이서 볼수록 더 마음에 들 거예요."))
         }
-        lines.append(("지금, 만나 봐", "자세한 이야기는 상품 페이지에서 만나 봐."))
+        lines.append(("지금, 만나 보세요", "자세한 이야기는 상품 페이지에서 만나 보세요."))
         // 이름에 따라 모양을 정해 상품마다 다르게 보이게 한다.
         let seed = name.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 9973 }, accent = RGB.dominant(in: photos[0])
         func pick(_ list: [String], _ step: Int) -> String { list[(seed / step) % list.count] }

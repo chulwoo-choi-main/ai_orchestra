@@ -4,19 +4,19 @@ import AVFoundation
 enum Audio {
     static let rate = 44100.0
 
-    /// 음성 엔진(Qwen3-TTS)을 설치한 곳. `install-voice.sh`가 만든다.
+    /// 음성 엔진(Supertonic 3)을 설치한 곳. `install-voice.sh`가 만든다.
     private static var engine: URL {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SellerStudio/voice")
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SellerStudio/voice-supertonic")
     }
 
-    /// 한국어 여성 음성(소희)으로 자연스럽게 말하듯 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
+    /// 한국어 여성 음성(F1)으로 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
     /// 맥 기본 음성은 약관에서 상업적 이용을 허용하지 않으므로 대신 쓰지 않는다.
     static func speak(_ lines: [String]) async throws -> [[Float]] {
         guard lines.contains(where: { !$0.trimmed.isEmpty }) else { return lines.map { _ in [] } }
         let python = engine.appendingPathComponent("env/bin/python"), model = engine.appendingPathComponent("model")
         guard let script = Bundle.main.url(forResource: "voice", withExtension: "py"),
               FileManager.default.isExecutableFile(atPath: python.path),
-              FileManager.default.fileExists(atPath: model.appendingPathComponent("model.safetensors").path) else {
+              FileManager.default.fileExists(atPath: model.appendingPathComponent("onnx/vocoder.onnx").path) else {
             throw AppError("음성 엔진이 설치되어 있지 않아요. code/seller-studio 폴더의 install-voice.sh를 실행하거나 음성 안내를 꺼 주세요.")
         }
         return try await Tool.withFolder { dir in
@@ -24,7 +24,11 @@ enum Audio {
             try JSONEncoder().encode(lines.map(\.trimmed)).write(to: file)
             let result = try await Tool.run(python, [script.path, model.path, file.path, dir.path], in: dir, timeout: 600, name: "음성 엔진")
             guard result.status == 0 else { throw AppError("음성을 만들지 못했어요. 다시 시도하거나 음성 안내를 꺼 주세요. (\(result.errors.trimmed.suffix(160)))") }
-            return try lines.enumerated().map { i, line in line.trimmed.isEmpty ? [] : try read(dir.appendingPathComponent("\(i).wav")) }
+            return try lines.enumerated().map { i, _ in
+                // 읽을 글자가 없는 문구는 파일이 없다.
+                let sound = dir.appendingPathComponent("\(i).wav")
+                return FileManager.default.fileExists(atPath: sound.path) ? try read(sound) : []
+            }
         }
     }
 
@@ -102,10 +106,10 @@ enum Audio {
             let level: Float = hasVoice ? 0.28 : 0.8
             for (i, value) in Audio.music(seconds: seconds, mood: mood).enumerated() { out[i] = value * level }
         }
-        for voice in voices {
-            let peak = voice.samples.map(abs).max() ?? 0
-            guard peak > 0 else { continue }
-            let start = Int(voice.at * rate), gain = 0.8 / peak
+        // 장면마다 목소리 크기가 달라지지 않게 전체를 같은 비율로 키운다.
+        let loudest = voices.compactMap { $0.samples.map(abs).max() }.max() ?? 0
+        for voice in voices where loudest > 0 {
+            let start = Int(voice.at * rate), gain = 0.8 / loudest
             for (i, value) in voice.samples.enumerated() where start + i < count { out[start + i] += value * gain }
         }
         let peak = out.map(abs).max() ?? 0

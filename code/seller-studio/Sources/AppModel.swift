@@ -35,6 +35,8 @@ final class AppModel: ObservableObject {
     @Published var excluded: Set<UUID> = []
     /// 숏폼 장면마다 새로 만든 이미지.
     @Published private(set) var shortsImages: [String: Asset] = [:]
+    /// 지금 보이는 영상을 만들 때의 AI 안내 문구
+    @Published private(set) var shortsNotice = ""
     var shortsShots: [Asset] { (shortsCopy?.shots ?? []).compactMap { shortsImages[$0.key] }.filter(\.staged) }
     /// 상세페이지 구역마다 새로 만든 이미지.
     @Published private(set) var detailImages: [String: Asset] = [:]
@@ -130,13 +132,15 @@ final class AppModel: ObservableObject {
                 }
                 try Task.checkCancellation()
                 shortsPhase = voice ? .working("광고 음성을 녹음하고 있어요", nil) : .working("영상을 만들고 있어요", 0)
-                let folder = try await Maker.shorts(copy: copy, info: info, images: images.filter { !excluded.contains($0.value.id) }, market: market, voice: voice, music: music) { value in
+                let used = images.filter { !excluded.contains($0.value.id) }
+                let folder = try await Maker.shorts(copy: copy, info: info, images: used, market: market, voice: voice, music: music) { value in
                     Task { @MainActor in
                         if self.shortsPhase.isWorking { self.shortsPhase = .working("영상을 만들고 있어요", value) }
                     }
                 }
                 shortsCopy = copy
                 shortsImages = images
+                shortsNotice = Maker.notice(copy, images: used, voice: voice)
                 if source == .ai { DesignHistory.shorts.add(copy.signature) }
                 shortsFolder = folder
                 shortsPhase = .done

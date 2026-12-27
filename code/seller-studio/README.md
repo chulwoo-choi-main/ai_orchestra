@@ -8,13 +8,13 @@
 
 코덱스(`codex`)와 안티그래비티(`agy`)가 설치되고 로그인되어 있어야 한다. 둘 다 없으면 [AI 없이 만들기]만 쓸 수 있다.
 
-숏폼 음성은 Qwen3-TTS의 소희 목소리를 쓴다. 애플 실리콘 맥에서 처음 한 번 설치한다(약 4GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다.
+숏폼 음성은 Supertonic 3의 여성 목소리 F1을 쓴다. 애플 실리콘 맥에서 처음 한 번 설치한다(약 0.6GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
 
 ```bash
 ./install-voice.sh
 ```
 
-설치 위치는 `~/Library/Application Support/SellerStudio/voice`이고, 지우려면 이 폴더를 삭제한다.
+설치 위치는 `~/Library/Application Support/SellerStudio/voice-supertonic`이고, 지우려면 이 폴더를 삭제한다.
 
 이미지는 이 맥에서 FLUX.2 klein 4B로 만든다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 6GB). 설치하지 않으면 안티그래비티로 만들며, 안티그래비티에는 사용 한도가 있다.
 
@@ -39,7 +39,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | `Studio.swift` | 비슷한 상품 비교, 이미지 모델이 없을 때의 이미지 생성 |
 | `CopyWriter.swift` | 문구 작성, 적지 않은 사실 찾기, AI 없이 만드는 기본 문구 |
 | `ShortsRenderer.swift`, `Audio.swift` | 상품마다 다른 영상, 음성, 배경음악 |
-| `tools/voice.py` | 광고 문구를 소희 목소리로 읽기. 말투 지시도 여기에 있다 |
+| `tools/voice.py` | 광고 문구를 F1 목소리로 읽고 장면별로 나누기 |
 | `ImageEngine.swift`, `tools/image.py` | 이 맥에 설치한 모델로 이미지 만들기 |
 | `DetailPage.swift` | 상품마다 다른 상세페이지의 구성과 HTML |
 | `Illustrator.swift` | 숏폼 장면과 상세페이지 설명에 맞는 이미지 생성·검사 |

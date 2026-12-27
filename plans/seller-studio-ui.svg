@@ -54,7 +54,7 @@
 <rect x="488" y="564" width="106" height="38" rx="8" fill="#24508c"/>
 <text x="541" y="592" font-size="26" fill="#fff" font-weight="800" text-anchor="middle">담아내는</text>
 <text x="376" y="634" font-size="28" fill="#1d2433" font-weight="800" text-anchor="start">블루</text>
-<text x="376" y="690" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">AI로 연출한 이미지</text>
+<text x="376" y="690" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">AI로 연출한 이미지 · AI 음성</text>
 <rect x="366" y="718" width="323" height="28" rx="8" fill="#1d2433" stroke="none" />
 <text x="380" y="737" font-size="12" fill="#fff" font-weight="500" text-anchor="start">▶  ━━━━━━━━━━━━━━━</text>
 <rect x="725" y="130" width="435" height="62" rx="8" fill="#fdeedb" stroke="none" />
@@ -90,7 +90,7 @@
 <text x="733" y="612" font-size="12" fill="#1d2433" font-weight="500" text-anchor="start">햇살까지 *담아내는* 블루</text>
 <text x="725" y="639" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">음성</text>
 <rect x="725" y="645" width="435" height="28" rx="6" fill="#fff" stroke="#c9ced8" />
-<text x="733" y="664" font-size="12" fill="#1d2433" font-weight="500" text-anchor="start">식탁에 올려 두기만 해도 분위기가 달라지거든.</text>
+<text x="733" y="664" font-size="12" fill="#1d2433" font-weight="500" text-anchor="start">식탁에 올려 두기만 해도 분위기가 달라져요.</text>
 <text x="725" y="696" font-size="12" fill="#6b7385" font-weight="500" text-anchor="start">장면 2 …  (스크롤)</text>
 <rect x="725" y="732" width="170" height="28" rx="6" fill="#e6e9ef" stroke="none" />
 <text x="810.0" y="751.0" font-size="13" fill="#1d2433" font-weight="500" text-anchor="middle">고친 문구로 다시 만들기</text>

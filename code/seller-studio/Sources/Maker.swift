@@ -3,6 +3,14 @@ import Foundation
 
 /// 화면과 명령줄이 함께 쓰는 제작 과정. 실패하거나 취소하면 만들던 폴더를 지운다.
 enum Maker {
+    /// 올릴 글 끝에 붙이는 AI 안내. 음성 모델의 라이선스는 AI가 만든 음성임을 알리도록 정한다.
+    static func notice(_ copy: ShortsCopy, images: [String: Asset], voice: Bool) -> String {
+        let staged = copy.shots.contains { images[$0.key]?.staged == true }
+        let voiced = voice && copy.scenes.contains { !$0.narration.trimmed.isEmpty }
+        let made = [staged ? "이미지" : nil, voiced ? "음성" : nil].compactMap { $0 }
+        return made.isEmpty ? "" : "\n\n※ AI로 만든 \(made.joined(separator: "와 "))\(voiced ? "이" : "가") 들어 있어요."
+    }
+
     static func shorts(copy: ShortsCopy, info: ProductInfo, images: [String: Asset], market: MarketReport?, voice: Bool, music: Bool, root: URL = Output.root,
                        progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let folder = try Output.newFolder(name: copy.productName, kind: "숏폼", root: root)
@@ -15,7 +23,8 @@ enum Maker {
             let video = work.appendingPathComponent("video.mp4")
             try await ShortsRenderer.render(copy: copy, info: info, images: images, voice: voice, music: music, to: video, progress: progress)
             try FileManager.default.moveItem(at: video, to: Output.file("mp4", in: folder))
-            let text = "[유튜브 쇼츠]\n\(copy.youtubeText)\n\n\n[인스타그램 릴스]\n\(copy.instagramText)\n" + (assets.contains(where: \.staged) ? "\n\n[안내]\nAI로 연출한 이미지가 들어 있어요. 올릴 때 AI 콘텐츠 표시 항목이 있으면 확인해 주세요.\n" : "")
+            let notice = notice(copy, images: images, voice: voice)
+            let text = "[유튜브 쇼츠]\n\(copy.youtubeText)\(notice)\n\n\n[인스타그램 릴스]\n\(copy.instagramText)\(notice)\n" + (notice.isEmpty ? "" : "\n\n[안내]\n올릴 때 AI 콘텐츠 표시 항목이 있으면 확인해 주세요. 위의 AI 안내 문구는 지우지 마세요.\n")
             try text.write(to: folder.appendingPathComponent("업로드 문구.txt"), atomically: true, encoding: .utf8)
             try saveMaterials(assets, market, in: folder)
             return folder

@@ -292,8 +292,8 @@ struct ShortsTab: View {
                             CheckList(items: copy.wrappedValue.checkItems)
                             PrepPanel(model: model, staged: model.shortsShots)
                             HStack {
-                                Button(copied == "y" ? "복사했어요" : "유튜브 문구 복사") { copyText(copy.wrappedValue.youtubeText); copied = "y" }
-                                Button(copied == "i" ? "복사했어요" : "인스타그램 문구 복사") { copyText(copy.wrappedValue.instagramText); copied = "i" }
+                                Button(copied == "y" ? "복사했어요" : "유튜브 문구 복사") { copyText(copy.wrappedValue.youtubeText + model.shortsNotice); copied = "y" }
+                                Button(copied == "i" ? "복사했어요" : "인스타그램 문구 복사") { copyText(copy.wrappedValue.instagramText + model.shortsNotice); copied = "i" }
                             }
                             Text("장면별 문구").font(.headline)
                             Text("[숏폼 생성]을 다시 누르면 디자인과 이미지까지 새로 만들어요. *별표*로 감싼 말은 강조돼요.").font(.caption).foregroundStyle(.secondary)

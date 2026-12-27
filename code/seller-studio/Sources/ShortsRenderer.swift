@@ -73,7 +73,7 @@ enum ShortsRenderer {
             let reading = min(4.2, max(2.2, 1.3 + Double(scene.caption.count) * 0.08))
             let isLast = i == copy.scenes.count - 1
             let duration = max(reading, Double(voices[i].count) / Audio.rate + 0.55) + (isLast ? 1.1 : 0)
-            scenes.append(try makeScene(scene, copy: copy, info: info, asset: images["\(i)"], index: i, isLast: isLast, look: look, start: time, duration: duration))
+            scenes.append(try makeScene(scene, copy: copy, info: info, asset: images["\(i)"], voiced: !voices[i].isEmpty, index: i, isLast: isLast, look: look, start: time, duration: duration))
             tracks.append((time + 0.3, voices[i]))
             time += duration
         }
@@ -83,7 +83,7 @@ enum ShortsRenderer {
 
     // MARK: 장면 준비
 
-    private static func makeScene(_ scene: ShortsCopy.Scene, copy: ShortsCopy, info: ProductInfo, asset: Asset?, index: Int, isLast: Bool,
+    private static func makeScene(_ scene: ShortsCopy.Scene, copy: ShortsCopy, info: ProductInfo, asset: Asset?, voiced: Bool, index: Int, isLast: Bool,
                                   look: Look, start: Double, duration: Double) throws -> Scene {
         var layout = scene.layout, pieces: [Piece] = [], ribbons: [(CGImage, RGB)] = [], veil: (Bool, Bool)?
         var photo: CGImage?, frame = CGRect.zero, mask = Mask.none
@@ -186,8 +186,12 @@ enum ShortsRenderer {
                 ribbons = fills.map { (plain(String(repeating: "\(words)  ✦  ", count: max(4, 60 / max(1, words.count))), look: look, width: 6000, size: 62, color: $0.textColor), $0) }
             }
         }
-        if asset?.staged == true, photo != nil {
-            let image = plain("AI로 연출한 이미지", look: look, width: 400, size: 26, color: (veil != nil || layout == "sticker") ? .white : background.textColor, simple: true, shadow: veil != nil || layout == "sticker")
+        // 음성 모델의 라이선스는 AI가 만든 음성임을 알리도록 정한다.
+        let notice = [asset?.staged == true && photo != nil ? "AI로 연출한 이미지" : nil, voiced ? "AI 음성" : nil].compactMap { $0 }.joined(separator: " · ")
+        if !notice.isEmpty {
+// 사진 위에서는 밝기와 상관없이 읽히게 짙은 상자를 깐다.
+            let image = veil != nil || layout == "sticker" ? label(notice, look: look, fill: .ink, size: 26)
+                : plain(notice, look: look, width: 500, size: 26, color: background.textColor, simple: true)
             pieces.append(Piece(image: image, frame: CGRect(x: textX, y: 1612, width: CGFloat(image.width) / 2, height: CGFloat(image.height) / 2), delay: 0, still: true))
         }
 
