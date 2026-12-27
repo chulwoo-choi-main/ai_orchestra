@@ -9,7 +9,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$WORK/icon.iconset" di
 
 swiftc -O -swift-version 5 -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/SellerStudio" Sources/*.swift
 
-cp tools/voice.py "$APP/Contents/Resources/"
+cp tools/voice.py tools/image.py "$APP/Contents/Resources/"
 swift tools/icon.swift "$WORK/icon.png"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$WORK/icon.png" --out "$WORK/icon.iconset/icon_${s}x${s}.png" >/dev/null

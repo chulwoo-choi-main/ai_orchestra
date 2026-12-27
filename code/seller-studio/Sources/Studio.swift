@@ -49,56 +49,40 @@ struct MarketReport: Codable {
     }
 }
 
-/// 숏폼과 상세페이지가 함께 쓰는 준비물.
+/// 숏폼과 상세페이지가 함께 쓰는 비교 결과.
 struct Prep {
     var key: String
     var market: MarketReport?
-    var staged: [Asset] = []
     /// 빠진 단계를 판매자에게 알리는 말.
     var notes: [String] = []
+    var outOfQuota = false
+}
+
+/// 안티그래비티 사용 한도를 다 쓴 경우.
+struct QuotaError: LocalizedError {
+    let wait: String
+    var errorDescription: String? { "안티그래비티 사용 한도를 다 썼어요. \(wait)에 다시 쓸 수 있어요." }
 }
 
 enum Studio {
-    static let shotCount = 4
-
-    private struct Direction: Codable {
-        struct Shot: Codable { var scene: String }
-        var product: String
-        var shots: [Shot]
-    }
-    private struct Review: Codable {
-        struct Item: Codable { var number: Int; var same: Bool }
-        var items: [Item]
-    }
     private struct Reply: Decodable { var conversation_id: String; var status: String }
 
-    /// 비교 -> 기획 -> 이미지 -> 검사. 코덱스 오류만 멈추고, 나머지는 빠진 채로 계속한다.
-    static func prepare(photos: [CGImage], info: ProductInfo, key: String, reuse: Prep?,
-                        step: @escaping @Sendable (String) -> Void) async throws -> Prep {
-        var prep = Prep(key: key, market: reuse?.market, staged: reuse?.staged ?? [])
+    // MARK: 비교 (안티그래비티)
+
+    /// 비슷한 상품만 비교한다. 이미 비교했으면 그대로 쓴다.
+    static func compare(photos: [CGImage], info: ProductInfo, key: String, reuse: Prep?, step: @escaping @Sendable (String) -> Void) async throws -> Prep {
+        var prep = Prep(key: key, market: reuse?.market)
         if prep.market == nil {
             step("1/4 쿠팡, 스마트스토어 등에서 비슷한 상품을 비교하고 있어요\n1~2분 걸려요")
-            do { prep.market = try await research(photos: photos, info: info) } catch is CancellationError { throw CancellationError() } catch {
+            do { prep.market = try await research(photos: photos, info: info) } catch is CancellationError { throw CancellationError() } catch let error as QuotaError {
+                prep.outOfQuota = true
+                prep.notes.append("\(error.localizedDescription) 이번에는 비슷한 상품 비교 없이 만들었어요.")
+            } catch {
                 prep.notes.append("비슷한 상품을 비교하지 못해 비교 없이 만들었어요. (\(error.localizedDescription))")
-            }
-        }
-        if prep.staged.isEmpty {
-            step("2/4 어떤 장면으로 보여 줄지 정하고 있어요")
-            let direction = try await direct(photos: photos, info: info, market: prep.market)
-            step("3/4 연출 이미지를 만들고 있어요\n1~2분 걸려요")
-            let made = try await shoot(direction, photos: photos)
-            if made.isEmpty {
-                prep.notes.append("연출 이미지를 만들지 못해 등록한 사진으로만 만들었어요. 안티그래비티 로그인과 사용 한도를 확인해 주세요.")
-            } else {
-                step("4/4 상품 모습이 달라진 이미지가 없는지 검사하고 있어요")
-                prep.staged = try await review(made, photos: photos)
-                if prep.staged.isEmpty { prep.notes.append("연출 이미지 \(made.count)장이 모두 실제 상품과 달라 보여서 뺐어요. 등록한 사진으로만 만들었어요.") }
             }
         }
         return prep
     }
-
-    // MARK: 1. 비교 (안티그래비티)
 
     private static func research(photos: [CGImage], info: ProductInfo) async throws -> MarketReport {
         // 먼저 사진을 보고 검색할 말을 정한다.
@@ -134,43 +118,10 @@ enum Studio {
         }
     }
 
-    // MARK: 2. 기획 (코덱스)
+    // MARK: 이미지 엔진이 없을 때 쓰는 안티그래비티
 
-    private static func direct(photos: [CGImage], info: ProductInfo, market: MarketReport?) async throws -> Direction {
-        let prompt = CopyWriter.facts(info) + "\n" + CopyWriter.marketText(market) + """
-
-        당신은 상품 사진 감독입니다. 첨부한 실제 상품 사진을 보고, 더 사고 싶어지는 연출 사진 \(shotCount)장을 기획하세요.
-        명령 실행이나 파일 읽기는 하지 말고 바로 답하세요.
-        - product: 판매 상품의 겉모습(종류, 색, 모양, 눈에 띄는 부분)을 두 문장 이내로 정확히 설명합니다. 소품은 빼세요.
-        - shots.scene: 장소, 빛, 구도, 어울리는 소품을 한두 문장으로 씁니다. \(shotCount)장이 서로 다른 장소와 거리여야 합니다.
-          1번은 첫 화면에 쓸 대표 장면, 2번은 실제로 쓰는 장면, 3번은 상품의 장점이 보이는 가까운 장면, 4번은 분위기가 다른 장면입니다.
-        - 비슷한 상품들과 달라 보이도록 이 상품만의 색과 모양이 돋보이는 배경을 고릅니다.
-        - 사람은 손까지만 나올 수 있습니다. 얼굴, 어린이, 유명 장소, 다른 브랜드, 글자는 넣지 않습니다.
-        - 판매자가 적지 않은 기능(예: 방수, 전자레인지 사용)이나 구성품을 보여 주는 장면은 만들지 않습니다.
-        """
-        let schema = Schema.object([("product", Schema.string), ("shots", Schema.array(Schema.object([("scene", Schema.string)])))])
-        return try await CopyWriter.ask(prompt, schema: schema, photos: Array(photos.prefix(4)))
-    }
-
-    // MARK: 3. 이미지 (안티그래비티)
-
-    private static func shoot(_ direction: Direction, photos: [CGImage]) async throws -> [Asset] {
-        let references = photos.prefix(3).compactMap { $0.fitted(maxSide: 1024)?.jpeg(quality: 0.9) }
-        return try await withThrowingTaskGroup(of: (Int, CGImage?).self) { group in
-            for (i, shot) in direction.shots.prefix(shotCount).enumerated() {
-                group.addTask {
-                    do { return (i, try await shootOne(shot.scene, product: direction.product, references: references)) } catch is CancellationError {
-                        throw CancellationError()
-                    } catch { return (i, nil) }
-                }
-            }
-            var made: [(Int, CGImage)] = []
-            for try await (i, image) in group { if let image { made.append((i, image)) } }
-            return made.sorted { $0.0 < $1.0 }.map { Asset(image: $0.1, staged: true) }
-        }
-    }
-
-    private static func shootOne(_ scene: String, product: String, references: [Data]) async throws -> CGImage? {
+    /// 안티그래비티로 이미지 1장을 만든다.
+    static func generate(_ request: String, references: [Data]) async throws -> CGImage? {
         try await Tool.withFolder { dir in
             var names: [String] = []
             for (i, data) in references.enumerated() {
@@ -180,10 +131,7 @@ enum Studio {
             }
             let prompt = """
             다음 파일을 참조 이미지로 써서, 이미지 생성 기능으로 상품 연출 사진을 1장 만들어 줘: \(names.joined(separator: ", "))
-            상품: \(product)
-            장면: \(scene)
-            참조 사진 속 상품의 모양, 색, 비율, 무늬를 그대로 유지해. 참조 사진에 있던 다른 소품은 빼.
-            세로 9:16 비율. 상품은 화면 가운데에 온전히 나오게 하고, 위쪽 3분의 1은 글자를 올릴 수 있게 단순한 배경으로 비워 둬.
+            \(request)
             실제 사진처럼 자연스럽게. 글자, 로고, 워터마크, 사람 얼굴은 넣지 마. 코드로 그리지 마.
             이미지가 완성될 때까지 기다린 뒤 파일 경로를 답해.
             """
@@ -202,29 +150,18 @@ enum Studio {
         }
     }
 
-    // MARK: 4. 검사 (코덱스)
-
-    private static func review(_ made: [Asset], photos: [CGImage]) async throws -> [Asset] {
-        let originals = Array(photos.prefix(3))
-        let prompt = """
-        첨부 이미지 중 1~\(originals.count)번은 실제 상품 사진이고, \(originals.count + 1)~\(originals.count + made.count)번은 AI로 만든 연출 이미지입니다.
-        연출 이미지마다 판매 상품이 실제 상품과 같은 상품으로 보이는지 엄격하게 검사하세요. 명령 실행이나 파일 읽기는 하지 말고 바로 답하세요.
-        - 상품의 모양, 색, 비율, 무늬, 부품 수가 달라졌거나, 상품이 안 보이거나, 형태가 뭉개졌거나, 글자나 로고, 사람 얼굴이 생겼으면 same은 false입니다.
-        - 조명에 따른 자연스러운 밝기 차이와 배경, 소품의 차이는 괜찮습니다.
-        - number에는 첨부 순서 번호를 적고, 연출 이미지를 하나도 빠뜨리지 마세요.
-        """
-        let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("same", Schema.bool)])))])
-        let result: Review = try await CopyWriter.ask(prompt, schema: schema, photos: originals + made.map(\.image))
-        // 통과했다고 확인된 이미지만 쓴다.
-        let passed = Set(result.items.filter(\.same).map(\.number))
-        return made.enumerated().filter { passed.contains(originals.count + $0.offset + 1) }.map(\.element)
-    }
-
     private static func gemini(_ args: [String], in dir: URL, timeout: TimeInterval) async throws -> String {
         guard let agy = Tool.find(["~/.local/bin/agy", "/opt/homebrew/bin/agy", "/usr/local/bin/agy"]) else {
             throw AppError("안티그래비티가 설치되어 있지 않아요")
         }
         let result = try await Tool.run(agy, ["--print-timeout", "\(Int(timeout) - 10)s", "--output-format", "json"] + args, in: dir, timeout: timeout, name: "안티그래비티")
+        if result.log.localizedCaseInsensitiveContains("quota reached") || result.log.contains("RESOURCE_EXHAUSTED") {
+            var wait = "한도가 다시 채워진 뒤"
+            if let hours = result.log.firstMatch(of: #/Resets in (\d+)h/#).flatMap({ Int($0.output.1) }) {
+                wait = hours >= 24 ? "약 \(hours / 24)일 \(hours % 24)시간 뒤" : "약 \(max(1, hours))시간 뒤"
+            }
+            throw QuotaError(wait: wait)
+        }
         guard result.status == 0, !result.output.trimmed.isEmpty else { throw AppError("안티그래비티의 로그인이나 사용 한도를 확인해 주세요") }
         return result.output
     }

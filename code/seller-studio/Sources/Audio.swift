@@ -9,7 +9,7 @@ enum Audio {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SellerStudio/voice")
     }
 
-    /// 광고 성우 톤의 한국어 여성 음성(소희)으로 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
+    /// 한국어 여성 음성(소희)으로 자연스럽게 말하듯 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
     /// 맥 기본 음성은 약관에서 상업적 이용을 허용하지 않으므로 대신 쓰지 않는다.
     static func speak(_ lines: [String]) async throws -> [[Float]] {
         guard lines.contains(where: { !$0.trimmed.isEmpty }) else { return lines.map { _ in [] } }
@@ -22,7 +22,7 @@ enum Audio {
         return try await Tool.withFolder { dir in
             let file = dir.appendingPathComponent("lines.json")
             try JSONEncoder().encode(lines.map(\.trimmed)).write(to: file)
-            let result = try await Tool.run(python, [script.path, model.path, file.path, dir.path], in: dir, timeout: 300, name: "음성 엔진")
+            let result = try await Tool.run(python, [script.path, model.path, file.path, dir.path], in: dir, timeout: 600, name: "음성 엔진")
             guard result.status == 0 else { throw AppError("음성을 만들지 못했어요. 다시 시도하거나 음성 안내를 꺼 주세요. (\(result.errors.trimmed.suffix(160)))") }
             return try lines.enumerated().map { i, line in line.trimmed.isEmpty ? [] : try read(dir.appendingPathComponent("\(i).wav")) }
         }
@@ -51,11 +51,17 @@ enum Audio {
         return Array(samples[first...last])
     }
 
-    /// 부드러운 건반 느낌의 반복 음악.
-    static func music(seconds: Double) -> [Float] {
+    /// 건반 느낌의 반복 음악. 글씨 느낌(mood)에 맞춰 빠르기, 화음, 박자가 달라진다.
+    static func music(seconds: Double, mood: String) -> [Float] {
         let count = Int(seconds * rate)
         var out = [Float](repeating: 0, count: count)
-        let eighth = 60.0 / 104 / 2
+        let (bpm, chords, pattern, kick, ring): (Double, [[Int]], [Int], [Int], Double) = switch mood {
+        case "impact": (124, [[57, 60, 64, 67], [53, 57, 60, 64], [60, 64, 67, 71], [55, 59, 62, 65]], [0, 3, 1, 3, 2, 3, 1, 2], [0, 2, 4, 6], 0.18)
+        case "elegant": (78, [[62, 65, 69, 72], [58, 62, 65, 69], [53, 57, 60, 64], [60, 64, 67, 70]], [0, 1, 2, 3, 2, 1, 2, 1], [], 0.55)
+        case "modern": (100, [[64, 67, 71, 74], [60, 64, 67, 71], [55, 59, 62, 66], [62, 66, 69, 73]], [0, 2, 3, 0, 2, 3, 1, 2], [0, 3, 6], 0.22)
+        default: (104, [[60, 64, 67, 71], [57, 60, 64, 67], [65, 69, 72, 76], [55, 59, 62, 67]], [0, 2, 1, 3, 2, 1, 3, 2], [0, 4], 0.28)
+        }
+        let eighth = 60.0 / bpm / 2
         func hz(_ midi: Int) -> Double { 440 * pow(2, Double(midi - 69) / 12) }
         func add(_ at: Double, _ length: Double, _ level: Double, _ wave: (Double) -> Double) {
             let start = Int(at * rate)
@@ -70,15 +76,13 @@ enum Audio {
                 return env * (sin(w * t) + 0.35 * sin(2 * w * t) * exp(-t * 5) + 0.12 * sin(3 * w * t) * exp(-t * 9))
             }
         }
-        let chords = [[60, 64, 67, 71], [57, 60, 64, 67], [65, 69, 72, 76], [55, 59, 62, 67]]
-        let pattern = [0, 2, 1, 3, 2, 1, 3, 2]
         var step = 0
         while Double(step) * eighth < seconds {
             let at = Double(step) * eighth, beat = step % 8, chord = chords[step / 8 % 4]
-            pluck(at, chord[pattern[beat]] + 12, 0.16, 0.28)
+            pluck(at, chord[pattern[beat]] + 12, 0.16, ring)
             if beat == 0 { for note in chord { pluck(at, note, 0.09, 0.9) } }
             if beat == 0 || beat == 5 { pluck(at, chord[0] - 24, 0.30, 0.45) }
-            if beat % 4 == 0 { add(at, 0.18, 0.35) { t in sin(2 * .pi * (48 * t + 3.2 * (1 - exp(-t * 32)))) * exp(-t * 20) } }
+            if kick.contains(beat) { add(at, 0.18, 0.35) { t in sin(2 * .pi * (48 * t + 3.2 * (1 - exp(-t * 32)))) * exp(-t * 20) } }
             step += 1
         }
         let fadeIn = Int(0.3 * rate), fadeOut = Int(1.2 * rate)
@@ -90,13 +94,13 @@ enum Audio {
     }
 
     /// 음성과 음악을 섞는다. 음성이 있으면 음악을 낮춘다.
-    static func mix(seconds: Double, voices: [(at: Double, samples: [Float])], music: Bool) -> [Float] {
+    static func mix(seconds: Double, voices: [(at: Double, samples: [Float])], music: Bool, mood: String) -> [Float] {
         let count = Int(seconds * rate)
         var out = [Float](repeating: 0, count: count)
         let hasVoice = voices.contains { !$0.samples.isEmpty }
         if music {
             let level: Float = hasVoice ? 0.28 : 0.8
-            for (i, value) in Audio.music(seconds: seconds).enumerated() { out[i] = value * level }
+            for (i, value) in Audio.music(seconds: seconds, mood: mood).enumerated() { out[i] = value * level }
         }
         for voice in voices {
             let peak = voice.samples.map(abs).max() ?? 0

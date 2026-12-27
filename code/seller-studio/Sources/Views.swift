@@ -197,21 +197,22 @@ struct EnhanceToggle: View {
     @ObservedObject var model: AppModel
     var body: some View {
         Toggle("비교·연출 이미지", isOn: $model.enhance)
-            .help("쿠팡, 스마트스토어 등의 비슷한 상품과 비교하고 연출 이미지를 만들어요. 처음 한 번은 3~5분 걸려요.")
+            .help("쿠팡, 스마트스토어 등의 비슷한 상품과 비교하고 설명에 맞는 이미지를 새로 만들어요. 7~12분 걸려요.")
     }
 }
 
 /// 연출 이미지와 비슷한 상품 비교. 두 탭이 함께 쓴다.
 struct PrepPanel: View {
     @ObservedObject var model: AppModel
+    var staged: [Asset]
 
     var body: some View {
-        if let prep = model.prep {
-            if !prep.staged.isEmpty {
+        Group {
+            if !staged.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("연출 이미지").font(.headline)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 64, maximum: 84), spacing: 8)], alignment: .leading, spacing: 8) {
-                        ForEach(Array(prep.staged.enumerated()), id: \.element.id) { i, asset in
+                        ForEach(Array(staged.enumerated()), id: \.element.id) { i, asset in
                             let off = model.excluded.contains(asset.id)
                             Button { if off { model.excluded.remove(asset.id) } else { model.excluded.insert(asset.id) } } label: {
                                 Image(decorative: asset.image, scale: 1).resizable().scaledToFill()
@@ -225,11 +226,9 @@ struct PrepPanel: View {
                         }
                     }
                     Text("마음에 들지 않는 이미지를 눌러 빼고 [고친 문구로 다시 만들기]를 누르세요.").font(.caption).foregroundStyle(.secondary)
-                    Button("비교와 연출 이미지 새로 만들기") { model.resetPrep() }.controlSize(.small).disabled(model.isWorking)
-                        .help("누른 뒤 생성 버튼을 누르면 처음부터 다시 만들어요.")
                 }
             }
-            if let market = prep.market {
+            if let market = model.prep?.market {
                 DisclosureGroup("비슷한 상품 비교") {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(Array(market.products.enumerated()), id: \.offset) { _, product in
@@ -242,6 +241,7 @@ struct PrepPanel: View {
                         Text("가격대: \(market.priceRange)").font(.callout)
                         Text("구매자가 궁금해하는 점").font(.callout.bold())
                         ForEach(Array(market.buyerQuestions.enumerated()), id: \.offset) { Text("• \($0.element)").font(.callout) }
+                        Button("다음에 새로 비교하기") { model.resetPrep() }.controlSize(.small).disabled(model.isWorking)
                         Text("AI가 웹에서 찾은 내용이라 실제와 다를 수 있어요. 링크에서 확인해 주세요.").font(.caption).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
@@ -290,15 +290,17 @@ struct ShortsTab: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             CheckList(items: copy.wrappedValue.checkItems)
-                            PrepPanel(model: model)
+                            PrepPanel(model: model, staged: model.shortsShots)
                             HStack {
                                 Button(copied == "y" ? "복사했어요" : "유튜브 문구 복사") { copyText(copy.wrappedValue.youtubeText); copied = "y" }
                                 Button(copied == "i" ? "복사했어요" : "인스타그램 문구 복사") { copyText(copy.wrappedValue.instagramText); copied = "i" }
                             }
                             Text("장면별 문구").font(.headline)
+                            Text("[숏폼 생성]을 다시 누르면 디자인과 이미지까지 새로 만들어요. *별표*로 감싼 말은 강조돼요.").font(.caption).foregroundStyle(.secondary)
                             ForEach(copy.scenes.indices, id: \.self) { i in
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text("장면 \(i + 1)").font(.callout.bold())
+                                    EditField(title: "작은 말", text: copy.scenes[i].label)
                                     EditField(title: "자막", text: copy.scenes[i].caption)
                                     EditField(title: "음성", text: copy.scenes[i].narration)
                                 }
@@ -367,26 +369,26 @@ struct DetailTab: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             CheckList(items: copy.wrappedValue.checkItems)
-                            PrepPanel(model: model)
+                            PrepPanel(model: model, staged: model.detailShots)
                             Text("문구").font(.headline)
+                            Text("[상세페이지 만들기]를 다시 누르면 디자인과 이미지까지 새로 만들어요.").font(.caption).foregroundStyle(.secondary)
                             EditField(title: "제목", text: copy.headline)
                             EditField(title: "설명", text: copy.subheadline)
-                            EditField(title: "공감 제목", text: copy.empathyTitle)
-                            EditField(title: "공감 내용", text: copy.empathyBody)
-                            ForEach(copy.points.indices, id: \.self) { i in
-                                EditField(title: "장점 \(i + 1) 제목", text: copy.points[i].title)
-                                EditField(title: "장점 \(i + 1) 내용", text: copy.points[i].body)
+                            ForEach(copy.sections.indices, id: \.self) { i in
+                                Text("구역 \(i + 1)").font(.callout.bold())
+                                EditField(title: "작은 말", text: copy.sections[i].label)
+                                EditField(title: "제목", text: copy.sections[i].title)
+                                EditField(title: "내용", text: copy.sections[i].body)
+                                ForEach(copy.sections[i].items.indices, id: \.self) { n in EditField(title: "항목 \(n + 1)", text: copy.sections[i].items[n]) }
                             }
-                            ForEach(copy.highlights.indices, id: \.self) { i in EditField(title: "핵심 장점 \(i + 1)", text: copy.highlights[i]) }
                             ForEach(copy.faqs.indices, id: \.self) { i in
                                 EditField(title: "질문 \(i + 1)", text: copy.faqs[i].question)
                                 EditField(title: "답 \(i + 1)", text: copy.faqs[i].answer)
                             }
-                            ForEach(copy.recommendedFor.indices, id: \.self) { i in EditField(title: "추천 대상 \(i + 1)", text: copy.recommendedFor[i]) }
                             ForEach(copy.specs.indices, id: \.self) { i in
                                 EditField(title: "상품 정보: \(copy.wrappedValue.specs[i].label)", text: copy.specs[i].value)
                             }
-                            Text("칸을 비우면 그 내용은 빠져요.").font(.caption).foregroundStyle(.secondary)
+                            Text("칸을 비우면 그 내용은 빠져요. *별표*로 감싼 말은 강조색으로 보여요.").font(.caption).foregroundStyle(.secondary)
                         }
                         .padding(.trailing, 12)
                     }

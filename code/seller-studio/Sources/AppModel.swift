@@ -29,13 +29,16 @@ final class AppModel: ObservableObject {
     @Published var detailCopy: DetailCopy?
     @Published var detailFolder: URL?
 
-    /// 비교와 연출 이미지를 쓸지. 결과는 두 탭이 함께 쓴다.
+    /// 비교와 연출 이미지를 쓸지. 비교 결과는 두 탭이 함께 쓴다.
     @Published var enhance = true
     @Published var prep: Prep?
     @Published var excluded: Set<UUID> = []
-    /// 결과를 만들 때 쓴 이미지. 문구만 고쳐 다시 만들 때 번호가 어긋나지 않게 보관한다.
-    private var shortsAssets: [Asset] = []
-    private var detailAssets: [Asset] = []
+    /// 숏폼 장면마다 새로 만든 이미지.
+    @Published private(set) var shortsImages: [String: Asset] = [:]
+    var shortsShots: [Asset] { (shortsCopy?.shots ?? []).compactMap { shortsImages[$0.key] }.filter(\.staged) }
+    /// 상세페이지 구역마다 새로 만든 이미지.
+    @Published private(set) var detailImages: [String: Asset] = [:]
+    var detailShots: [Asset] { (detailCopy?.shots ?? []).compactMap { detailImages[$0.key] }.filter(\.staged) }
 
     var isWorking: Bool { shortsPhase.isWorking || detailPhase.isWorking }
 
@@ -79,27 +82,16 @@ final class AppModel: ObservableObject {
 
     enum Source { case ai, basic, edited }
 
-    /// 비교와 연출 이미지를 준비한다. 사진과 상품 정보가 그대로면 전에 만든 것을 쓴다.
-    private func prepare(_ photos: [Photo], _ info: ProductInfo, step: @escaping @MainActor (String) -> Void) async throws -> Prep {
+    /// 비교 결과는 두 탭이 함께 쓴다. 이미지는 문구가 정해진 뒤 설명에 맞춰 새로 만든다.
+    private func compare(_ photos: [Photo], _ info: ProductInfo, step: @escaping @MainActor (String) -> Void) async throws -> Prep {
         guard enhance else { return Prep(key: "") }
-        let key = photos.map(\.digest).joined() + "|" + info.name + "|" + info.features
-        let old = prep?.key == key ? prep : nil
-        if let old, old.market != nil, !old.staged.isEmpty { return old }
-        let result = try await Studio.prepare(photos: photos.map(\.image), info: info, key: key, reuse: old) { text in
-            Task { @MainActor in step(text) }
-        }
+        let key = prepKey(photos, info), old = prep?.key == key ? prep : nil
+        let result = try await Studio.compare(photos: photos.map(\.image), info: info, key: key, reuse: old) { text in Task { @MainActor in step(text) } }
         prep = result
         return result
     }
 
-    private func usable(_ assets: [Asset]) -> [Asset] { assets.filter { !excluded.contains($0.id) } }
-
-    /// 뺀 이미지를 가리키던 번호를 남은 이미지 번호로 바꾼다.
-    private func renumber(_ number: Int, in assets: [Asset]) -> Int {
-        let kept = usable(assets)
-        guard assets.indices.contains(number - 1), let index = kept.firstIndex(where: { $0.id == assets[number - 1].id }) else { return 1 }
-        return index + 1
-    }
+    private func prepKey(_ photos: [Photo], _ info: ProductInfo) -> String { photos.map(\.digest).joined() + "|" + info.name + "|" + info.features }
 
     func makeShorts(_ source: Source) {
         guard !photos.isEmpty, !isWorking else { return }
@@ -107,34 +99,45 @@ final class AppModel: ObservableObject {
         shortsPhase = .working("준비하고 있어요", nil)
         shortsTask = Task {
             do {
-                var copy: ShortsCopy, assets = photos.map { Asset(id: $0.id, image: $0.image, staged: false) }, market = prep?.market
+                let step: @MainActor (String) -> Void = { if self.shortsPhase.isWorking { self.shortsPhase = .working($0, nil) } }
+                let real = photos.map { Asset(id: $0.id, image: $0.image, staged: false) }
+                var copy: ShortsCopy, images: [String: Asset], market = prep?.market
                 switch source {
                 case .ai:
-                    let ready = try await prepare(photos, info) { if self.shortsPhase.isWorking { self.shortsPhase = .working($0, nil) } }
-                    assets = usable(assets + ready.staged)
+                    let ready = try await compare(photos, info, step: step)
+                    if ready.outOfQuota, enhance, !ImageEngine.isInstalled { throw AppError("\(ready.notes.last ?? "") \(Studio.photoOnly)") }
                     market = ready.market
                     try Task.checkCancellation()
-                    shortsPhase = .working("팔리는 문구를 쓰고 있어요", nil)
-                    copy = try await CopyWriter.shorts(assets: assets, info: info, market: market)
-                    copy.checkItems = ready.notes + copy.checkItems
+                    shortsPhase = .working("2/4 이 상품만의 디자인과 문구를 정하고 있어요", nil)
+                    copy = try await CopyWriter.shorts(photos: photos.map(\.image), info: info, market: market, recent: DesignHistory.shorts.recent)
+                    images = [:]
+                    var notes = ready.notes
+                    if enhance {
+                        let made = try await Studio.illustrate(copy.shots, concept: copy.design.concept, name: copy.productName, photos: photos.map(\.image)) { text in Task { @MainActor in step(text) } }
+                        images = made.images
+                        notes += made.notes
+                    }
+                    if images.isEmpty { images = Studio.fallback(copy, photos: real) }
+                    copy.checkItems = notes + copy.checkItems
                 case .basic:
-                    copy = CopyWriter.basicShorts(photos: assets.map(\.image), info: info)
+                    copy = CopyWriter.basicShorts(photos: photos.map(\.image), info: info)
+                    images = Studio.fallback(copy, photos: real)
                     market = nil
                 case .edited:
                     guard let edited = shortsCopy else { throw CancellationError() }
                     copy = edited
-                    for i in copy.scenes.indices { copy.scenes[i].photo = renumber(copy.scenes[i].photo, in: shortsAssets) }
-                    assets = usable(shortsAssets)
+                    images = shortsImages
                 }
                 try Task.checkCancellation()
                 shortsPhase = voice ? .working("광고 음성을 녹음하고 있어요", nil) : .working("영상을 만들고 있어요", 0)
-                let folder = try await Maker.shorts(copy: copy, info: info, assets: assets, market: market, voice: voice, music: music) { value in
+                let folder = try await Maker.shorts(copy: copy, info: info, images: images.filter { !excluded.contains($0.value.id) }, market: market, voice: voice, music: music) { value in
                     Task { @MainActor in
                         if self.shortsPhase.isWorking { self.shortsPhase = .working("영상을 만들고 있어요", value) }
                     }
                 }
                 shortsCopy = copy
-                shortsAssets = assets
+                shortsImages = images
+                if source == .ai { DesignHistory.shorts.add(copy.signature) }
                 shortsFolder = folder
                 shortsPhase = .done
             } catch { shortsPhase = phase(after: error, hasResult: shortsFolder != nil) }
@@ -147,38 +150,49 @@ final class AppModel: ObservableObject {
         detailPhase = .working("준비하고 있어요", nil)
         detailTask = Task {
             do {
-                var copy: DetailCopy, assets = photos.map { Asset(id: $0.id, image: $0.image, staged: false) }, market = prep?.market
+                let step: @MainActor (String) -> Void = { if self.detailPhase.isWorking { self.detailPhase = .working($0, nil) } }
+                let real = photos.map { Asset(id: $0.id, image: $0.image, staged: false) }
+                var copy: DetailCopy, images: [String: Asset], market = prep?.market
                 switch source {
                 case .ai:
-                    let ready = try await prepare(photos, info) { if self.detailPhase.isWorking { self.detailPhase = .working($0, nil) } }
-                    assets = usable(assets + ready.staged)
+                    let ready = try await compare(photos, info, step: step)
+                    if ready.outOfQuota, enhance, !ImageEngine.isInstalled { throw AppError("\(ready.notes.last ?? "") \(Studio.photoOnly)") }
                     market = ready.market
                     try Task.checkCancellation()
-                    detailPhase = .working("팔리는 문구를 쓰고 있어요", nil)
-                    copy = try await CopyWriter.detail(assets: assets, info: info, market: market)
-                    copy.checkItems = ready.notes + copy.checkItems
+                    detailPhase = .working("2/4 이 상품만의 디자인과 문구를 정하고 있어요", nil)
+                    copy = try await CopyWriter.detail(photos: photos.map(\.image), info: info, market: market, recent: DesignHistory.detail.recent)
+                    images = [:]
+                    var notes = ready.notes
+                    if enhance {
+                        let made = try await Studio.illustrate(copy.shots, concept: copy.design.concept, name: copy.productName, photos: photos.map(\.image)) { text in Task { @MainActor in step(text) } }
+                        images = made.images
+                        notes += made.notes
+                    }
+                    if images.isEmpty { images = Studio.fallback(copy, photos: real) }
+                    copy.checkItems = notes + copy.checkItems
                 case .basic:
-                    copy = CopyWriter.basicDetail(photos: assets.map(\.image), info: info)
+                    copy = CopyWriter.basicDetail(photos: photos.map(\.image), info: info)
+                    images = Studio.fallback(copy, photos: real)
                     market = nil
                 case .edited:
                     guard let edited = detailCopy else { throw CancellationError() }
                     copy = edited
-                    for i in copy.points.indices { copy.points[i].photo = renumber(copy.points[i].photo, in: detailAssets) }
-                    assets = usable(detailAssets)
+                    images = detailImages
                 }
                 try Task.checkCancellation()
                 detailPhase = .working("상세페이지를 만들고 있어요", nil)
-                let folder = try await Maker.detail(copy: copy, info: info, assets: assets, market: market, width: width)
+                let folder = try await Maker.detail(copy: copy, info: info, images: images.filter { !excluded.contains($0.value.id) }, market: market, width: width)
+                if source == .ai { DesignHistory.detail.add(copy.signature) }
                 detailCopy = copy
-                detailAssets = assets
+                detailImages = images
                 detailFolder = folder
                 detailPhase = .done
             } catch { detailPhase = phase(after: error, hasResult: detailFolder != nil) }
         }
     }
 
-    /// 비교와 연출 이미지를 지워서 다음에 새로 만들게 한다.
-    func resetPrep() { prep = nil; excluded = [] }
+    /// 비교 결과를 지워서 다음에 새로 비교하게 한다.
+    func resetPrep() { prep = nil }
 
     func cancelShorts() { shortsTask?.cancel() }
     func cancelDetail() { detailTask?.cancel() }
