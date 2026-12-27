@@ -13,7 +13,7 @@ enum Maker {
             defer { try? FileManager.default.removeItem(at: work) }
             let video = work.appendingPathComponent("video.mp4")
             try await ShortsRenderer.render(copy: copy, info: info, assets: assets, voice: voice, music: music, to: video, progress: progress)
-            try FileManager.default.moveItem(at: video, to: folder.appendingPathComponent("숏폼.mp4"))
+            try FileManager.default.moveItem(at: video, to: Output.file("mp4", in: folder))
             let text = "[유튜브 쇼츠]\n\(copy.youtubeText)\n\n\n[인스타그램 릴스]\n\(copy.instagramText)\n" + (assets.contains(where: \.staged) ? "\n\n[안내]\nAI로 연출한 이미지가 들어 있어요. 올릴 때 AI 콘텐츠 표시 항목이 있으면 확인해 주세요.\n" : "")
             try text.write(to: folder.appendingPathComponent("업로드 문구.txt"), atomically: true, encoding: .utf8)
             try saveMaterials(assets, market, in: folder)

@@ -284,7 +284,7 @@ struct ShortsTab: View {
     @ViewBuilder private var result: some View {
         if let folder = model.shortsFolder, let copy = Binding($model.shortsCopy) {
             HStack(alignment: .top, spacing: 20) {
-                VideoView(url: folder.appendingPathComponent("숏폼.mp4"))
+                VideoView(url: Output.file("mp4", in: folder))
                     .aspectRatio(9 / 16, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 12) {
                     ScrollView {
@@ -308,7 +308,7 @@ struct ShortsTab: View {
                     }
                     HStack {
                         Button("고친 문구로 다시 만들기") { model.makeShorts(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
-                        Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([folder.appendingPathComponent("숏폼.mp4")]) }
+                        Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([Output.file("mp4", in: folder)]) }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -360,7 +360,7 @@ struct DetailTab: View {
     @ViewBuilder private var result: some View {
         if let folder = model.detailFolder, let copy = Binding($model.detailCopy) {
             HStack(alignment: .top, spacing: 20) {
-                PageView(url: folder.appendingPathComponent("상세페이지_전체.jpg"))
+                PageView(url: Output.file("jpg", in: folder))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.25)))
                 VStack(alignment: .leading, spacing: 12) {
@@ -393,7 +393,7 @@ struct DetailTab: View {
                     Text("쇼핑몰에는 '나눠 올리기' 폴더의 이미지를 번호 순서대로 올리세요.").font(.caption).foregroundStyle(.secondary)
                     HStack {
                         Button("고친 문구로 다시 만들기") { model.makeDetail(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
-                        Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([folder.appendingPathComponent("상세페이지_전체.jpg")]) }
+                        Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([Output.file("jpg", in: folder)]) }
                     }
                 }
                 .frame(width: 320)

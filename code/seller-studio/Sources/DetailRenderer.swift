@@ -160,7 +160,7 @@ final class DetailRenderer: NSObject, WKNavigationDelegate {
 
     /// 폴더 안에 HTML, 전체 이미지, 구역별 이미지를 저장한다.
     func render(html: String, width: Int, to folder: URL) async throws {
-        let page = folder.appendingPathComponent("상세페이지.html")
+        let page = Output.file("html", in: folder)
         try html.write(to: page, atomically: true, encoding: .utf8)
 
         let web = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 1200))
@@ -202,7 +202,7 @@ final class DetailRenderer: NSObject, WKNavigationDelegate {
             ctx.restoreGState()
         }
         guard let whole = ctx.makeImage() else { throw AppError("상세페이지를 이미지로 바꾸지 못했어요.") }
-        try save(whole, to: folder.appendingPathComponent("상세페이지_전체.jpg"))
+        try save(whole, to: Output.file("jpg", in: folder))
 
         let slices = folder.appendingPathComponent("나눠 올리기")
         try FileManager.default.createDirectory(at: slices, withIntermediateDirectories: true)

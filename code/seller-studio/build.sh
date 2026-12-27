@@ -31,6 +31,7 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>CFBundleDevelopmentRegion</key><string>ko</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSDocumentsFolderUsageDescription</key><string>만든 숏폼과 상세페이지를 Orchestra의 results 폴더에 저장합니다.</string>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeName</key><string>이미지</string>
 <key>CFBundleTypeRole</key><string>Viewer</string>
@@ -39,6 +40,8 @@ cat > "$APP/Contents/Info.plist" <<'P'
 </dict></array>
 </dict></plist>
 P
+# 앱을 다른 곳으로 옮겨도 결과를 저장할 Orchestra 폴더를 찾을 수 있게 적어 둔다.
+plutil -insert OrchestraFolder -string "$(cd ../.. && pwd)" "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP" 2>/dev/null
 rm -rf "dist/셀러 스튜디오.app"
 ditto "$APP" "dist/셀러 스튜디오.app"

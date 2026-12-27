@@ -226,17 +226,44 @@ struct RGB {
 // MARK: - 저장
 
 enum Output {
-    static var root: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("셀러스튜디오") }
+    /// Orchestra 폴더의 `results`.
+    /// 앱이 들어 있는 Orchestra를 먼저 찾고, 앱을 밖으로 옮겼으면 빌드할 때 적어 둔 위치를 쓴다.
+    /// 둘 다 없으면 홈 폴더의 `셀러스튜디오`에 저장한다.
+    static var root: URL {
+        let fm = FileManager.default
+        var folder = Bundle.main.bundleURL
+        while folder.path != "/" {
+            folder.deleteLastPathComponent()
+            if fm.fileExists(atPath: folder.appendingPathComponent("code/seller-studio/build.sh").path) {
+                return folder.appendingPathComponent("results")
+            }
+        }
+        if let built = Bundle.main.object(forInfoDictionaryKey: "OrchestraFolder") as? String, fm.fileExists(atPath: built) {
+            return URL(fileURLWithPath: built).appendingPathComponent("results")
+        }
+        return fm.homeDirectoryForCurrentUser.appendingPathComponent("셀러스튜디오")
+    }
 
-    /// 이미 있는 폴더는 건드리지 않고 번호를 붙여 새로 만든다.
+    /// 폴더와 같은 이름의 대표 파일. 예: 딸기_2026-12-27_22꞉33.mp4
+    static func file(_ ext: String, in folder: URL) -> URL { folder.appendingPathComponent("\(folder.lastPathComponent).\(ext)") }
+
+    /// 제목_날짜_시간. 파일 이름의 `:`은 Finder에서 `/`로 보이므로 모양이 같은 `꞉`(U+A789)를 쓴다.
+    private static func stamp(_ title: String) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd_HH\u{A789}mm"
+        return "\(title)_\(f.string(from: Date()))"
+    }
+
+    /// `root/숏폼` 또는 `root/상세페이지` 안에 만든다. 이미 있는 폴더는 건드리지 않고 번호를 붙여 새로 만든다.
     static func newFolder(name: String, kind: String, root: URL = Output.root) throws -> URL {
-        let day = Date().formatted(.iso8601.year().month().day().dateSeparator(.dash))
         let safe = name.components(separatedBy: CharacterSet(charactersIn: "/\\:*?\"<>|\n\r")).joined(separator: " ").trimmed
-        let base = "\(day) \(safe.isEmpty ? "상품" : String(safe.prefix(30))) \(kind)"
+        let base = stamp(safe.isEmpty ? "상품" : String(safe.prefix(30)).trimmed)
+        let root = root.appendingPathComponent(kind)
         do {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             for n in 1...999 {
-                let url = root.appendingPathComponent(n == 1 ? base : "\(base) \(n)")
+                let url = root.appendingPathComponent(n == 1 ? base : "\(base)_\(n)")
                 if FileManager.default.fileExists(atPath: url.path) { continue }
                 try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
                 return url
