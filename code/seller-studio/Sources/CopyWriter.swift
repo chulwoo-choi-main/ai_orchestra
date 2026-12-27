@@ -15,7 +15,8 @@ enum CopyWriter {
         [만들 것] 유튜브 쇼츠와 인스타그램 릴스에 올릴 세로 영상의 문구
         - scenes: 5~6개. 첫 장면은 구매자의 고민이나 바람을 건드려 1초 만에 시선을 끄는 말, 가운데는 비슷한 상품과 다른 점과 쓰는 장면, 마지막은 구매를 권하는 말.
         - scenes.caption: 화면에 크게 나오는 자막. 공백 포함 8~22자. 이모지와 해시태그 금지.
-        - scenes.narration: 성우가 읽을 자연스러운 존댓말 한 문장. 공백 포함 15~38자. 자막을 그대로 반복하지 않는다.
+        - 말투: 자막과 음성 모두 TV·SNS 광고 카피처럼 짧고 리듬감 있게 쓴다. "~합니다", "~해요", "~하세요" 같은 존댓말 대신 명사로 끝맺기, "~하는 순간", "~니까", "~할 때", "지금 만나 봐" 같은 광고 말투를 쓴다. 무례하거나 명령하는 느낌은 피하고, 매 장면 같은 어미를 반복하지 않는다.
+        - scenes.narration: 광고 성우가 읽을 말. 공백 포함 12~34자. 쉼표와 마침표, 물음표, 느낌표로 끊어 읽을 곳과 억양을 살린다. 자막을 그대로 반복하지 않는다.
         - scenes.photo: 그 장면에 어울리는 사진 번호(1부터). 같은 사진을 연달아 쓰지 않는다. 연출 이미지가 있으면 첫 장면에 쓰고, 실제 사진도 한 장면 이상 넣는다.
         - youtubeTitle: 40자 이내. youtubeDescription: 2~3문장. instagramCaption: 2~4문장.
         - hashtags: 5~8개, # 없이.
@@ -61,12 +62,12 @@ enum CopyWriter {
 
     static func basicShorts(photos: [CGImage], info: ProductInfo) -> ShortsCopy {
         let name = info.name.trimmed.isEmpty ? "오늘의 상품" : info.name.trimmed
-        var lines = [(name, "\(name), 지금 소개해 드릴게요.")]
+        var lines = [(name, "\(name). 지금, 만나 볼 시간!")]
         lines += info.featureLines.prefix(4).map { ($0, $0) }
         while lines.count < min(4, max(3, photos.count)) {
-            lines.append(lines.count == 1 ? ("사진으로 먼저 만나 보세요", "사진으로 자세히 보여 드릴게요.") : ("가까이에서 살펴보세요", "가까이에서도 한번 살펴보세요."))
+            lines.append(lines.count == 1 ? ("첫눈에 반하는 순간", "보는 순간, 마음이 간다.") : ("가까이 볼수록", "가까이 볼수록, 더 좋으니까."))
         }
-        lines.append(("지금 만나 보세요", "자세한 내용은 상품 페이지에서 확인해 주세요."))
+        lines.append(("지금, 만나 봐", "자세한 이야기는, 상품 페이지에서!"))
         return ShortsCopy(
             productName: name, accentColor: RGB.dominant(in: photos[0]).hex,
             scenes: lines.enumerated().map { .init(photo: $0.offset % photos.count + 1, caption: $0.element.0, narration: $0.element.1) },

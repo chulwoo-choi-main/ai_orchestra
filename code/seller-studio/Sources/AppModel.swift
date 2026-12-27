@@ -127,10 +127,10 @@ final class AppModel: ObservableObject {
                     assets = usable(shortsAssets)
                 }
                 try Task.checkCancellation()
-                shortsPhase = .working("영상을 만들고 있어요", 0)
+                shortsPhase = voice ? .working("광고 음성을 녹음하고 있어요", nil) : .working("영상을 만들고 있어요", 0)
                 let folder = try await Maker.shorts(copy: copy, info: info, assets: assets, market: market, voice: voice, music: music) { value in
                     Task { @MainActor in
-                        if case .working(let text, .some) = self.shortsPhase { self.shortsPhase = .working(text, value) }
+                        if self.shortsPhase.isWorking { self.shortsPhase = .working("영상을 만들고 있어요", value) }
                     }
                 }
                 shortsCopy = copy

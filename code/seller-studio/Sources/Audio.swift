@@ -4,29 +4,47 @@ import AVFoundation
 enum Audio {
     static let rate = 44100.0
 
-    /// 맥에 들어 있는 한국어 음성으로 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
-    static func speak(_ text: String) async throws -> [Float] {
-        guard !text.trimmed.isEmpty else { return [] }
-        let base = FileManager.default.temporaryDirectory.appendingPathComponent("seller-voice-\(UUID().uuidString)")
-        let input = base.appendingPathExtension("txt"), output = base.appendingPathExtension("wav")
-        defer { for url in [input, output] { try? FileManager.default.removeItem(at: url) } }
-        try text.write(to: input, atomically: true, encoding: .utf8)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/say")
-        process.arguments = ["-v", "Yuna", "-r", "200", "-f", input.path, "-o", output.path, "--data-format=LEI16@44100"]
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        let start = Date()
-        while process.isRunning {
-            if Task.isCancelled { process.terminate(); throw CancellationError() }
-            if Date().timeIntervalSince(start) > 30 { process.terminate(); break }
-            try? await Task.sleep(for: .milliseconds(40))
+    /// 음성 엔진(Qwen3-TTS)을 설치한 곳. `install-voice.sh`가 만든다.
+    private static var engine: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SellerStudio/voice")
+    }
+
+    /// 광고 성우 톤의 한국어 여성 음성(소희)으로 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
+    /// 맥 기본 음성은 약관에서 상업적 이용을 허용하지 않으므로 대신 쓰지 않는다.
+    static func speak(_ lines: [String]) async throws -> [[Float]] {
+        guard lines.contains(where: { !$0.trimmed.isEmpty }) else { return lines.map { _ in [] } }
+        let python = engine.appendingPathComponent("env/bin/python"), model = engine.appendingPathComponent("model")
+        guard let script = Bundle.main.url(forResource: "voice", withExtension: "py"),
+              FileManager.default.isExecutableFile(atPath: python.path),
+              FileManager.default.fileExists(atPath: model.appendingPathComponent("model.safetensors").path) else {
+            throw AppError("음성 엔진이 설치되어 있지 않아요. code/seller-studio 폴더의 install-voice.sh를 실행하거나 음성 안내를 꺼 주세요.")
         }
-        guard process.terminationStatus == 0, let file = try? AVAudioFile(forReading: output), file.length > 0,
-              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
-              (try? file.read(into: buffer)) != nil, let data = buffer.floatChannelData else {
-            throw AppError("한국어 음성을 만들지 못했어요. 시스템 설정의 손쉬운 사용에서 한국어 음성(유나)을 내려받거나 음성 안내를 꺼 주세요.")
+        return try await Tool.withFolder { dir in
+            let file = dir.appendingPathComponent("lines.json")
+            try JSONEncoder().encode(lines.map(\.trimmed)).write(to: file)
+            let result = try await Tool.run(python, [script.path, model.path, file.path, dir.path], in: dir, timeout: 300, name: "음성 엔진")
+            guard result.status == 0 else { throw AppError("음성을 만들지 못했어요. 다시 시도하거나 음성 안내를 꺼 주세요. (\(result.errors.trimmed.suffix(160)))") }
+            return try lines.enumerated().map { i, line in line.trimmed.isEmpty ? [] : try read(dir.appendingPathComponent("\(i).wav")) }
         }
+    }
+
+    /// 소리 파일을 영상과 같은 44.1kHz로 바꿔 읽는다.
+    private static func read(_ url: URL) throws -> [Float] {
+        guard let file = try? AVAudioFile(forReading: url), file.length > 0,
+              let source = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: source)) != nil,
+              let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1),
+              let converter = AVAudioConverter(from: file.processingFormat, to: format),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(Double(file.length) * rate / file.processingFormat.sampleRate) + 4096) else {
+            throw AppError("만든 음성을 읽지 못했어요. 다시 시도해 주세요.")
+        }
+        var sent = false
+        let status = converter.convert(to: buffer, error: nil) { _, state in
+            state.pointee = sent ? .endOfStream : .haveData
+            defer { sent = true }
+            return sent ? nil : source
+        }
+        guard status != .error, let data = buffer.floatChannelData else { throw AppError("만든 음성을 읽지 못했어요. 다시 시도해 주세요.") }
         let samples = Array(UnsafeBufferPointer(start: data[0], count: Int(buffer.frameLength)))
         guard let first = samples.firstIndex(where: { abs($0) > 0.005 }),
               let last = samples.lastIndex(where: { abs($0) > 0.005 }) else { return [] }

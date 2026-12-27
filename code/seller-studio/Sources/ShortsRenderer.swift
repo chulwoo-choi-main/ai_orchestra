@@ -24,8 +24,8 @@ enum ShortsRenderer {
 
     static func render(copy: ShortsCopy, info: ProductInfo, assets: [Asset], voice: Bool, music: Bool,
                        to url: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
-        var voices: [[Float]] = []
-        for scene in copy.scenes { voices.append(voice ? try await Audio.speak(scene.narration) : []) }
+        let voices = try await Audio.speak(copy.scenes.map { voice ? $0.narration : "" })
+        progress(0)
 
         var scenes: [Scene] = [], tracks: [(at: Double, samples: [Float])] = []
         var time = 0.0, used: [Int: Int] = [:]
