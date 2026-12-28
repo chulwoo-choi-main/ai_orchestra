@@ -17,8 +17,8 @@ from mflux.models.flux2.model.flux2_text_encoder.prompt_encoder import Flux2Prom
 from mflux.models.flux2.variants import Flux2KleinEdit
 from mflux.models.flux2.variants.edit import flux2_klein_edit
 
-# 2번에 그려도 상품 모양과 화질은 3번과 거의 같고 시간은 4분의 1쯤 줄어든다.
-STEPS = 2
+# 앱이 settings.env의 값을 환경 변수로 넘긴다.
+STEPS = int(os.environ["IMAGE_STEPS"])
 
 
 def encode_text(prompt, *, tokenizer, text_encoder):

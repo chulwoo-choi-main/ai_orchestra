@@ -4,11 +4,11 @@
 
 ## 실행
 
-`dist/셀러 스튜디오.app`을 더블클릭한다. 결과는 Orchestra의 `results/숏폼`과 `results/상세페이지`에 나뉘어 저장된다. `results/`는 Git에 올라가지 않는다.
+`dist/셀러 스튜디오.app`을 더블클릭한다. 결과는 Orchestra의 `results/숏폼`과 `results/상세페이지`에 나뉘어 저장된다. 검사에서 떨어진 이미지는 까닭과 함께 `results/failedImage`에 모이고, 다음에 장면을 정할 때 참고한다. `results/`는 Git에 올라가지 않는다.
 
 코덱스(`codex`), 클로드(`claude` 또는 클로드 앱), 안티그래비티(`agy`) 중 하나 이상이 설치되고 로그인되어 있어야 한다. 앞의 AI가 한도에 걸리면 다음 AI가 이어받는다. 모두 쓸 수 없으면 [AI 없이 만들기]만 쓸 수 있다.
 
-숏폼 음성은 Supertonic 3의 여성 목소리 F1을 쓴다. 애플 실리콘 맥에서 처음 한 번 설치한다(약 0.6GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
+숏폼 음성은 Supertonic 3의 목소리 10개 중에서 고른다. 처음 값은 `settings.env`의 `VOICE_NAME`(F1)이다. 미리 듣기 소리는 `tools/voices`에 있고, 음성 모델이나 기본 빠르기를 바꾸면 앱 실행 파일에 `--cli voices --out tools/voices`를 붙여 다시 만든다. 애플 실리콘 맥에서 처음 한 번 설치한다(약 0.6GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
 
 ```bash
 ./install-voice.sh
@@ -32,20 +32,46 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 ./build.sh
 ```
 
+## 설정 바꾸기
+
+바꿀 수 있는 값은 모두 `settings.env` 한 파일에 있다. 저장 위치, AI 모델과 프로그램 위치, 기다리는 시간, 이미지와 음성 설정을 적는다. 앱(`Support/Settings.swift`), 설치 스크립트, 이미지·음성 엔진이 같은 파일을 읽는다.
+
+1. `settings.env`에서 값을 바꾼다. 값마다 설명이 적혀 있다.
+2. `./build.sh`로 다시 빌드한다. 빠지거나 잘못 적은 값이 있으면 어느 값인지 알려 주고 멈추며, 전에 만든 앱은 그대로 남는다.
+3. 모델이나 설치 위치를 바꿨으면 `install-image.sh`나 `install-voice.sh`도 다시 실행한다.
+
+비밀번호나 API 키는 적지 않는다. AI에게 보내는 지시문과 디자인 수치(글자 크기, 여백, 영상 크기)는 서로 맞물려 있어 각 코드 안에 둔다.
+
+값을 새로 만들 때는 `settings.env`에 한 줄, `Support/Settings.swift`에 한 줄을 더하고 `check()`에도 넣는다.
+
+`dist`의 앱을 바꾸지 않고 시험용 앱만 만들려면 `./build.sh --check 폴더`를 쓴다.
+
 ## 코드 구성
 
-| 파일 | 하는 일 |
+`Sources` 안을 역할별 폴더로 나눴다. 모두 한 앱으로 함께 컴파일하므로, 파일을 새로 만들면 `build.sh`가 알아서 넣는다. 파일 이름은 폴더가 달라도 겹치면 안 된다.
+
+| 폴더 | 하는 일 | 파일 |
+| --- | --- | --- |
+| `App` | 앱 시작, 상태, 결과물 만들기 순서, 화면 없이 실행하는 `--cli` | `main`, `AppModel`, `Maker`, `CommandLineTool` |
+| `Views` | 화면 | `ContentView`(왼쪽 정보), `ShortsTab`, `VoicePicker`(목소리 고르기), `DetailTab`, `ReferenceBar`(참고영상 칸), `PrepPanel`(연출 이미지, 비교, 구성), `ResultViews`(결과 미리보기), `CommonViews` |
+| `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `DesignHistory`, `Voice`(목소리 목록) |
+| `AI` | AI 부르기 | `Assistant`(차례와 이어받기), `Codex`, `Claude`, `Antigravity` |
+| `Market` | 비슷한 상품과 유튜브 영상 비교 | `Studio` |
+| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답을 받아 다듬기), `FactCheck`(적지 않은 사실 찾기), `Polish`(말투 다듬기), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기) |
+| `Images` | 이미지 | `Illustrator`(전체 순서), `ShotPainter`(그리기, 검사, 다시 그리기), `ScenePlan`(장면 미리 검토), `ImageEngine`(이 맥의 모델), `ImageCheck`(검사), `FailedImages`(떨어진 이미지 기록), `AntigravityImages`(모델이 없을 때) |
+| `Reference` | 숏폼 참고영상 | `ReferenceVideo`(장면이 바뀌는 때 찾기, 화면 뽑기), `ReferenceOutline`(장면마다 구성 읽기) |
+| `Shorts` | 숏폼 영상 | `ShortsRenderer`(시작점), `ShortsScene`(장면 준비), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `Audio`, `VoicePreview`(미리 듣기) |
+| `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailSections`(구역별 HTML), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
+| `Support` | 함께 쓰는 도구 | `Settings`, `Tool`(외부 프로그램 실행), `Output`(저장 이름), `ImageTools`, `RGB`, `AppError`, `CommandLog`(`--cli`로 시험할 때 남기는 기록) |
+
+자주 하는 일은 이 파일에서 고친다.
+
+| 바꿀 것 | 파일 |
 | --- | --- |
-| `Studio.swift` | 비슷한 상품 비교, 이미지 모델이 없을 때의 이미지 생성 |
-| `Assistant.swift` | 코덱스, 클로드, 안티그래비티를 차례로 부르기 |
-| `CopyWriter.swift` | 문구 작성, 적지 않은 사실 찾기, AI 없이 만드는 기본 문구 |
-| `ShortsRenderer.swift`, `Audio.swift` | 상품마다 다른 영상, 음성, 배경음악 |
-| `tools/voice.py` | 광고 문구를 F1 목소리로 읽고 장면별로 나누기 |
-| `ImageEngine.swift`, `tools/image.py` | 이 맥에 설치한 모델로 이미지 만들기 |
-| `DetailPage.swift` | 상품마다 다른 상세페이지의 구성과 HTML |
-| `SizeChart.swift` | 상품 둘레에 화살표를 그리는 치수 그림 |
-| `Illustrator.swift` | 숏폼 장면과 상세페이지 설명에 맞는 이미지 생성·검사 |
-| `DetailRenderer.swift` | 상세페이지 HTML을 이미지로 저장 |
-| `Maker.swift`, `Core.swift`, `Tool.swift` | 저장, 자료형과 색, 외부 프로그램 실행 |
-| `AppModel.swift`, `Views.swift` | 앱 상태와 화면 |
-| `CommandLineTool.swift` | 화면 없이 실행하는 `--cli` 방식 |
+| 숏폼 문구와 장면을 정하는 지시문 | `Writing/ShortsPrompt`, 구성안은 `Writing/Storyboard` |
+| 상세페이지 문구를 정하는 지시문 | `Writing/DetailPrompt` |
+| 상세페이지에 새 구역 모양 넣기 | `Detail/DetailPage`(이름), `Detail/DetailSections`(HTML), `Detail/DetailStyle`(CSS), `Writing/DetailPrompt`(쓰는 때) |
+| 이미지 검사 기준 | `Images/ImageCheck`, 통과 점수는 `settings.env` |
+| 다시 그리는 횟수와 순서 | `Images/ShotPainter` |
+
+앱 밖에서 도는 엔진은 `tools/image.py`(이미지)와 `tools/voice.py`(음성)다. 설정은 앱이 환경 변수로 넘긴다.

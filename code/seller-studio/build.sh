@@ -7,9 +7,12 @@ trap 'rm -rf "$WORK"' EXIT
 APP="$WORK/셀러 스튜디오.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$WORK/icon.iconset" dist
 
-swiftc -O -swift-version 5 -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/SellerStudio" Sources/*.swift
+SOURCES=()
+while IFS= read -r file; do SOURCES+=("$file"); done < <(find Sources -name "*.swift" | sort)
+swiftc -O -swift-version 5 -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/SellerStudio" "${SOURCES[@]}"
 
-cp tools/voice.py tools/image.py "$APP/Contents/Resources/"
+cp settings.env tools/voice.py tools/image.py "$APP/Contents/Resources/"
+cp -R tools/voices "$APP/Contents/Resources/voices"
 swift tools/icon.swift "$WORK/icon.png"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$WORK/icon.png" --out "$WORK/icon.iconset/icon_${s}x${s}.png" >/dev/null
@@ -44,6 +47,9 @@ P
 # 앱을 다른 곳으로 옮겨도 결과를 저장할 Orchestra 폴더를 찾을 수 있게 적어 둔다.
 plutil -insert OrchestraFolder -string "$(cd ../.. && pwd)" "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP" 2>/dev/null
+# 설정값이 잘못됐으면 여기서 멈추고, 전에 만든 앱은 그대로 둔다.
+"$APP/Contents/MacOS/SellerStudio" --cli settings
+[ "${1:-}" = --check ] && { rm -rf "${2:?}/check.app"; ditto "$APP" "$2/check.app"; echo "시험용: $2/check.app"; exit 0; }
 rm -rf "dist/셀러 스튜디오.app"
 ditto "$APP" "dist/셀러 스튜디오.app"
 echo "완료: $(pwd)/dist/셀러 스튜디오.app"

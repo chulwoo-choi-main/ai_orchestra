@@ -1,10 +1,11 @@
-"""광고 문구를 Supertonic 3의 여성 목소리 F1로 읽는다. 이 맥 안에서만 실행한다.
+"""광고 문구를 Supertonic 3의 고른 목소리로 읽는다. 이 맥 안에서만 실행한다.
 
-사용법: python voice.py 모델폴더 문구.json 저장폴더
+사용법: python voice.py 모델폴더 문구.json 저장폴더 목소리(F1~F5, M1~M5) 빠르기
 문구.json은 문자열 배열이다. 저장폴더에 0.wav, 1.wav …를 만든다. 빈 문구는 건너뛴다.
 억양이 이어지도록 몇 문장씩 한 번에 읽은 뒤, 문장 사이의 쉬는 곳에서 나눈다.
 """
 import json
+import os
 import re
 import sys
 import wave
@@ -13,8 +14,9 @@ from pathlib import Path
 import numpy as np
 from supertonic import TTS
 
-# 사용자가 여러 목소리를 듣고 고른 것과 같은 설정이다.
-VOICE, SPEED, STEPS = "F1", 1.0, 16
+# 앱이 settings.env의 값을 환경 변수로 넘긴다.
+STEPS = int(os.environ["VOICE_STEPS"])
+VOICE, SPEED = sys.argv[4], float(sys.argv[5])
 SEEDS = (11, 12, 13)
 # 한 번에 읽는 양. 이 모델은 한국어를 120자까지만 이어 읽는다.
 MAX_LINES, MAX_CHARS = 3, 115
@@ -42,7 +44,7 @@ def groups(lines: list[str]) -> list[list[int]]:
 
 
 def natural(seconds: float, text: str) -> bool:
-    return 2.5 < syllables(text) / max(seconds, 0.01) < 9
+    return 2.5 < syllables(text) / max(seconds, 0.01) / SPEED < 9
 
 
 def split(audio: np.ndarray, rate: int, lines: list[str]) -> list[np.ndarray] | None:

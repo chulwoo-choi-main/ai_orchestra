@@ -1,0 +1,42 @@
+import AppKit
+
+extension Assistant {
+    // MARK: 클로드
+
+    /// 터미널용 클로드 코드를 먼저 찾고, 없으면 클로드 앱에 들어 있는 것을 쓴다.
+    static var claudeProgram: URL? {
+        if let own = Tool.find(Settings.claudePaths) { return own }
+        let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Claude/claude-code"), files = FileManager.default
+        func inside(_ url: URL) -> [URL] { (try? files.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? [] }
+        let versions = inside(root).sorted { $0.lastPathComponent.compare($1.lastPathComponent, options: .numeric) == .orderedDescending }
+        return versions.flatMap { [$0] + inside($0) }.map { $0.appendingPathComponent("claude.app/Contents/MacOS/claude") }.first { files.isExecutableFile(atPath: $0.path) }
+    }
+
+    /// 사진과 질문을 함께 보낸다. `search`일 때만 웹 검색을 쓸 수 있고, 파일이나 명령은 언제나 쓸 수 없다.
+    static func claude(_ prompt: String, schema: String, pictures: [Data], effort: String, search: Bool = false, in dir: URL) async throws -> Data {
+        guard let exe = claudeProgram else { throw Failure(kind: .missing, text: "클로드가 설치되어 있지 않아요.") }
+        let images: [[String: Any]] = pictures.map { ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": $0.base64EncodedString()]] }
+        let message: [String: Any] = ["type": "user", "message": ["role": "user", "content": images + [["type": "text", "text": prompt]]]]
+        let input = String(decoding: try JSONSerialization.data(withJSONObject: message), as: UTF8.self) + "\n"
+        var args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--safe-mode", "--strict-mcp-config", "--no-session-persistence",
+                    "--model", Settings.claudeModel, "--effort", effort, "--json-schema", schema, "--tools", search ? "WebSearch" : ""]
+        if search { args += ["--allowedTools", "WebSearch"] }
+        let result = try await Tool.run(exe, args, in: dir, input: input, timeout: Settings.answerTimeout, name: "클로드")
+        // 한 줄에 하나씩 오는 기록 가운데 마지막 결과를 읽는다.
+        let last = result.output.split(separator: "\n").reversed().lazy
+            .compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }.first { $0["type"] as? String == "result" }
+        if let value = last?["structured_output"], JSONSerialization.isValidJSONObject(value) { return try JSONSerialization.data(withJSONObject: value) }
+        throw explain((last?["result"] as? String ?? "") + "\n" + result.errors, .claude)
+    }
+
+    /// 터미널을 열어 클로드 로그인을 시작한다. 로그인은 판매자가 브라우저에서 직접 한다.
+    static func openLogin() {
+        guard let exe = claudeProgram else { return }
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SellerStudio"), file = folder.appendingPathComponent("claude-login.command")
+        let path = exe.path.replacingOccurrences(of: "'", with: "'\\''")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? "#!/bin/zsh\n'\(path)' auth login --claudeai && echo '로그인했어요. 셀러 스튜디오로 돌아가 [다시 시도]를 눌러 주세요.'\n".write(to: file, atomically: true, encoding: .utf8)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        NSWorkspace.shared.open(file)
+    }
+}

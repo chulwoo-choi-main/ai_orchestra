@@ -1,0 +1,78 @@
+import CoreGraphics
+import Foundation
+
+struct DetailCopy: Codable {
+    struct Spec: Codable { var label: String; var value: String }
+    struct FAQ: Codable { var question: String; var answer: String }
+    /// 상품마다 달라지는 모양.
+    struct Design: Codable {
+        var concept: String
+        var background: String, surface: String, accent: String, pop: String
+        var type: String
+        var shape: String
+        var hero: String
+    }
+    /// 구역 하나. `scenes`는 이 구역의 설명에 맞춰 새로 만들 이미지의 장면이다.
+    struct Section: Codable {
+        var layout: String
+        var label: String
+        var title: String
+        var body: String
+        var items: [String]
+        var scenes: [String]
+    }
+    var productName: String
+    var headline: String
+    var subheadline: String
+    /// 첫 화면 바로 아래에 짧게 보여 줄 확인된 장점
+    var highlights: [String]?
+    var heroScene: String
+    /// 이미지 모델에 보낼 영어 상품 설명
+    var productEnglish: String?
+    /// 사람이 상품을 지니거나 드는 방법. 가구처럼 지니지 않는 상품이면 비어 있다.
+    var wear: String?
+    var design: Design
+    var sections: [Section]
+    var faqs: [FAQ]
+    var specs: [Spec]
+    var checkItems: [String]
+
+    /// 판매 문구를 모두 같은 방법으로 바꾼다.
+    mutating func rewrite(_ f: (_ kind: String, _ text: String) -> String) {
+        headline = f("제목", headline); subheadline = f("설명", subheadline); highlights = highlights?.map { f("짧은 장점", $0) }
+        for i in sections.indices {
+            sections[i].label = f("작은 말", sections[i].label); sections[i].title = f("제목", sections[i].title); sections[i].body = f("본문", sections[i].body)
+            sections[i].items = sections[i].items.map { f(["detail": "디테일", "compare": "비교", "number": "숫자", "size": "치수"][sections[i].layout] ?? "항목", $0) }
+        }
+        for i in faqs.indices { faqs[i].question = f("질문", faqs[i].question); faqs[i].answer = f("답", faqs[i].answer) }
+        for i in specs.indices { specs[i].value = f("상품 정보", specs[i].value) }
+    }
+
+    /// 디자인을 한 줄로 줄인 것. 다음 상품이 같은 구성이 되지 않게 AI에게 알려 준다.
+    var signature: String { "첫 화면 \(design.hero), 글씨 \(design.type), 강조색 \(design.accent), 구성 \(sections.map(\.layout).joined(separator: ">"))" }
+
+    /// 만들 이미지 목록. 열쇠는 "hero" 또는 "구역번호-장면번호".
+    private func shot(_ key: String, _ scene: String, _ text: String, _ layout: String) -> Shot {
+        let space = switch layout {
+        case "poster": "Plain even background along the top edge, product large in the center and lower part."
+        case "caption": "Plain even surface along the bottom edge, product large in the center and upper part."
+        case "circle": "Product large and exactly centered with some background on every side, the scene fills the whole square picture."
+        case "gallery": "Close detail shot."
+        case "worn": "The product is large, unobstructed and faces the camera; any person is cropped below the chin or seen from behind."
+        case "detail": "The whole product fills most of the frame, simple soft plain background."
+        case "part": "Extreme close-up macro shot, the camera only a few centimeters away: this one part alone fills the entire frame, the rest of the product is cut off outside the frame, soft blurred background."
+        case "size": "The whole product alone, straight front view, centered with even space around it, on a seamless pure white studio background with a soft shadow, no props."
+        default: "Product large as the hero, fully inside the frame."
+        }
+        let scene = layout == "size" ? "The same product standing alone on a seamless pure white studio background, straight front view" : scene
+        return Shot(key: key, scene: scene, text: text, ratio: DetailPage.imageLayouts[layout] ?? 1, space: space, small: key != "hero" && ["split", "scenes", "gallery", "detail", "part"].contains(layout))
+    }
+    var shots: [Shot] {
+        [shot("hero", heroScene, "\(headline) \(subheadline)", design.hero)]
+            + sections.enumerated().flatMap { i, s in
+                s.scenes.enumerated().map { n, scene in
+                    shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailPage.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
+                }
+            }
+    }
+}

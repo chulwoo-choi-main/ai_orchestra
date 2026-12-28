@@ -37,17 +37,28 @@
 <text x="20" y="498" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">배송·교환 안내</text>
 <rect x="20" y="506" width="290" height="50" rx="6" fill="#fff" stroke="#c9ced8" />
 <text x="28" y="525" font-size="12" fill="#a3a9b6" font-weight="500" text-anchor="start">적지 않으면 상세페이지에서 빠져요</text>
-<text x="20" y="588" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">ⓘ AI로 만들 때 사진과 상품 정보가 OpenAI(코덱스)와</text>
+<text x="20" y="588" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">ⓘ AI로 만들 때 사진과 정보, 참고영상 장면이 OpenAI(코덱스)와</text>
 <text x="34" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Google(안티그래비티)로 전송돼요. 한도가 차면</text>
 <text x="34" y="620" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Anthropic(클로드)으로도 전송돼요.</text>
 <rect x="585" y="20" width="340" height="30" rx="8" fill="#e6e9ef" stroke="none" />
 <rect x="588" y="23" width="167" height="24" rx="6" fill="#fff" stroke="none" />
 <text x="671" y="40" font-size="13" fill="#1d2433" font-weight="700" text-anchor="middle">숏폼 만들기</text>
 <text x="839" y="40" font-size="13" fill="#1d2433" font-weight="500" text-anchor="middle">상세페이지 만들기</text>
-<line x1="350" y1="114" x2="1160" y2="114" stroke="#dcdfe6"/>
-<text x="350" y="90" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">☑ 비교·연출 이미지&#160;&#160;&#160;&#160;&#160;&#160;☑ 음성 안내&#160;&#160;&#160;&#160;&#160;&#160;☑ 배경음악</text>
-<rect x="1060" y="68" width="100" height="34" rx="6" fill="#1f4fd8" stroke="none" />
-<text x="1110.0" y="90.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">숏폼 생성</text>
+<rect x="350" y="104" width="810" height="20" rx="6" fill="#f0f2f6" stroke="none" />
+<text x="362" y="118" font-size="11" fill="#1d2433" font-weight="700" text-anchor="start">AI 목소리</text>
+<text x="462" y="118" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">차분한 여자 · 1.00배 (만들기 전에는 목소리 카드 10개가 펼쳐진다)</text>
+<text x="1054" y="119" font-size="13" fill="#1f4fd8" font-weight="700" text-anchor="middle">▶</text>
+<rect x="1070" y="106" width="84" height="16" rx="5" fill="#fff" stroke="#c9ced8" />
+<text x="1112" y="118" font-size="10" fill="#1d2433" font-weight="500" text-anchor="middle">목소리 고르기</text>
+<rect x="350" y="81" width="810" height="20" rx="6" fill="#f0f2f6" stroke="none" />
+<text x="362" y="95" font-size="11" fill="#1d2433" font-weight="700" text-anchor="start">참고영상 (선택)</text>
+<text x="462" y="95" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">넣으면 장면 순서, 길이, 구도를 따라 내 상품으로 새로 만들어요.</text>
+<rect x="1070" y="83" width="84" height="16" rx="5" fill="#fff" stroke="#c9ced8" />
+<text x="1112" y="95" font-size="10" fill="#1d2433" font-weight="500" text-anchor="middle">영상 넣기</text>
+<line x1="350" y1="127" x2="1160" y2="127" stroke="#dcdfe6"/>
+<text x="350" y="71" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">☑ 비교·연출 이미지&#160;&#160;&#160;&#160;&#160;&#160;☑ 음성 안내&#160;&#160;&#160;&#160;&#160;&#160;☑ 배경음악</text>
+<rect x="1060" y="53" width="100" height="25" rx="6" fill="#1f4fd8" stroke="none" />
+<text x="1110.0" y="70.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">숏폼 생성</text>
 <rect x="350" y="130" width="355" height="630" rx="10" fill="#ffb52e" stroke="none" />
 <path d="M360 130 H695 A10 10 0 0 1 705 140 V470 L350 505 V140 A10 10 0 0 1 360 130 Z" fill="#dfe6f5"/>
 <text x="527" y="300" font-size="14" fill="#4a5570" font-weight="500" text-anchor="middle">설명에 맞는 새 이미지</text>
@@ -140,7 +151,7 @@
 <text x="20" y="498" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">배송·교환 안내</text>
 <rect x="20" y="506" width="290" height="50" rx="6" fill="#fff" stroke="#c9ced8" />
 <text x="28" y="525" font-size="12" fill="#a3a9b6" font-weight="500" text-anchor="start">적지 않으면 상세페이지에서 빠져요</text>
-<text x="20" y="588" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">ⓘ AI로 만들 때 사진과 상품 정보가 OpenAI(코덱스)와</text>
+<text x="20" y="588" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">ⓘ AI로 만들 때 사진과 정보, 참고영상 장면이 OpenAI(코덱스)와</text>
 <text x="34" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Google(안티그래비티)로 전송돼요. 한도가 차면</text>
 <text x="34" y="620" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Anthropic(클로드)으로도 전송돼요.</text>
 <rect x="585" y="20" width="340" height="30" rx="8" fill="#e6e9ef" stroke="none" />
