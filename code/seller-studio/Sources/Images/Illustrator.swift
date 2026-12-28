@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// 숏폼 장면과 상세페이지 구역마다 설명에 맞는 이미지를 새로 만든다. 등록한 사진은 상품 생김새를 알려 주는 참고로만 쓴다.
+/// 숏폼 장면과 상세페이지 구역마다 설명에 맞는 이미지를 새로 만들고, 등록한 사진을 정해진 자리에 놓는다.
 extension Studio {
     /// 문구를 쓰고 이미지를 만든다. 문구를 쓰는 동안 이미지 모델을 미리 켜 두고, 이미지를 그리는 동안 문구를 사실과 대조한다.
     static func create<Copy: SellingCopy>(info: ProductInfo, photos: [CGImage], step: @escaping @Sendable (String) -> Void,
@@ -9,12 +9,17 @@ extension Studio {
         @Sendable func finish(_ draft: Copy, _ draw: () async throws -> Drawn) async throws -> (Copy, [String: Asset]) {
             async let checked = draft.checked(info: info, photos: photos)
             step("3/4 설명에 어울리는 이미지 \(draft.shots.count)장을 만들고 있어요")
-            let made = try result(try await draw(), of: draft.shots, photos: photos)
+            let real = draft.placed(photos.map { Asset(image: $0, staged: false) })
+            let made = try result(draft.shots.isEmpty ? Drawn() : try await draw(), of: draft.shots, photos: photos, placed: real)
             step("4/4 문구가 사실과 맞는지 확인하고 있어요")
             var copy = try await checked
             copy.checkItems = made.notes + copy.checkItems
             var images = made.images
             if var short = copy as? ShortsCopy {
+                // 새로 그리지 못한 장면은 글자만 남기지 않고 등록한 사진으로 채운다.
+                let empty = short.shots.map(\.key).filter { images[$0] == nil }
+                for (n, key) in empty.enumerated() { images[key] = Asset(image: photos[n % photos.count], staged: false) }
+                if !empty.isEmpty { copy.checkItems.insert("새로 그리지 못한 장면 \(empty.count)개에는 등록한 사진을 한 번 더 썼어요.", at: 0); short.checkItems = copy.checkItems }
                 short.dropSilent(&images)
                 if let short = short as? Copy { copy = short }
             }
@@ -37,7 +42,7 @@ extension Studio {
         return try await finish(draft) { try await order(draft.shots, concept: draft.concept, name: draft.productName, photos: photos, step: step) }
     }
 
-    private static func result(_ result: Drawn, of shots: [Shot], photos: [CGImage]) throws -> (images: [String: Asset], notes: [String]) {
+    private static func result(_ result: Drawn, of shots: [Shot], photos: [CGImage], placed: [String: Asset]) throws -> (images: [String: Asset], notes: [String]) {
         var notes: [String] = [], result = result
         // 첫 화면이 비면 팔리는 페이지가 되지 않는다. 색이나 비율만 조금 다른 이미지가 있으면 쓰고 알린다.
         if let first = shots.first, result.images[first.key] == nil, let near = result.nearFirst {
@@ -45,7 +50,7 @@ extension Studio {
             notes.append("첫 이미지는 색이나 비율이 실제 상품과 조금 다를 수 있어요. 올리기 전에 꼭 견주어 보고, 다르면 빼거나 다시 만들어 주세요.")
         }
         // 등록한 사진으로 몰래 대신하지 않고 알린다.
-        if result.images.isEmpty { throw AppError("설명에 어울리는 새 이미지를 만들지 못했어요. \(result.reasons.first.map { "까닭: \($0) " } ?? "")다시 시도해 주세요. \(photoOnly)") }
+        if result.images.isEmpty, !shots.isEmpty, placed.isEmpty { throw AppError("설명에 어울리는 새 이미지를 만들지 못했어요. \(result.reasons.first.map { "까닭: \($0) " } ?? "")다시 시도해 주세요. \(photoOnly)") }
         if result.images.count < shots.count {
             notes.append("이미지 \(shots.count)장 중 \(shots.count - result.images.count)장은 상품이나 설명과 맞지 않아 뺐어요.")
         }
@@ -57,8 +62,9 @@ extension Studio {
         if result.guessed || photos.count == 1 {
             notes.append("등록한 사진에 안 보이는 부분을 AI가 짐작해 그린 이미지가 있을 수 있어요. 실제 상품과 같은지 확인해 주세요. 옆모습처럼 다른 각도의 사진을 함께 등록하면 더 정확해져요.")
         }
-        if !result.real.isEmpty { notes.append("가까이 찍은 이미지 \(result.real.count)장은 새로 그린 것이 상품과 달라서, 등록한 사진의 그 부분을 그대로 썼어요.") }
-        return (Dictionary(uniqueKeysWithValues: result.images.map { ($0.key, Asset(image: $0.value, staged: !result.real.contains($0.key))) }), notes)
+        if !result.real.isEmpty { notes.append("새로 그린 이미지 \(result.real.count)장이 상품과 달라서, 그 자리에는 등록한 사진을 한 번 더 썼어요.") }
+        let drawn = result.images.map { ($0.key, Asset(image: $0.value, staged: !result.real.contains($0.key))) }
+        return (placed.merging(drawn) { real, _ in real }, notes)
     }
 
     struct Drawn { var images: [String: CGImage] = [:]; var real: Set<String> = []; var nearFirst: CGImage?; var guessed = false; var reasons: [String] = [] }
@@ -75,12 +81,13 @@ extension Studio {
 
     static let photoOnly = "[비교·연출 이미지]를 끄면 등록한 사진으로 만들 수 있어요."
 
-    /// 새 이미지를 쓰지 않을 때 등록한 사진을 구역에 한 번씩만 놓는다.
+    /// 새 이미지를 쓰지 않을 때 등록한 사진만으로 채운다.
     static func fallback(_ copy: ShortsCopy, photos: [Asset]) -> [String: Asset] {
-        // 영상은 같은 사진을 다른 움직임으로 다시 보여 줘도 된다.
-        Dictionary(uniqueKeysWithValues: copy.shots.enumerated().map { ($0.element.key, photos[$0.offset % photos.count]) })
+        // 자리가 정해지지 않은 장면에는 같은 사진을 다시 보여 줘도 된다.
+        copy.placed(photos).merging(copy.shots.enumerated().map { ($0.element.key, photos[$0.offset % photos.count]) }) { real, _ in real }
     }
     static func fallback(_ copy: DetailCopy, photos: [Asset]) -> [String: Asset] {
-        Dictionary(uniqueKeysWithValues: zip(copy.shots.map(\.key), photos))
+        // 페이지에서는 같은 사진이 되풀이되면 어색하다. 첫 화면에만 대표 사진을 한 번 더 쓴다.
+        copy.placed(photos).merging(["hero": photos[0]]) { real, _ in real }
     }
 }

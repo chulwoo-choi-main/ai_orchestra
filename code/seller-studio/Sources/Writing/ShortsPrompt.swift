@@ -38,13 +38,20 @@ enum ShortsPrompt {
         - layout: 이웃한 장면은 서로 다르게, 전체에서 4가지 이상. 첫 장면은 \(openers.joined(separator: " 또는 ")). 이번에는 \(featured.joined(separator: ", ")) 중 하나 이상을 꼭 넣습니다.
           이미지 장면: full(화면 가득한 사진, 위에 글자), bottom(화면 가득한 사진, 아래에 글자), sticker(화면 가득한 사진에 줄마다 붙는 스티커 글자), split(위는 사진, 아래는 색면과 글자), card(색 바탕에 사진 카드), circle(색 바탕에 동그란 사진)
           글자 장면: type(화면을 채우는 큰 한마디), band(큰 한마디와 흐르는 글자 띠). 글자 장면은 네 장면에 하나 이하. 마지막 장면은 이미지 장면으로 합니다.
-        - visual: 이미지 장면은 새로 만들 이미지를 영어로 씁니다(이미지 모델이 영어를 가장 잘 따릅니다). 50단어 이내로 "The same <상품>"으로 시작합니다. 장면에는 상품의 색을 적지 않습니다. 첨부 사진에 없는 색, 종류, 구성품은 판매자가 적었어도 그리지 말고 글로만 알립니다. 저녁이나 밤 장면도 방 전체와 상품이 환히 보이게 "evening, room lit brightly by warm lamps"처럼 쓰고, dark, night, dim은 쓰지 않습니다. 글자 장면은 빈 문자열. 이미지 수에는 제한이 없습니다.
+        - photos: \(PhotoUse.rule(photoCount))
+          - 이어지는 과정의 사진은 한 장면에 [2, 3]처럼 \(PhotoUse.perScene)장까지 함께 적습니다. 그 장면 안에서 동영상처럼 이어집니다. 과정이 길면 이웃한 장면으로 나눕니다. 서로 관계없는 사진은 장면을 나눕니다. 새로 그릴 장면과 글자 장면은 빈 배열입니다.
+          - photos가 있는 장면은 이미지 장면으로 하고 visual은 빈 문자열로 둡니다.
+        - visual: photos가 빈 이미지 장면은 새로 만들 이미지를 영어로 씁니다(이미지 모델이 영어를 가장 잘 따릅니다). 50단어 이내로 "The same <상품>"으로 시작합니다. 장면에는 상품의 색을 적지 않습니다. 첨부 사진에 없는 색, 종류, 구성품은 판매자가 적었어도 그리지 말고 글로만 알립니다. 저녁이나 밤 장면도 방 전체와 상품이 환히 보이게 "evening, room lit brightly by warm lamps"처럼 쓰고, dark, night, dim은 쓰지 않습니다. 글자 장면은 빈 문자열. 이미지 수에는 제한이 없습니다.
           - 그 장면의 자막과 음성이 말하는 내용을 눈으로 보여 주는 장면이어야 합니다. 소리를 꺼도 뜻이 통해야 합니다.
           - 장소, 빛, 구도, 거리, 소품, 움직임(바람, 햇살, 물방울 등 상품에 자연스러운 것. 김은 뜨거운 음식과 음료에만)을 구체적으로 씁니다. 장면마다 장소, 거리, 각도를 다르게 합니다.
           - 첨부 사진은 상품의 생김새를 알려 주는 참고 자료입니다. 첨부 사진의 배경이나 구도를 따라 하지 않습니다.
           - 상품은 첨부 사진에 보이는 면이 보이게 하고, 안 보이는 뒷면, 옆면, 안쪽, 펼치거나 연 모습은 쓰지 않습니다. 상품이 화면에 크게 나오게 합니다. 포장 상자에 그려진 인물이나 물건을 상자 밖의 실물로 그리지 않습니다.
           - 사진에 여러 종류가 함께 있으면 장면마다 하나만 골라 "The same <그 종류만의 색, 옷차림, 무늬> <상품>"으로 부르고, 함께 쓰는 문구도 그 종류에 맞춥니다. 여러 개를 섞으면 이미지 모델이 세상에 없는 상품을 그립니다. 번호표, 가격표, 스티커는 넣지 않습니다.
           - 손은 use와 eat 장면에서, 물건을 쥐거나 드는 단순한 동작 하나로. 손이 물건을 넣고 꺼내는 동작은 자주 뭉개지므로, 넣을 물건을 상품 바로 옆에 놓아 보여 줍니다. 침대나 책상처럼 큰 상품은 none 장면에서 펼친 책, 안경 같은 소품으로 쓰는 순간을 보여 줍니다. use 장면은 "worn by" "held by" "used by"와 a standing(또는 seated) adult, neck-down view로 상품을 원래 쓰임대로 쓰는 가만한 자세를 씁니다. eat 장면 가운데 하나는 "a smiling adult happily eating it, about to take a bite with chopsticks(또는 fork, spoon, hand), front view, the food large in front"처럼 맛있게 먹는 얼굴까지, 다른 하나는 "chopsticks lifting one bite above the dish"처럼 한 입 들어 올린 음식을 크게 씁니다. eat이 아닌 장면의 얼굴, 유명 장소, 다른 브랜드, 글자는 넣지 않습니다. 적지 않은 기능이나 구성품이 있는 것처럼 보이면 안 됩니다.
+        - motions: 이미지 장면은 모두 진짜 동영상으로 움직입니다. 그 움직임을 영어로 씁니다. visual이나 사진이 첫 화면입니다. photos가 있으면 사진마다 하나씩 같은 순서로, 새로 그릴 장면은 하나만, 각각 35단어 이내로 씁니다. 글자 장면은 빈 배열.
+          - 무엇이 어떻게 움직이는지 단순한 동작 하나를 또렷하게 씁니다. 음식: "red sauce bubbles vigorously, steam rises", "the adult brings the bite to the mouth, bites and chews happily". 물건: "the adult walks slowly, the bag sways gently", "the hand presses the button and the lamp lights up".
+          - 변화를 보여 주는 사진은 그 사진의 모습에서 무슨 일이 일어나는지 씁니다(예: ["the smiling plush face starts to turn", "the plush now wears sunglasses and tilts slightly"]).
+          - 상품이 스스로 모양을 바꾸거나 돌거나 날아다니지 않습니다. 사진으로 변화를 보여 준 상품만 변합니다. 카메라를 돌리거나 빠르게 움직이지 않습니다. 장면마다 다른 동작을 씁니다.
 
         문구
         - caption: 화면에 크게 나오는 자막. 공백 포함 6~18자. 짧은 광고 카피체로, 강조할 낱말 하나를 *별표*로 감쌉니다. 숫자는 350ml처럼 숫자와 단위로 씁니다. 이모지와 해시태그 금지.
@@ -71,6 +78,7 @@ enum ShortsPrompt {
         - scenes는 위 표와 똑같이 \(outline.scenes.count)개를 같은 순서로 씁니다. 합치거나 나누거나 더하지 않습니다. layout과 화면은 표의 것을 그대로 옮깁니다.
         - caption, detail, narration은 표의 역할과 화면에 맞게 이 상품의 이야기로 새로 씁니다. 참고영상의 문구, 상품명, 가격, 혜택은 옮기지 않습니다. 역할에 맞는 사실을 판매자가 적지 않았으면 사진에 보이는 특징이나 쓰는 순간으로 채웁니다.
         - 2초보다 짧은 장면의 detail과 label은 빈 문자열로 둡니다. 음성이 빈 문자열인 장면은 앞 장면의 문장이 계속 들리므로 자막이 그 문장과 어울리게 합니다.
+        - photos는 표의 화면과 가장 비슷한 이미지 장면에 나눠 넣습니다. 이어지는 과정의 사진은 이웃한 장면에 순서대로 놓습니다. 장면이 모자라면 한 장면에 여러 장을 적습니다. 문구는 그 사진에 맞춥니다.
         - design의 글씨 느낌과 움직임은 참고영상의 분위기에 맞추고, 색은 이 상품에 어울리게 고릅니다.
         """
     }
@@ -80,7 +88,7 @@ enum ShortsPrompt {
         return """
 
 
-        [구성안] 비슷한 상품과 영상을 비교해 먼저 잡은 구성입니다. 위의 장면 순서보다 이 순서를 따르고, 장면 수와 action을 그대로 지킵니다. 문구는 옮겨 적지 말고 광고답게 새로 쓰며, 사실은 판매자가 적은 것만 씁니다.
+        [구성안] 비슷한 상품과 영상을 비교해 먼저 잡은 구성입니다. 위의 장면 순서보다 이 순서를 따르고, 장면 수와 action, photos를 그대로 지킵니다. 문구는 옮겨 적지 말고 광고답게 새로 쓰며, 사실은 판매자가 적은 것만 씁니다.
         살 사람: \(board.buyer)
         이야기: \(board.idea)
         \(board.table)
@@ -93,7 +101,7 @@ enum ShortsPrompt {
         ("design", Schema.object([("concept", Schema.string), ("background", Schema.string), ("accent", Schema.string), ("pop", Schema.string),
                                   ("type", Schema.oneOf(["impact", "elegant", "friendly", "modern"])), ("shape", Schema.oneOf(["sharp", "soft", "round"])),
                                   ("motion", Schema.oneOf(["bold", "playful", "smooth"]))])),
-        ("scenes", Schema.array(Schema.object([("layout", Schema.oneOf(ShortsRenderer.layouts)), ("label", Schema.string), ("caption", Schema.string), ("detail", Schema.string), ("narration", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("visual", Schema.string)]))),
+        ("scenes", Schema.array(Schema.object([("layout", Schema.oneOf(ShortsRenderer.layouts)), ("label", Schema.string), ("caption", Schema.string), ("detail", Schema.string), ("narration", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("photos", Schema.array(Schema.integer)), ("visual", Schema.string), ("motions", Schema.strings)]))),
         ("productEnglish", Schema.string), ("youtubeTitle", Schema.string), ("youtubeDescription", Schema.string), ("instagramCaption", Schema.string),
         ("hashtags", Schema.strings), ("checkItems", Schema.strings),
     ])

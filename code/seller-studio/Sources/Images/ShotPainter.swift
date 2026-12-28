@@ -12,6 +12,8 @@ struct ShotPainter {
     private var color: RGB? { look?.color }
     /// 미리 그려 둔 이미지의 번호.
     private var spares: [Int]
+    /// 떨어진 장면에 아직 쓰지 않은 등록 사진.
+    private var unused: [Int]
     private var jobs: [ImageEngine.Job] = [], prompts: [String] = []
     /// 장면마다 몇 번째 그리는지, 실제로 그린 장면, 지금 상태.
     private var tries: [Int], used: [String], states: [Progress]
@@ -27,6 +29,7 @@ struct ShotPainter {
 
     private init(shots: [Shot], spares: [Int], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter) {
         (self.shots, self.spares, self.product, self.title, self.look, self.photos, self.painter) = (shots, spares, product, title, look, photos, painter)
+        unused = Array(photos.indices)
         tries = [Int](repeating: 1, count: shots.count)
         used = shots.map(\.scene)
         states = [Progress](repeating: .queued, count: shots.count)
@@ -77,7 +80,7 @@ struct ShotPainter {
 
     private mutating func drawn(_ i: Int, _ image: CGImage?, in group: inout Group) async throws {
         drawing -= 1
-        if let image, image.brightness < 0.22, tries[i] < (i == 0 ? 3 : 2) {
+        if let image, image.brightness < 0.22, tries[i] < 2 {
             // 상품이 안 보일 만큼 어두우면 묻지 않고 바로 다시 그린다.
             FailedImages.save(image, .init(product: title, scene: used[i], reason: "너무 어두워 상품이 잘 보이지 않아요.", parts: "", same: 0))
             tries[i] += 1
@@ -102,8 +105,10 @@ struct ShotPainter {
             }
             result.reasons.append(review.reasons[n] ?? "")
             if i == 0, let near = review.near[n] { result.nearFirst = near }
-            // 첫 장면과 쓰는 모습은 두 번, 나머지는 한 번만 더 만든다. 그래도 안 되면 미리 그려 둔 이미지를 쓰고, 그것도 안 맞으면 글로 채운다.
-            if tries[i] < (i == 0 || shots[i].action != nil ? 3 : 2) { tries[i] += 1; try await draw(i, in: &group, fix: review.fixes[n] ?? "") } else if tries[i] < 9 {
+            // 떨어진 장면은 등록한 사진으로 바로 채운다. 사진마다 한 번만 더 쓰고, 다 썼거나 사진으로 대신할 수 없는 첫 장면과 쓰는 모습은 한 번만 다시 그린다.
+            // 그래도 안 되면 미리 그려 둔 이미지를 쓰고, 그것도 안 맞으면 글로 채운다.
+            if tries[i] == 1, i > 0, shots[i].action == nil, useReal(i) { continue }
+            if tries[i] < 2 { tries[i] += 1; try await draw(i, in: &group, fix: review.fixes[n] ?? "") } else if tries[i] < 9 {
                 tries[i] = 9
                 if !useSpare(i, in: &group) { drop(i) }
             } else { drop(i) }
@@ -132,7 +137,7 @@ struct ShotPainter {
         // 다시 그릴 때는 검사에서 받은 더 쉬운 장면으로 바꾼다. 첫 장면은 비워 둘 수 없으므로 마지막에는 가장 단순한 장면으로 그린다.
         let korean = #/[가-힣]/#, name = product?.trimmed ?? ""
         // 가까이 찍은 장면은 전체 모습으로 바꾸지 않고, 같은 장면을 더 가까이 그린다.
-        let scene = shots[i].part != nil ? jobs[i].scene : shots[i].action != nil ? (fix.isEmpty || fix.contains(korean) ? jobs[i].scene : fix) : tries[i] == 3 || fix.isEmpty || fix.contains(korean) ? CopyWriter.plainScene : fix
+        let scene = shots[i].part != nil ? jobs[i].scene : shots[i].action != nil ? (fix.isEmpty || fix.contains(korean) ? jobs[i].scene : fix) : fix.isEmpty || fix.contains(korean) ? CopyWriter.plainScene : fix
         if tries[i] > 1 {
             // 사람이 빠지거나 들어가면 그릴 크기도 달라진다.
             let item = jobs[i].item
@@ -161,6 +166,22 @@ struct ShotPainter {
         return true
     }
 
+    /// 등록한 사진을 이 자리에 맞게 잘라 쓴다. 상품이 잘릴 자리거나 사진이 작으면 쓰지 않는다.
+    private mutating func useReal(_ i: Int) -> Bool {
+        let shot = shots[i]
+        if let part = shot.part?.cut(from: photos, ratio: shot.ratio) { result.images[shot.key] = part } else {
+            guard shot.part == nil, let n = unused.first(where: { n in
+                let rect = ShortsRenderer.productCrop(photos[n], preferred: shot.ratio)
+                return min(rect.width, rect.height) >= 400 && abs(rect.width / rect.height / shot.ratio - 1) < 0.15
+            }), let image = photos[n].cropping(to: ShortsRenderer.productCrop(photos[n], preferred: shot.ratio)) else { return false }
+            unused.removeAll { $0 == n }
+            result.images[shot.key] = image
+        }
+        result.real.insert(shot.key)
+        states[i] = .done
+        return true
+    }
+
     /// 더 만들지 않을 자리. 첫 장면은 조금 다른 이미지라도 있으면 그것을 쓴다.
     private mutating func drop(_ i: Int) {
         // 가까이 찍은 장면은 등록한 사진의 같은 부분이 상품 모습 그대로다.
@@ -175,8 +196,8 @@ struct ShotPainter {
 
     /// 몇 장씩 모아 검사한다. 더 그릴 것이 없으면 남은 것을 바로 검사한다.
     private mutating func check(in group: inout Group) {
-        while checking < 3, !waiting.isEmpty, waiting.count >= 3 || (drawing == 0 && held.isEmpty) {
-            let batch = Array(waiting.prefix(4))
+        while checking < 3, !waiting.isEmpty, waiting.count >= Studio.checkBatch || (drawing == 0 && held.isEmpty) {
+            let batch = Array(waiting.prefix(Studio.checkBatch))
             waiting.removeFirst(batch.count)
             checking += 1
             let items = batch.map { jobs[$0.0].item }, scenes = batch.map { used[$0.0] }, made = batch.map { (shots[$0.0], $0.1) }, order = batch.map(\.0)

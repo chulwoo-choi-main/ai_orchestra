@@ -6,7 +6,7 @@ enum DetailPrompt {
         let used = recent.isEmpty ? "" : "\n- 최근에 만든 디자인입니다. 첫 화면, 글씨 느낌, 색, 구역 순서가 이것들과 확실히 달라야 합니다: \(recent.joined(separator: " / "))"
         // AI는 늘 비슷한 구성을 고르므로, 최근에 쓰지 않은 첫 화면 중 몇 가지만 무작위로 보여 준다.
         let heroes = DetailPage.heroLayouts.filter { hero in !recent.contains { $0.contains("첫 화면 \(hero),") } }.shuffled().prefix(3)
-        let featured = DetailPage.layouts.filter { !["point", "table", "worn", "detail", "size", "compare", "number"].contains($0) }.shuffled().prefix(3)
+        let featured = DetailPage.layouts.filter { !["point", "table", "worn", "detail", "size", "process", "compare", "number"].contains($0) }.shuffled().prefix(3)
         return CopyWriter.rules(photoCount, info, market) + """
 
         [만들 것] 이 상품만을 위한 상세페이지. 당신은 카피라이터이면서 아트 디렉터입니다.
@@ -36,10 +36,12 @@ enum DetailPrompt {
           - label: 제목 위 작은 말, 10자 이내. 필요 없으면 빈 문자열(point에는 번호가 저절로 붙습니다). title: 6~24자. body: point는 3~4문장, 다른 이미지 구역은 2~3문장. 첫 문장은 45자 이내로 핵심만 씁니다(진하게 따로 보이므로 이 문장만 읽어도 뜻이 통해야 합니다). 다음 문장은 구체적인 상황과 쓰는 방법. 한 문장에 한 가지만, 40자 안팎으로 짧게 끊습니다. 꼭 기억할 말은 *별표*로 한 번 감싸도 됩니다(형광펜처럼 보입니다). 나머지 구역은 1문장이나 빈 문자열.
           - 구체적으로 쓰기: 판매자가 적은 숫자와 조건(크기, 무게, 시간, 횟수, 범위, "~까지", "~이상")은 그 특징의 point 본문이나 items에 빠짐없이 그대로 넣습니다. 숫자를 먼저 말하고 그래서 무엇이 되는지 잇습니다. 예(우산): "230g이에요. 노트북 옆에 넣어도 어깨가 처지지 않아요." 적힌 숫자가 없으면 지어내지 말고 위치, 모양, 손동작처럼 눈에 보이는 것으로 구체적으로 씁니다. "더 편리하게", "감성을 더해요", "공간에 여유를"처럼 다른 상품에 그대로 붙여도 되는 말은 제목에도 본문에도 쓰지 않습니다.
           - layout: 아래에서 고르고, 이웃한 구역은 서로 다르게(point끼리는 이어져도 됩니다), 전체에서 6가지 이상 씁니다. 글 구성이 두 번 이어지지 않게 사이에 이미지 구성을 둡니다. 이번에는 \(featured.joined(separator: ", ")) 중 1가지 이상을 꼭 넣습니다.
-            이미지 구성: poster(큰 사진 위로 이어진 제목), caption(큰 사진 아래로 이어진 제목), split(좌우로 나눔), overlap(사진 위에 겹친 카드), frame(제목과 액자 사진), circle(동그란 사진), slant(비스듬히 자른 사진), scenes(쓰는 장면 사진 2~4장, items가 사진 설명), point(번호와 제목, 큰 사진, 자세한 설명과 확인 목록), gallery(나란히 놓은 가까운 사진 2개나 4개, items가 사진 설명), worn(사람이 착용하거나 사용하는 큰 사진 3~5장, items가 사진 설명), detail(전체 모습과 부분 사진 3~6장, items가 "이름: 설명" 형식이고 설명은 25~55자), size(흰 바탕의 전체 모습 1장, items가 "높이: 30cm"처럼 판매자가 적은 치수와 무게. 치수마다 항목 하나로 나누고 이름은 가로, 세로, 높이, 깊이, 지름, 바닥 폭 중에서 판매자가 적은 뜻 그대로 고릅니다. 사진에 화살표로 그려집니다)
+            이미지 구성: poster(큰 사진 위로 이어진 제목), caption(큰 사진 아래로 이어진 제목), split(좌우로 나눔), overlap(사진 위에 겹친 카드), frame(제목과 액자 사진), circle(동그란 사진), slant(비스듬히 자른 사진), scenes(쓰는 장면 사진 2~4장, items가 사진 설명), point(번호와 제목, 큰 사진, 자세한 설명과 확인 목록), gallery(나란히 놓은 가까운 사진 2개나 4개, items가 사진 설명), worn(사람이 착용하거나 사용하는 큰 사진 3~5장, items가 사진 설명), detail(전체 모습과 부분 사진 3~6장, items가 "이름: 설명" 형식이고 설명은 25~55자), process(등록 사진으로 변화나 조리 과정을 순서대로 크게 보여 줌. 사진 2장 이상, items가 단계 설명. 이어지는 사진이 있을 때만), size(흰 바탕의 전체 모습 1장, items가 "높이: 30cm"처럼 판매자가 적은 치수와 무게. 치수마다 항목 하나로 나누고 이름은 가로, 세로, 높이, 깊이, 지름, 바닥 폭 중에서 판매자가 적은 뜻 그대로 고릅니다. 사진에 화살표로 그려집니다)
             글 구성: statement(큰 한마디), cards(특징 카드), steps(번호 순서), bubbles(구매자의 속마음 말풍선), stickers(짧은 낱말 3~6개를 알약 모양으로 모음), checks(추천 대상 확인 목록), compare(왼쪽 불편, 오른쪽 달라지는 점. items는 "불편 > 달라지는 점" 형식이고 양쪽 각각 14자 이내. 왼쪽은 구매자가 흔히 겪는 불편이고 오른쪽은 판매자가 적었거나 사진에 보이는 사실만. 다른 회사 상품을 깎아내리지 않습니다), number(큰 숫자 2~3개. items는 "노트북 수납: 15인치"처럼 "이름: 숫자와 단위" 형식이고 판매자가 적은 숫자만. 크기는 size에 쓰고, 자랑할 숫자가 없으면 쓰지 않습니다), table(표. items는 "이름: 내용" 형식)
-          - items: 글 구성(statement 제외)은 2~4개(table은 6개까지), size는 적힌 치수와 무게 수만큼, point는 확인할 점 2~3개, scenes, gallery, worn, detail은 사진 수만큼. 각 20자 이내(detail은 형식대로 더 길게)이고 반드시 한국어로 씁니다(영어 장면 설명을 옮겨 적지 않습니다). 나머지는 빈 배열.
+          - items: 글 구성(statement 제외)은 2~4개(table은 6개까지), size는 적힌 치수와 무게 수만큼, point는 확인할 점 2~3개, scenes, gallery, worn, detail, process는 사진 수만큼. 각 20자 이내(detail은 형식대로 더 길게)이고 반드시 한국어로 씁니다(영어 장면 설명을 옮겨 적지 않습니다). 나머지는 빈 배열.
           - scenes: 이미지 구성은 새로 만들 이미지 장면 1개(scenes와 gallery는 2~4개, worn은 3~5개, detail은 3~6개), 글 구성은 빈 배열. 이미지 수에는 제한이 없으니 설명에 필요한 만큼 넣습니다. 사진으로 보여 줄 수 있는 내용은 이미지 구성으로 만듭니다. gallery와 detail은 첨부 사진에 보이는 부분만 가까이 보여 줍니다. 안쪽, 뒷면, 바닥처럼 첨부 사진에 안 보이는 부분은 어떤 이미지로도 그리지 말고 글로 설명합니다.
+          - photos: scenes와 개수와 순서가 같은 배열. 새로 그릴 자리는 0, 등록 사진을 그대로 보여 줄 자리는 그 사진 번호이고, 이때 scenes의 그 자리에는 "\(PhotoUse.registered)"라고만 씁니다. \(PhotoUse.rule(photoCount))
+          - 이어지는 과정(변화, 변신, 조리, 쓰는 순서)의 사진은 process 구역 하나에 모아 순서대로 놓습니다. items에는 그 단계에서 무슨 일이 일어나는지 씁니다. 과정이 아닌 사진은 그 사진이 보여 주는 내용을 말하는 구역(detail, worn, point, frame 등)에 넣습니다.
         - 이미지 장면(heroScene, scenes) 쓰는 법: 바로 그 구역의 제목과 본문이 말하는 내용을 눈으로 보여 주는 장면이어야 합니다. 글을 읽지 않아도 뜻이 통해야 합니다.
           - point의 장면은 그 장점이 일어나는 바로 그 순간을 보여 줍니다. 상품이 가만히 놓인 예쁜 사진은 point에 쓰지 않습니다. 장점마다 무엇을 하고 있어야 보이는지 먼저 떠올리세요. 예: 넉넉한 수납은 넣을 물건을 상품 옆에 가지런히 놓고 나서기 직전의 순간, 가벼움은 손가락 두 개로 드는 순간, 낮은 높이는 문 아래를 지나는 순간, 물 빠짐은 구멍으로 물이 떨어지는 순간. 특징이 생김새면 그 부분을 화면 가득 보여 줍니다.
             안쪽이나 펼친 모습처럼 첨부 사진에 안 보이는 것이 필요하면 밖에서 보이는 동작이나 크기를 짐작하게 하는 익숙한 물건을 옆에 놓아 보여 줍니다. 시험 장면, 측정기, 인증서, 전후 비교처럼 증거로 보이는 장면은 만들지 않습니다. 판매자가 적은 정도보다 과장하지 않습니다.
@@ -66,7 +68,7 @@ enum DetailPrompt {
                                   ("hero", Schema.oneOf(DetailPage.heroLayouts))])),
         ("headline", Schema.string), ("subheadline", Schema.string), ("highlights", Schema.strings), ("heroScene", Schema.string), ("productEnglish", Schema.string),
         ("sections", Schema.array(Schema.object([("layout", Schema.oneOf(DetailPage.layouts)), ("label", Schema.string), ("title", Schema.string), ("body", Schema.string),
-                                                 ("items", Schema.strings), ("scenes", Schema.strings)]))),
+                                                 ("items", Schema.strings), ("scenes", Schema.strings), ("photos", Schema.array(Schema.integer))]))),
         ("faqs", Schema.array(Schema.object([("question", Schema.string), ("answer", Schema.string)]))),
         ("specs", Schema.array(Schema.object([("label", Schema.string), ("value", Schema.string)]))),
         ("checkItems", Schema.strings),

@@ -11,6 +11,7 @@ extension CopyWriter {
         guard !copy.headline.trimmed.isEmpty, !copy.sections.isEmpty else { throw AppError("AI가 상세페이지 내용을 만들지 못했어요. 다시 시도해 주세요.") }
         if !info.name.trimmed.isEmpty { copy.productName = info.name.trimmed }
         tidy(&copy, photo: photos[0], recent: recent)
+        PhotoUse.complete(&copy, count: photos.count)
         // 답이 되지 않는 질문은 페이지에서 빼고 판매자에게 알린다.
         let vague = ["안내되어 있지", "적혀 있지", "적지 않", "알 수 없", "확인이 필요", "확인해 주세요", "문의해"]
         for faq in copy.faqs where vague.contains(where: { faq.answer.contains($0) }) { copy.checkItems.append("구매자가 궁금해할 질문이에요. 답을 특징에 적어 주세요: \(faq.question)") }
@@ -70,7 +71,10 @@ extension CopyWriter {
             var s = section
             s.body = withoutGaps(s.body)
             s.items = s.items.map(\.trimmed).filter { !$0.isEmpty && (!showsGap($0) || DetailPage.photoLists.contains(s.layout)) }
-            s.scenes = s.scenes.map(\.trimmed).filter { !$0.isEmpty }
+            // 장면과 사진 번호의 짝을 지키며 빈 자리를 뺀다.
+            let slots = s.scenes.indices.map { n in (scene: s.scenes[n].trimmed, photo: s.photos.map { $0.indices.contains(n) ? $0[n] : 0 } ?? 0) }.filter { !$0.scene.isEmpty || $0.photo > 0 }
+            s.scenes = slots.map { $0.photo > 0 ? PhotoUse.registered : $0.scene }
+            s.photos = slots.map(\.photo)
             // 영어 장면 설명이 사진 설명 자리에 섞이면 뺀다.
             if s.items.contains(where: { $0.range(of: "[A-Za-z]{3,} [A-Za-z]+ [A-Za-z]+", options: .regularExpression) != nil }) { s.items = [] }
             if s.layout == "point" { s.label = "" }
@@ -82,7 +86,7 @@ extension CopyWriter {
             if ["compare", "number", "stickers", "bubbles"].contains(s.layout), !once.insert(s.layout).inserted { s.layout = s.layout == "compare" ? "statement" : "cards" }
             if s.layout == "statement", s.items.contains(where: { $0.contains(">") }) { s.items = [] }
             if DetailPage.itemLayouts.contains(s.layout), s.items.count < 2 { s.layout = "statement" }
-            if ["scenes", "gallery", "detail"].contains(s.layout), s.scenes.count < 2 { s.layout = "frame" }
+            if ["scenes", "gallery", "detail", "process"].contains(s.layout), s.scenes.count < 2 { s.layout = "frame" }
             if s.layout == "size", s.items.isEmpty { s.layout = "frame" }
             // 두 칸씩 놓으므로 홀수면 빈칸이 생긴다.
             if s.layout == "gallery", s.scenes.count % 2 == 1 { s.scenes.removeLast() }

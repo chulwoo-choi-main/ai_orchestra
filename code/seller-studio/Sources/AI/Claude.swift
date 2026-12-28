@@ -19,7 +19,9 @@ extension Assistant {
         let message: [String: Any] = ["type": "user", "message": ["role": "user", "content": images + [["type": "text", "text": prompt]]]]
         let input = String(decoding: try JSONSerialization.data(withJSONObject: message), as: UTF8.self) + "\n"
         var args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--safe-mode", "--strict-mcp-config", "--no-session-persistence",
-                    "--model", Settings.claudeModel, "--effort", effort, "--json-schema", schema, "--tools", search ? "WebSearch" : ""]
+                    "--model", Settings.claudeModel, "--effort", effort, "--json-schema", schema, "--tools", search ? "WebSearch" : "",
+                    // 코드 작업용 기본 지시를 빼서 질문마다 드는 토큰을 줄인다.
+                    "--system-prompt", "정해진 형식으로 바로 답한다."]
         if search { args += ["--allowedTools", "WebSearch"] }
         let result = try await Tool.run(exe, args, in: dir, input: input, timeout: Settings.answerTimeout, name: "클로드")
         // 한 줄에 하나씩 오는 기록 가운데 마지막 결과를 읽는다.

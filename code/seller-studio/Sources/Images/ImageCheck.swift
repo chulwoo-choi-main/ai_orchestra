@@ -6,6 +6,9 @@ extension Studio {
     /// 검사 결과. 열쇠는 검사한 묶음 안의 번호.
     struct Review { var passed: [Int: CGImage] = [:]; var near: [Int: CGImage] = [:]; var fixes: [Int: String] = [:]; var reasons: [Int: String] = [:]; var guessed = false }
 
+    /// 검사할 때 보내는 이미지의 긴 변(px). 512px로 줄이면 캐릭터의 얼굴 무늬가 틀린 이미지를 통과시킨다.
+    static let checkSide: CGFloat = 768, checkBatch = 6
+
     static func inspect(_ made: [(Shot, CGImage)], items: [CopyWriter.Look.Item?] = [], name: String, scenes: [String], product: String?, photos: [CGImage]) async throws -> Review {
         struct Reply: Codable { struct Item: Codable { var number: Int; var parts: String; var same: Int; var guessed: Bool; var fits: Bool; var clean: Bool; var reason: String; var fix: String }; var items: [Item] }
         // 여러 상품이 찍힌 사진에서는 작은 상품의 표정과 무늬가 안 보이므로, 그린 상품만 크게 잘라 함께 보여 준다.
@@ -22,7 +25,7 @@ extension Studio {
         \(list)
         \(product.map { "\n1~\(originals.count)번 사진에서 읽은 실제 상품의 부품과 색입니다: \($0)\n" } ?? "")
         AI 이미지마다 검사하세요. 명령 실행이나 파일 읽기는 하지 말고 바로 답하세요.
-        - parts: 점수를 매기기 전에, 상품의 주요 부품마다 AI 이미지에 보이는 개수, 색, 놓인 모양을 실제 상품과 견주어 짧게 적으세요. 예: "헤드보드 2개(실제 1개), 매트리스 옆면 회색(실제 초록색)". 옆에 따로 놓인 협탁, 화분, 책 같은 소품은 부품이 아니므로 적지도 감점하지도 마세요.
+        - parts: 점수를 매기기 전에, 상품의 주요 부품(얼굴의 눈썹·눈·코·입·볼 무늬, 귀, 팔다리, 끈, 고리, 단추, 재료)을 하나씩 실제 상품과 견주어 개수, 색, 모양이 다른 것만 40자 이내로 적으세요. 예: "볼 무늬 줄 2개(실제 3개)". 모두 같으면 "같음". 옆에 따로 놓인 소품은 부품이 아니므로 적지도 감점하지도 마세요.
         - same: 실제 상품과 얼마나 같은지 1~5점. 5는 똑같음. 4는 보는 각도, 렌즈, 조명 때문에 비율이나 윤곽이 조금 달라 보이지만 구매자가 같은 상품으로 볼 정도. 3은 나란히 놓으면 모양, 색, 광택, 비율의 차이가 뚜렷함(파란 상품이 회색처럼 바래 보이는 것, 연한 색이 진한 색으로 바뀐 것 포함). 2는 parts에 적은 개수나 색이 실제와 다름(넓은 부분이 다른 색으로 칠해진 것 포함), 부품이나 무늬가 더 있거나 빠짐, 부품이 들리거나 기울거나 휘거나 부풀거나 겹쳐서 실제로 있을 수 없는 모양, 상품에 없는 물체가 붙어 있음, 사진에 없는 종류가 있음. 1은 다른 상품. 실제 사진에 여러 종류가 있으면 "비교할 실제 상품"으로 적힌 번호와, 없으면 가장 비슷한 것 하나와 비교하세요.
         - 다음은 언제나 same 2 이하입니다: 얼굴의 눈썹, 눈, 코, 입, 볼 무늬가 빠지거나 다른 모양임. 귀, 팔, 다리, 끈, 손잡이의 개수가 다름. 여러 종류의 특징이 하나에 섞임. 번호표, 스티커, 가격표가 상품의 장식처럼 붙음. 포장 상자에 그려진 인물이 상자 밖의 실물로 나옴. 옷이나 부품의 색이 서로 바뀜.
         - 판매 상품이 음식이면 재료의 종류, 색, 익은 정도, 담긴 모양으로 견줍니다. 썰거나 나눠 담은 재료의 조각 수가 한두 개 다르거나 놓인 자리가 다른 것은 감점하지 마세요(달걀 반쪽 3개와 4개는 같은 음식입니다). 사진에 없는 재료가 있거나, 큰 재료가 빠지거나, 재료의 모양이나 색이 다른 음식처럼 보이면 2 이하입니다. 만두 10개, 마카롱 6개처럼 낱개로 세어 파는 음식만 개수도 봅니다.
@@ -35,12 +38,12 @@ extension Studio {
         - "먹는 모습"이나 "쓰는 모습"을 보여 줄 장면인데 먹거나 쓰는 행동이 전혀 안 보이고 상품만 놓여 있으면 fits는 false입니다. 이때 fix에도 그 행동을 하는 사람을 꼭 남깁니다.
         - 한 부분만 가까이 찍은 장면은 화면 밖으로 잘린 다른 부품을 감점하지 말고 보이는 부분만 비교하세요. 가까이 찍어서 잘린 것은 clean에서도 괜찮습니다.
         - 그늘, 노을빛, 켜진 조명이 상품을 비춰 생기는 자연스러운 밝기와 색감 차이, 배경과 소품의 차이는 괜찮습니다.
-        - reason: 판단한 까닭을 짧은 한 문장(해요체)으로 적으세요.
+        - reason: 떨어질 때만 까닭을 한 문장(해요체, 25자 이내)으로 적으세요. 통과면 빈 문자열.
         - fix: 떨어진 이미지를 다시 그릴 때 원래 장면 대신 쓸 장면을 영어 45단어 이내로 새로 쓰세요. 같은 설명과 어울리되 더 그리기 쉬운 장면이어야 합니다. "The same <상품>"으로 시작하고, 장소, 밝은 빛, 카메라 각도를 적습니다. 손, 기계 조작, 상품을 여닫는 모습이 문제였으면 그것을 빼고 소품만 둡니다. 다만 원래 장면이 사람이 착용하거나 들고 있는 모습이면 사람은 그대로 두고 뒷모습이나 목 아래의 단순하고 가만히 선 자세로 바꿉니다. 설명에 나온 장소와 시간은 바꾸지 않습니다. 틀리게 나온 부품은 올바른 개수와 색을 적습니다. 문제가 없으면 빈 문자열.
         - number에는 첨부 순서 번호를 적고, AI 이미지를 하나도 빠뜨리지 마세요.
         """
         let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("parts", Schema.string), ("same", Schema.integer), ("guessed", Schema.bool), ("fits", Schema.bool), ("clean", Schema.bool), ("reason", Schema.string), ("fix", Schema.string)])))])
-        func ask() async throws -> Reply { try await CopyWriter.ask(prompt, schema: schema, photos: originals + made.map(\.1)) }
+        func ask() async throws -> Reply { try await CopyWriter.ask(prompt, schema: schema, photos: originals + made.map(\.1), side: checkSide) }
         let reply: Reply
         // 여러 번 나눠 묻으므로 한 번 끊겼다고 그린 이미지를 모두 버리지 않는다.
         do { reply = try await ask() } catch is CancellationError { throw CancellationError() } catch { reply = try await ask() }

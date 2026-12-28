@@ -4,19 +4,20 @@ import Vision
 extension ShortsRenderer {
     // MARK: 장면 준비
 
-    static func makeScene(_ scene: ShortsCopy.Scene, copy: ShortsCopy, asset: Asset?, voiced: Bool, index: Int, isLast: Bool,
-                                  look: Look, start: Double, duration: Double) throws -> Scene {
+    static func makeScene(_ scene: ShortsCopy.Scene, copy: ShortsCopy, assets: [Asset], voiced: Bool, index: Int, isLast: Bool,
+                                  moving: Bool, look: Look, start: Double, duration: Double) throws -> Scene {
         var layout = scene.layout, pieces: [Piece] = [], ribbons: [(CGImage, RGB)] = [], veil: Veil?
-        var photo: CGImage?, frame = CGRect.zero, mask = Mask.none
+        var footage: Footage?, frame = CGRect.zero, mask = Mask.none
         let palette = [look.accent, look.page, look.pop]
         var background = palette[(index + look.seed) % 3]
         if layout == "type" || layout == "band" { background = index % 2 == 0 ? look.accent : look.pop }
 
+        func crop(_ image: CGImage, _ ratio: CGFloat, _ closest: CGFloat) -> CGImage { image.cropping(to: productCrop(image, preferred: ratio, closest: closest)) ?? image }
         func cropped(_ ratio: CGFloat, closest: CGFloat = 1) -> CGImage? {
-            guard let image = asset?.image else { return nil }
-            return image.cropping(to: productCrop(image, preferred: ratio, closest: closest)) ?? image
+            assets.first.map { crop($0.image, ratio, closest) }
         }
-        if asset == nil, imageLayouts[layout] != nil { layout = "type" }
+        func shot(_ ratio: CGFloat, closest: CGFloat = 1) -> Footage? { Footage(assets.map(\.image)) { crop($0, ratio, closest) } }
+        if assets.isEmpty, imageLayouts[layout] != nil { layout = "type" }
         // 화면을 채우면 상품이 잘리는 사진은 카드로 보여 준다.
         if ["full", "bottom", "sticker"].contains(layout), let cut = cropped(W / H, closest: 0.85), abs(CGFloat(cut.width) / CGFloat(cut.height) - W / H) > 0.03 { layout = "card" }
         if isLast, scene.guide == nil { layout = "closing" }
@@ -45,32 +46,32 @@ extension ShortsRenderer {
 
         switch layout {
         case "full", "bottom":
-            photo = cropped(W / H, closest: 0.85)
+            footage = shot(W / H, closest: 0.85)
             frame = CGRect(x: 0, y: 0, width: W, height: H)
-            let low = layout == "bottom", h = CGFloat(photo!.height)
-            let area = photo!.cropping(to: CGRect(x: 0, y: low ? h * 0.55 : h * 0.08, width: CGFloat(photo!.width), height: h * 0.3))
+            let low = layout == "bottom", h = footage!.size.height
+            let area = footage!.photos[0].cropping(to: CGRect(x: 0, y: low ? h * 0.55 : h * 0.08, width: footage!.size.width, height: h * 0.3))
             let light = (area?.brightness ?? 0) > 0.62
             let bg: RGB = light ? .white : .ink
             background = bg
             _ = low ? write(bottom: safeBottom, maxHeight: 430, size: index == 0 ? 128 : 112, on: bg, shadow: true)
                 : write(top: safeTop, maxHeight: 430, size: index == 0 ? 128 : 112, on: bg, shadow: true)
             // 가방 끈처럼 바탕과 밝기가 다른 물건이 글자 뒤에 있으면, 글자가 끝나는 곳까지 막을 진하게 깐다.
-            let words = pieces.reduce(CGRect.null) { $0.union($1.frame) }.insetBy(dx: 0, dy: -30), scale = CGFloat(photo!.width) / W
+            let words = pieces.reduce(CGRect.null) { $0.union($1.frame) }.insetBy(dx: 0, dy: -30), scale = footage!.size.width / W
             let place = CGRect(x: words.minX * scale, y: words.minY * scale, width: words.width * scale, height: words.height * scale)
-            let behind: (dark: Double, light: Double) = photo!.cropping(to: place)?.tones ?? (dark: 0.5, light: 0.5)
+            let behind: (dark: Double, light: Double) = footage!.photos[0].cropping(to: place)?.tones ?? (dark: 0.5, light: 0.5)
             var need: Double = 1 - 0.36 / max(0.01, behind.light)
             if light { need = (0.74 - behind.dark) / max(0.01, 1 - behind.dark) }
             let base: Double = light ? 0.4 : 0.66, most: Double = light ? 0.72 : 0.8
             let solid: CGFloat? = need > base * 0.75 ? (low ? H - words.minY : words.maxY) : nil
             veil = Veil(bottom: low, light: light, strength: CGFloat(min(most, max(base, need))), solid: solid)
         case "sticker":
-            photo = cropped(W / H, closest: 0.85)
+            footage = shot(W / H, closest: 0.85)
             frame = CGRect(x: 0, y: 0, width: W, height: H)
             background = .ink
             pieces += stickers(scene.caption, look: look, bottom: safeBottom - 20)
         case "split":
             let edge: CGFloat = 1090
-            photo = cropped(W / (edge + 60))
+            footage = shot(W / (edge + 60))
             frame = CGRect(x: 0, y: 0, width: W, height: edge + 60)
             mask = look.shape == "round" ? .none : .slant
             _ = write(top: edge + 90, maxHeight: safeBottom - edge - 90 - (scene.label.trimmed.isEmpty ? 0 : 92), size: 130, on: background)
@@ -78,31 +79,31 @@ extension ShortsRenderer {
             let end = write(top: safeTop, maxHeight: 330, size: 108, on: background, center: layout == "circle")
             let room = CGRect(x: 60, y: end + 60, width: W - 120, height: 1600 - end - 60)
             if layout == "circle" {
-                photo = cropped(1)
+                footage = shot(1)
                 let side = min(room.width, room.height)
                 frame = CGRect(x: (W - side) / 2, y: room.minY, width: side, height: side)
                 mask = .circle
             } else {
-                photo = cropped(room.width / room.height)
-                frame = fitted(photo!, in: room)
-                mask = .rounded(look.radius, tilt: look.motion == "playful" ? (index % 2 == 0 ? -2.4 : 2.4) : 0)
+                footage = shot(room.width / room.height)
+                frame = fitted(footage!.size, in: room)
+                mask = .rounded(look.radius)
             }
         case "closing":
             let end = write(top: safeTop, maxHeight: 300, size: 104, on: background, center: true)
             let name = plain(copy.productName, look: look, width: textWidth, size: 54, color: background.textColor)
             let nameSize = CGSize(width: CGFloat(name.width) / 2, height: CGFloat(name.height) / 2)
             let room = CGRect(x: 90, y: end + 50, width: W - 180, height: 1540 - nameSize.height - 40 - end - 50)
-            if asset == nil {
+            if assets.isEmpty {
                 frame = CGRect(x: room.minX, y: 760, width: room.width, height: 0)
             } else if look.shape == "round" {
-                photo = cropped(1)
+                footage = shot(1)
                 let side = min(room.width, room.height)
                 frame = CGRect(x: (W - side) / 2, y: room.minY, width: side, height: side)
                 mask = .circle
             } else {
-                photo = cropped(room.width / room.height)
-                frame = fitted(photo!, in: room)
-                mask = .rounded(look.radius, tilt: 0)
+                footage = shot(room.width / room.height)
+                frame = fitted(footage!.size, in: room)
+                mask = .rounded(look.radius)
             }
             let y = frame.maxY + 40
             // 오른쪽 버튼에 가리지 않게 글자 영역의 가운데에 놓는다.
@@ -117,48 +118,23 @@ extension ShortsRenderer {
             }
         }
         // 음성 모델의 라이선스는 AI가 만든 음성임을 알리도록 정한다.
-        let notice = [asset?.staged == true && photo != nil ? "AI로 연출한 이미지" : nil, voiced ? "AI 음성" : nil].compactMap { $0 }.joined(separator: " · ")
+        let notice = [moving ? "AI로 만든 영상" : footage != nil && assets.contains(where: \.staged) ? "AI로 연출한 이미지" : nil, voiced ? "AI 음성" : nil].compactMap { $0 }.joined(separator: " · ")
         if !notice.isEmpty {
-// 사진 위에서는 밝기와 상관없이 읽히게 짙은 상자를 깐다.
+            // 사진 위에서는 밝기와 상관없이 읽히게 짙은 상자를 깐다.
             let image = veil != nil || layout == "sticker" ? label(notice, look: look, fill: .ink, size: 26)
                 : plain(notice, look: look, width: 500, size: 26, color: background.textColor, simple: true)
             pieces.append(Piece(image: image, frame: CGRect(x: textX, y: 1612, width: CGFloat(image.width) / 2, height: CGFloat(image.height) / 2), delay: 0, still: true))
         }
 
-        let strong: CGFloat = look.motion == "smooth" ? 0.10 : 0.17
-        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-        let moves: [((CGFloat, CGFloat), (CGPoint, CGPoint))] = [
-            ((1, 1 + strong), (at(0.5, 0.5), at(0.5, 0.48))),
-            ((1 + strong, 1 + strong), (at(0.42, 0.5), at(0.58, 0.5))),
-            ((1 + strong * 1.3, 1), (at(0.5, 0.5), at(0.5, 0.5))),
-            ((1 + strong, 1 + strong), (at(0.5, 0.42), at(0.5, 0.58))),
-            ((1 + strong, 1 + strong * 1.4), (at(0.57, 0.5), at(0.45, 0.5))),
-        ]
-        var move = isLast ? moves[0] : moves[(index + look.seed) % moves.count]
-        if let guide = scene.guide {
-            let near = 1 + strong
-            move = switch guide.move {
-            case "in": ((1, near), (at(0.5, 0.5), at(0.5, 0.5)))
-            case "out": ((near, 1), (at(0.5, 0.5), at(0.5, 0.5)))
-            case "left": ((near, near), (at(0.58, 0.5), at(0.42, 0.5)))
-            case "right": ((near, near), (at(0.42, 0.5), at(0.58, 0.5)))
-            case "up": ((near, near), (at(0.5, 0.58), at(0.5, 0.42)))
-            case "down": ((near, near), (at(0.5, 0.42), at(0.5, 0.58)))
-            default: ((1, 1.02), (at(0.5, 0.5), at(0.5, 0.5)))
-            }
-        }
-        let cuts: [Cut] = switch look.motion {
-        case "smooth": [.fade, .up, .iris]
-        case "playful": [.iris, .left, .wipe, .up]
-        default: [.zoom, .wipe, .left]
-        }
-        return Scene(start: start, duration: duration, background: background, photo: photo, frame: frame, mask: mask, zoom: move.0, focus: move.1,
-                     veil: veil, pieces: pieces, ribbons: ribbons, cut: scene.guide?.hard == true ? .none : cuts[(index + look.seed) % cuts.count])
+        // 사진을 돌리거나 옆으로 밀지 않는다. 멈춘 사진은 카메라가 천천히 다가가는 정도로만 움직인다.
+        let push: CGFloat = scene.guide?.move == "out" ? -0.05 : 0.05
+        let cut: Cut = scene.guide.map { $0.hard ? .none : .fade } ?? (look.motion == "smooth" || index % 2 == 1 ? .fade : .none)
+        return Scene(start: start, duration: duration, background: background, footage: footage, frame: frame, mask: mask, push: push, veil: veil, pieces: pieces, ribbons: ribbons, cut: cut)
     }
 
-    private static func fitted(_ photo: CGImage, in room: CGRect) -> CGRect {
-        let scale = min(room.width / CGFloat(photo.width), room.height / CGFloat(photo.height))
-        let size = CGSize(width: CGFloat(photo.width) * scale, height: CGFloat(photo.height) * scale)
+    private static func fitted(_ photo: CGSize, in room: CGRect) -> CGRect {
+        let scale = min(room.width / photo.width, room.height / photo.height)
+        let size = CGSize(width: photo.width * scale, height: photo.height * scale)
         return CGRect(x: room.midX - size.width / 2, y: room.minY, width: size.width, height: size.height)
     }
 

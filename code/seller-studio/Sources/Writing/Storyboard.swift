@@ -3,18 +3,18 @@ import Foundation
 
 /// 문구를 쓰기 전에 잡는 숏폼 구성안. 비교 자료에서 배운 점을 이 상품의 장면 순서로 옮긴다.
 struct Storyboard: Codable, Sendable {
-    struct Scene: Codable, Sendable { var role: String; var show: String; var say: String; var action: String }
+    struct Scene: Codable, Sendable { var role: String; var show: String; var say: String; var action: String; var photos: [Int]? }
     var buyer: String
     var idea: String
     var learned: [String]
     var scenes: [Scene]
 
     /// 문구를 쓸 AI에게 넘기는 장면표.
-    var table: String { scenes.enumerated().map { "\($0.offset + 1). \($0.element.role) | 보여 줄 것: \($0.element.show) | 전할 말: \($0.element.say) | action \($0.element.action)" }.joined(separator: "\n") }
+    var table: String { scenes.enumerated().map { "\($0.offset + 1). \($0.element.role) | 보여 줄 것: \($0.element.show) | 전할 말: \($0.element.say) | action \($0.element.action) | 등록 사진 \(($0.element.photos ?? []).description)" }.joined(separator: "\n") }
 
     /// 판매자에게 보여 주는 구성.
     var notes: [String] {
-        ["살 사람: \(buyer)", "이야기: \(idea)"] + learned.map { "비교에서 배운 점: \($0)" } + scenes.enumerated().map { "장면 \($0.offset + 1) \($0.element.role): \($0.element.show)" }
+        ["살 사람: \(buyer)", "이야기: \(idea)"] + learned.map { "비교에서 배운 점: \($0)" } + scenes.enumerated().map { "장면 \($0.offset + 1) \($0.element.role): \($0.element.show)\(($0.element.photos ?? []).isEmpty ? "" : " (등록한 사진 \($0.element.photos!.map { "\($0)" }.joined(separator: " → "))번)")" }
     }
 
     /// 꼭 넣어야 하는 쓰는 모습의 수.
@@ -46,12 +46,14 @@ extension CopyWriter {
           - \(Storyboard.actionRule)
           - eat이나 use인 장면을 두세 개 넣고, 서로 다른 장소나 순간으로 나눕니다. 하나는 앞쪽 절반에 넣습니다.
           - 음식은 음식이 가장 맛있어 보이는 순간(윤기, 김, 한 입 들어 올리기)과 맛있게 먹는 모습을 넣습니다. 사진에 포장만 보이면 내용물의 모양을 지어내지 말고, 포장을 들거나 식탁에서 막 먹으려는 모습으로 합니다.
+          - photos: 이 장면에 보여 줄 등록 사진 번호. 새로 그릴 장면과 글자 장면은 빈 배열. \(PhotoUse.rule(photos.count))
+          - 이어지는 과정의 사진은 한 장면에 [2, 3]처럼 \(PhotoUse.perScene)장까지 함께 적습니다. 그 장면 안에서 동영상처럼 이어집니다. 과정이 길면 이웃한 장면으로 나눕니다. 서로 관계없는 사진은 장면을 나눕니다.
         - 판매자가 적지 않은 효능, 맛, 소재, 구성, 후기는 넣지 않습니다. 상품 가격도 넣지 않습니다. 남의 상표나 영상 속 문장을 옮기지 않습니다.
         """
         let schema = Schema.object([("buyer", Schema.string), ("idea", Schema.string), ("learned", Schema.strings),
-            ("scenes", Schema.array(Schema.object([("role", Schema.string), ("show", Schema.string), ("say", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"]))])))])
+            ("scenes", Schema.array(Schema.object([("role", Schema.string), ("show", Schema.string), ("say", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("photos", Schema.array(Schema.integer))])))])
         do {
-            var board: Storyboard = try await ask(prompt, schema: schema, photos: Array(photos.prefix(3)), effort: "medium")
+            var board: Storyboard = try await ask(prompt, schema: schema, photos: photos, effort: "medium")
             if market == nil { board.learned = [] }
             CommandLog.note("[구성안]\n" + board.notes.joined(separator: "\n"))
             return board.scenes.count >= 4 ? board : nil

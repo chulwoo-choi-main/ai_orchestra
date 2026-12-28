@@ -37,7 +37,7 @@ extension CopyWriter {
         - fixed는 구매자가 그대로 읽을 광고 문구입니다. "판매자 정보에 없어요", "확인되지 않았어요", "깨질 수 있어요"처럼 검수 내용이나 상품의 단점, 주의를 새로 적지 말고, 앞뒤 문구와 같은 말도 되풀이하지 않습니다.
         - 질문에 답하는 문구를 고칠 때는 조건을 빠짐없이 적습니다. 예: "배송비는 3,000원이고 5만원 이상이면 무료예요."
         - 문제없으면 items를 빈 배열로 두세요.
-        """, schema: Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("problem", Schema.string), ("fixed", Schema.string)])))]), photos: Array(photos.prefix(4)))
+        """, schema: Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("problem", Schema.string), ("fixed", Schema.string)])))]), photos: photos)
         return Dictionary(reply.items.filter { lines.indices.contains($0.number - 1) }.map { item in
             let old = lines[item.number - 1]
             // 검수 내용이 광고 문구에 섞이면 그 문구는 지운다.

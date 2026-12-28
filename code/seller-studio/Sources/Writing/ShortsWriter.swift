@@ -24,11 +24,12 @@ extension CopyWriter {
         }
         copy.strategy = board?.notes ?? outline?.notes
         copy.scenes = copy.scenes.filter { !$0.caption.trimmed.isEmpty }.map {
-            .init(layout: $0.layout, label: $0.label.trimmed, caption: $0.caption.trimmed, detail: $0.sub.trimmed, narration: $0.narration.trimmed, visual: $0.visual.trimmed, action: $0.action)
+            .init(layout: $0.layout, label: $0.label.trimmed, caption: $0.caption.trimmed, detail: $0.sub.trimmed, narration: $0.narration.trimmed, visual: $0.visual.trimmed, action: $0.action, photos: $0.photos, motions: $0.motions)
         }
         guard copy.scenes.count >= 2 else { throw AppError("AI가 장면을 충분히 만들지 못했어요. 다시 시도해 주세요.") }
         if !info.name.trimmed.isEmpty { copy.productName = info.name.trimmed }
         if let outline { apply(outline, to: &copy) }
+        PhotoUse.complete(&copy, count: photos.count)
         tidy(&copy, photo: photos[0], recent: recent)
         return copy
     }
@@ -82,14 +83,14 @@ extension CopyWriter {
                 if !ShortsPrompt.openers.contains(layout) { layout = "full" }
                 if let old = recent.last, old.contains("첫 장면 \(layout),"), let n = ShortsPrompt.openers.firstIndex(of: layout) { layout = ShortsPrompt.openers[(n + 1) % ShortsPrompt.openers.count] }
             }
-            // 쓰는 모습은 글자 장면으로 바뀌지 않게 한다.
-            if copy.scenes[i].does != nil, !copy.scenes[i].visual.isEmpty, ShortsRenderer.imageLayouts[layout] == nil { layout = "bottom" }
+            // 등록한 사진과 쓰는 모습은 글자 장면으로 바뀌지 않게 한다.
+            if copy.scenes[i].shows || (copy.scenes[i].does != nil && !copy.scenes[i].visual.isEmpty), ShortsRenderer.imageLayouts[layout] == nil { layout = "bottom" }
             // 먹는 표정이 자막과 그늘에 가리지 않게, 글자와 사진이 따로 놓이는 구성을 쓴다.
             if copy.scenes[i].does == .eat, ["full", "bottom", "sticker", before].contains(layout) { layout = before == "split" ? "card" : "split" }
             if i == last, ShortsRenderer.imageLayouts[layout] == nil { layout = "card" }
             if layout == before { layout = ShortsRenderer.imageLayouts[layout] == nil ? (layout == "type" ? "band" : "type") : ["bottom", "split", "card", "full"].first { $0 != before } ?? layout }
             if ShortsRenderer.imageLayouts[layout] != nil {
-                if copy.scenes[i].visual.isEmpty { copy.scenes[i].visual = plainScene }
+                if copy.scenes[i].shows { copy.scenes[i].visual = "" } else if copy.scenes[i].visual.isEmpty { copy.scenes[i].visual = plainScene }
             } else { copy.scenes[i].visual = "" }
             copy.scenes[i].layout = layout
             before = layout

@@ -24,6 +24,14 @@
 
 설치 위치는 `~/Library/Application Support/SellerStudio/image`이다.
 
+숏폼 장면은 이 맥에서 LTX-Video 2B로 움직이게 한다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 10GB). 설치하지 않으면 멈춘 사진으로 만든다. 라이선스에 따라 영상과 업로드 문구에 AI로 만든 영상이라고 표시한다.
+
+```bash
+./install-video.sh
+```
+
+설치 위치는 `~/Library/Application Support/SellerStudio/video`이다.
+
 ## 다시 빌드
 
 Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려받았을 때는 빌드해야 한다.
@@ -34,11 +42,11 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 
 ## 설정 바꾸기
 
-바꿀 수 있는 값은 모두 `settings.env` 한 파일에 있다. 저장 위치, AI 모델과 프로그램 위치, 기다리는 시간, 이미지와 음성 설정을 적는다. 앱(`Support/Settings.swift`), 설치 스크립트, 이미지·음성 엔진이 같은 파일을 읽는다.
+바꿀 수 있는 값은 모두 `settings.env` 한 파일에 있다. 저장 위치, AI 모델과 프로그램 위치, 기다리는 시간, 이미지, 동영상, 음성 설정을 적는다. 앱(`Support/Settings.swift`), 설치 스크립트, 이미지·동영상·음성 엔진이 같은 파일을 읽는다.
 
 1. `settings.env`에서 값을 바꾼다. 값마다 설명이 적혀 있다.
 2. `./build.sh`로 다시 빌드한다. 빠지거나 잘못 적은 값이 있으면 어느 값인지 알려 주고 멈추며, 전에 만든 앱은 그대로 남는다.
-3. 모델이나 설치 위치를 바꿨으면 `install-image.sh`나 `install-voice.sh`도 다시 실행한다.
+3. 모델이나 설치 위치를 바꿨으면 `install-image.sh`, `install-video.sh`, `install-voice.sh`도 다시 실행한다.
 
 비밀번호나 API 키는 적지 않는다. AI에게 보내는 지시문과 디자인 수치(글자 크기, 여백, 영상 크기)는 서로 맞물려 있어 각 코드 안에 둔다.
 
@@ -56,11 +64,11 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | `Views` | 화면 | `ContentView`(왼쪽 정보), `ShortsTab`, `VoicePicker`(목소리 고르기), `DetailTab`, `ReferenceBar`(참고영상 칸), `PrepPanel`(연출 이미지, 비교, 구성), `ResultViews`(결과 미리보기), `CommonViews` |
 | `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `DesignHistory`, `Voice`(목소리 목록) |
 | `AI` | AI 부르기 | `Assistant`(차례와 이어받기), `Codex`, `Claude`, `Antigravity` |
-| `Market` | 비슷한 상품과 유튜브 영상 비교 | `Studio` |
-| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답을 받아 다듬기), `FactCheck`(적지 않은 사실 찾기), `Polish`(말투 다듬기), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기) |
+| `Market` | 비슷한 상품과 유튜브 영상 비교 | `Studio`, `MarketStore`(비교 결과를 저장해 다시 쓰기) |
+| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답을 받아 다듬기), `FactCheck`(적지 않은 사실 찾기), `Polish`(말투 다듬기), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기), `PhotoUse`(등록한 사진을 빠짐없이 넣기) |
 | `Images` | 이미지 | `Illustrator`(전체 순서), `ShotPainter`(그리기, 검사, 다시 그리기), `ScenePlan`(장면 미리 검토), `ImageEngine`(이 맥의 모델), `ImageCheck`(검사), `FailedImages`(떨어진 이미지 기록), `AntigravityImages`(모델이 없을 때) |
 | `Reference` | 숏폼 참고영상 | `ReferenceVideo`(장면이 바뀌는 때 찾기, 화면 뽑기), `ReferenceOutline`(장면마다 구성 읽기) |
-| `Shorts` | 숏폼 영상 | `ShortsRenderer`(시작점), `ShortsScene`(장면 준비), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `Audio`, `VoicePreview`(미리 듣기) |
+| `Shorts` | 숏폼 영상 | `ShortsRenderer`(시작점), `ShortsScene`(장면 준비), `Footage`(장면에 보일 사진과 동영상을 이어 주기), `Motion`(사진을 동영상으로 만들고 검사하기), `Smoother`(동영상을 매끄럽게), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `Audio`, `VoicePreview`(미리 듣기) |
 | `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailSections`(구역별 HTML), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
 | `Support` | 함께 쓰는 도구 | `Settings`, `Tool`(외부 프로그램 실행), `Output`(저장 이름), `ImageTools`, `RGB`, `AppError`, `CommandLog`(`--cli`로 시험할 때 남기는 기록) |
 
@@ -71,7 +79,11 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 숏폼 문구와 장면을 정하는 지시문 | `Writing/ShortsPrompt`, 구성안은 `Writing/Storyboard` |
 | 상세페이지 문구를 정하는 지시문 | `Writing/DetailPrompt` |
 | 상세페이지에 새 구역 모양 넣기 | `Detail/DetailPage`(이름), `Detail/DetailSections`(HTML), `Detail/DetailStyle`(CSS), `Writing/DetailPrompt`(쓰는 때) |
+| 등록한 사진을 나누는 규칙, 한 장면에 이을 사진 수 | `Writing/PhotoUse` |
+| 장면이 움직이는 모습, 동영상 검사 기준 | 움직임은 `Writing/ShortsPrompt`의 motions, 검사와 길이는 `Shorts/Motion` |
+| 동영상 화질과 속도 | `settings.env`의 `VIDEO_PIXELS`, `VIDEO_STEPS` |
+| 비교 결과를 다시 쓰는 날수 | `settings.env`의 `MARKET_KEEP_DAYS` |
 | 이미지 검사 기준 | `Images/ImageCheck`, 통과 점수는 `settings.env` |
 | 다시 그리는 횟수와 순서 | `Images/ShotPainter` |
 
-앱 밖에서 도는 엔진은 `tools/image.py`(이미지)와 `tools/voice.py`(음성)다. 설정은 앱이 환경 변수로 넘긴다.
+앱 밖에서 도는 엔진은 `tools/image.py`(이미지), `tools/video.py`(동영상), `tools/voice.py`(음성)다. 설정은 앱이 환경 변수로 넘긴다.

@@ -8,6 +8,7 @@ enum Settings {
     static let fallbackFolder = url("FALLBACK_DIR")
     static let failedFolder = text("FAILED_DIR")
     static let imageEngine = url("IMAGE_ENGINE_DIR")
+    static let videoEngine = url("VIDEO_ENGINE_DIR")
     static let voiceEngine = url("VOICE_ENGINE_DIR")
 
     // AI 프로그램
@@ -22,6 +23,7 @@ enum Settings {
     static let searchTimeout = TimeInterval(number("SEARCH_TIMEOUT"))
     static let antigravityImageTimeout = TimeInterval(number("ANTIGRAVITY_IMAGE_TIMEOUT"))
     static let imageEngineTimeout = TimeInterval(number("IMAGE_ENGINE_TIMEOUT"))
+    static let videoEngineTimeout = TimeInterval(number("VIDEO_ENGINE_TIMEOUT"))
     static let voiceEngineTimeout = TimeInterval(number("VOICE_ENGINE_TIMEOUT"))
     static let quotaRest = TimeInterval(number("QUOTA_REST"))
 
@@ -31,6 +33,12 @@ enum Settings {
     static let passScore = number("PASS_SCORE", in: 1...5)
     static let lessonsSameProduct = number("LESSONS_SAME_PRODUCT", in: 0...100)
     static let lessonsOtherProducts = number("LESSONS_OTHER_PRODUCTS", in: 0...100)
+
+    // 동영상
+    static let videoPixels = number("VIDEO_PIXELS", in: 100_000...600_000)
+
+    // 비교
+    static let marketKeepDays = number("MARKET_KEEP_DAYS", in: 0...365)
 
     // 화면
     static let maxPhotos = number("MAX_PHOTOS")
@@ -55,17 +63,19 @@ enum Settings {
         return speed
     }()
 
-    /// 이미지·음성 엔진(파이썬)에 환경 변수로 넘기는 값. 여기서 먼저 확인해 엔진이 도중에 멈추지 않게 한다.
+    /// 이미지·동영상·음성 엔진(파이썬)에 환경 변수로 넘기는 값. 여기서 먼저 확인해 엔진이 도중에 멈추지 않게 한다.
     static let engineEnvironment = [
         "IMAGE_STEPS": "\(number("IMAGE_STEPS", in: 1...50))", "VOICE_STEPS": "\(number("VOICE_STEPS", in: 1...100))",
+        "VIDEO_STEPS": "\(number("VIDEO_STEPS", in: 4...7))",
     ]
 
     /// 모든 값을 한 번씩 읽어 잘못된 것이 있으면 바로 멈춘다.
     static func check() {
-        _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, voiceEngine)
+        _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, videoEngine, voiceEngine)
         _ = (codexPaths, claudePaths, antigravityPaths, codexModels, claudeModel)
-        _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, voiceEngineTimeout, quotaRest)
+        _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest)
         _ = (referenceSize, secondReferenceSize, passScore, lessonsSameProduct, lessonsOtherProducts)
+        _ = (videoPixels, marketKeepDays)
         _ = (maxPhotos, referenceMaxSeconds, referenceMaxScenes, detailWidth, designHistory, voiceName, voiceSpeed, engineEnvironment)
     }
 

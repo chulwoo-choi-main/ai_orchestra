@@ -16,6 +16,8 @@ struct ShortsTab: View {
                 EnhanceToggle(model: model)
                 Toggle("음성 안내", isOn: $model.voice)
                 Toggle("배경음악", isOn: $model.music)
+                Toggle("동영상 장면", isOn: $model.motion).disabled(!Motion.isInstalled)
+                    .help(Motion.isInstalled ? "사진을 진짜 움직이는 장면으로 만들어요. 한 장면에 30초쯤 더 걸려요." : "code/seller-studio 폴더의 install-video.sh를 실행하면 쓸 수 있어요.")
                 Spacer()
                 Button { model.makeShorts(.ai) } label: { Text("숏폼 생성").padding(.horizontal, 10) }
                     .buttonStyle(.borderedProminent).controlSize(.large).disabled(model.photos.isEmpty || model.isReadingReference)

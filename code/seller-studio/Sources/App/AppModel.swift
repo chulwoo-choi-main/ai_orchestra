@@ -24,6 +24,8 @@ final class AppModel: ObservableObject {
     /// 음성 안내에 쓸 목소리와 빠르기. 다음에 켤 때도 이어 쓴다.
     @Published var speaker = Voice.saved { didSet { speaker.save() } }
     @Published var music = true
+    /// 이미지 장면을 동영상으로 움직이게 한다.
+    @Published var motion = Motion.isInstalled
     /// 숏폼에서 구성을 따라 만들 참고영상.
     @Published private(set) var reference: ReferenceVideo?
     @Published private(set) var isReadingReference = false
@@ -165,7 +167,7 @@ final class AppModel: ObservableObject {
 
     func makeShorts(_ source: Source) {
         guard !photos.isEmpty, !isWorking else { return }
-        let photos = photos, info = info, voice = voice ? speaker : nil, music = music, reference = reference
+        let photos = photos, info = info, voice = voice ? speaker : nil, music = music, motion = motion, reference = reference
         shortsStart = Date()
         shortsPhase = .working("준비하고 있어요", nil)
         shortsTask = Task {
@@ -199,16 +201,18 @@ final class AppModel: ObservableObject {
                 try Task.checkCancellation()
                 shortsPhase = voice != nil ? .working("광고 음성을 녹음하고 있어요", nil) : .working("영상을 만들고 있어요", 0)
                 let used = images.filter { !excluded.contains($0.value.id) }
-                let folder = try await Maker.shorts(copy: copy, info: info, images: used, market: market, voice: voice, music: music) { value in
+                let made = try await Maker.shorts(copy: copy, info: info, images: used, market: market, voice: voice, music: music, motion: motion && source != .basic,
+                                                  step: { text in Task { @MainActor in step(text) } }) { value in
                     Task { @MainActor in
                         if self.shortsPhase.isWorking { self.shortsPhase = .working("영상을 만들고 있어요", value) }
                     }
                 }
+                copy.checkItems = made.notes + copy.checkItems.filter { !$0.hasPrefix(Motion.mark) }
                 shortsCopy = copy
                 shortsImages = images
-                shortsNotice = Maker.notice(copy, images: used, voice: voice != nil)
+                shortsNotice = made.notice
                 if source == .ai, !copy.follows { DesignHistory.shorts.add(copy.signature) }
-                shortsFolder = folder
+                shortsFolder = made.folder
                 shortsTook = Date().timeIntervalSince(shortsStart)
                 shortsPhase = .done
             } catch { shortsPhase = phase(after: error, hasResult: shortsFolder != nil) }
@@ -256,7 +260,10 @@ final class AppModel: ObservableObject {
     }
 
     /// 비교 결과를 지워서 다음에 새로 비교하게 한다.
-    func resetPrep() { prep = nil }
+    func resetPrep() {
+        prep.map { MarketStore.remove($0.key) }
+        prep = nil
+    }
 
     func cancelShorts() { shortsTask?.cancel() }
     func cancelDetail() { detailTask?.cancel() }

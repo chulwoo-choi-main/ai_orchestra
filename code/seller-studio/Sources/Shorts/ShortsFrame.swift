@@ -17,23 +17,15 @@ extension ShortsRenderer {
         ctx.fill(screen)
         if s.veil == nil { decorate(s, at: local, look: look, in: ctx) }
 
-        if let photo = s.photo {
-            let p = CGFloat(min(1, max(0, local / (s.duration + transition))))
-            let frame = flip(s.frame)
-            // 화면을 채운 사진은 처음에 빠르게 다가와 눈길을 끈다.
-            let punch = look.motion == "smooth" ? 0 : (1 - ease(local / 0.5)) * 0.14
-            let cover = max(frame.width / CGFloat(photo.width), frame.height / CGFloat(photo.height))
-            let zoom = cover * (s.zoom.from + (s.zoom.to - s.zoom.from) * p + punch)
-            let w = CGFloat(photo.width) * zoom, h = CGFloat(photo.height) * zoom
-            let fx = s.focus.from.x + (s.focus.to.x - s.focus.from.x) * p, fy = s.focus.from.y + (s.focus.to.y - s.focus.from.y) * p
-            // 사진이 자리를 항상 꽉 채우게 한다.
-            let x = min(frame.minX, max(frame.maxX - w, frame.midX - w * fx)), y = min(frame.minY, max(frame.maxY - h, frame.midY - h * fy))
+        if let footage = s.footage {
+            let frame = flip(s.frame), size = footage.size, p = CGFloat(min(1, max(0, local / (s.duration + transition))))
+            // 동영상은 스스로 움직이므로 다가가지 않는다.
+            let zoom = max(frame.width / size.width, frame.height / size.height) * (footage.moves ? 1 : 1 + (s.push > 0 ? p : p - 1) * s.push)
+            let place = CGRect(x: frame.midX - size.width * zoom / 2, y: frame.midY - size.height * zoom / 2, width: size.width * zoom, height: size.height * zoom)
             ctx.saveGState()
             switch s.mask {
             case .none: ctx.clip(to: frame)
-            case .rounded(let radius, let tilt):
-                let sway = tilt == 0 ? 0 : tilt + CGFloat(sin(local * 1.6)) * 0.8
-                turn(ctx, around: CGPoint(x: frame.midX, y: frame.midY), degrees: sway)
+            case .rounded(let radius):
                 ctx.addPath(CGPath(roundedRect: frame, cornerWidth: radius, cornerHeight: radius, transform: nil))
                 ctx.clip()
             case .circle:
@@ -44,7 +36,15 @@ extension ShortsRenderer {
                 ctx.clip()
             }
             ctx.interpolationQuality = .medium
-            ctx.draw(photo, in: CGRect(x: x, y: y, width: w, height: h))
+            let look = footage.look(at: local, of: s.duration)
+            // 동영상은 32의 배수로 맞추느라 비율이 조금 다르다. 늘이지 않고 자리를 채운다.
+            let fill = max(place.width / CGFloat(look.now.width), place.height / CGFloat(look.now.height))
+            let w = CGFloat(look.now.width) * fill, h = CGFloat(look.now.height) * fill
+            ctx.draw(look.now, in: CGRect(x: place.midX - w / 2, y: place.midY - h / 2, width: w, height: h))
+            if let next = look.next {
+                ctx.setAlpha(look.mix)
+                ctx.draw(next, in: place)
+            }
             ctx.restoreGState()
         }
         if let veil = s.veil {
@@ -133,66 +133,15 @@ extension ShortsRenderer {
 
     static func drawFrame(_ time: Double, scenes: [Scene], look: Look, in ctx: CGContext) {
         let i = scenes.lastIndex { $0.start <= time } ?? 0
-        let now = scenes[i], local = time - now.start, screen = CGRect(x: 0, y: 0, width: W, height: H)
+        let now = scenes[i], local = time - now.start
         guard i > 0, local < transition, now.cut != .none else { return drawScene(now, at: local, look: look, in: ctx, first: i == 0) }
-        let old = scenes[i - 1], t = local / transition, p = ease(t)
-        func before() { drawScene(old, at: old.duration + local, look: look, in: ctx, first: i == 1) }
-        func after() { drawScene(now, at: local, look: look, in: ctx) }
-        func moved(_ x: CGFloat, _ y: CGFloat, _ body: () -> Void) {
-            ctx.saveGState()
-            ctx.translateBy(x: x, y: y)
-            ctx.clip(to: screen)
-            body()
-            ctx.restoreGState()
-        }
-        func faded(_ alpha: CGFloat, _ body: () -> Void) {
-            ctx.saveGState()
-            ctx.setAlpha(alpha)
-            ctx.beginTransparencyLayer(in: screen, auxiliaryInfo: nil)
-            body()
-            ctx.endTransparencyLayer()
-            ctx.restoreGState()
-        }
-        switch now.cut {
-        case .none: break
-        case .up:
-            moved(0, H * p, before)
-            moved(0, -H * (1 - p), after)
-        case .left:
-            moved(-W * p, 0, before)
-            moved(W * (1 - p), 0, after)
-        case .fade:
-            before()
-            faded(p, after)
-        case .zoom:
-            ctx.saveGState()
-            turn(ctx, around: CGPoint(x: W / 2, y: H / 2), degrees: 0, scale: 1 + p * 0.5)
-            before()
-            ctx.restoreGState()
-            faded(min(1, CGFloat(t) * 1.8), after)
-        case .iris:
-            before()
-            let r = p * hypot(W, H) / 2 + 1
-            ctx.saveGState()
-            ctx.addEllipse(in: CGRect(x: W / 2 - r, y: H / 2 - r, width: r * 2, height: r * 2))
-            ctx.clip()
-            after()
-            ctx.restoreGState()
-        case .wipe:
-            // 강조색 띠가 지나가면서 장면이 바뀐다.
-            before()
-            let lean: CGFloat = 260, span = W + lean * 2 + 420, x = -lean - 420 + span * CGFloat(min(1, t))
-            ctx.saveGState()
-            ctx.addLines(between: [CGPoint(x: -lean * 3, y: 0), CGPoint(x: x, y: 0), CGPoint(x: x + lean, y: H), CGPoint(x: -lean * 3, y: H)])
-            ctx.clip()
-            after()
-            ctx.restoreGState()
-            for (n, color) in [look.accent, look.pop].enumerated() {
-                let a = x + CGFloat(n) * 210
-                ctx.setFillColor(color.cg)
-                ctx.addLines(between: [CGPoint(x: a, y: 0), CGPoint(x: a + 212, y: 0), CGPoint(x: a + 212 + lean, y: H), CGPoint(x: a + lean, y: H)])
-                ctx.fillPath()
-            }
-        }
+        let old = scenes[i - 1]
+        drawScene(old, at: old.duration + local, look: look, in: ctx, first: i == 1)
+        ctx.saveGState()
+        ctx.setAlpha(ease(local / transition))
+        ctx.beginTransparencyLayer(in: CGRect(x: 0, y: 0, width: W, height: H), auxiliaryInfo: nil)
+        drawScene(now, at: local, look: look, in: ctx)
+        ctx.endTransparencyLayer()
+        ctx.restoreGState()
     }
 }

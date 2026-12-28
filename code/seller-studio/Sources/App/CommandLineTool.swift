@@ -3,7 +3,7 @@ import AppKit
 /// 화면 없이 만드는 테스트용 실행 방법.
 /// SellerStudio --cli settings
 /// SellerStudio --cli shorts|detail --photo a.jpg [--photo b.jpg] [--name ..] [--features ..] [--shipping ..]
-///   [--width 860|780] [--out 폴더] [--basic] [--full] [--staged 연출.jpg] [--no-voice] [--no-music] [--voice F1] [--speed 1.0]
+///   [--width 860|780] [--out 폴더] [--basic] [--full] [--staged 연출.jpg] [--no-voice] [--no-music] [--motion 장면을 동영상으로] [--voice F1] [--speed 1.0]
 /// SellerStudio --cli voices --out 폴더   목소리마다 미리 듣기 소리를 만든다
 ///   [--reference 참고영상.mp4]
 ///   [--copy 문구.json [--check 저장한 문구도 사실 확인]] [--recent "전에 만든 디자인"]
@@ -147,8 +147,8 @@ enum CommandLineTool {
             basic ? CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info, market: market, recent: recent, outline: outline)
         }, fallback: { Studio.fallback($0, photos: job.real) })
         print("장면 \(copy.scenes.count)개, 이미지 \(images.count)/\(copy.shots.count)장\n디자인: \(copy.signature)")
-        let folder = try await Maker.shorts(copy: copy, info: info, images: images, market: market, voice: voice, music: !args.has("--no-music"), root: job.root) { _ in }
-        print("저장: \(folder.path)")
+        let made = try await Maker.shorts(copy: copy, info: info, images: images, market: market, voice: voice, music: !args.has("--no-music"), motion: args.has("--motion"), root: job.root, step: { print($0) }) { _ in }
+        print((made.notes + ["저장: \(made.folder.path)"]).joined(separator: "\n"))
     }
 
     @MainActor

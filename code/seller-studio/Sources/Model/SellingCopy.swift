@@ -32,6 +32,8 @@ protocol SellingCopy: Sendable {
     var productEnglish: String? { get }
     var shots: [Shot] { get }
     var checkItems: [String] { get set }
+    /// 등록한 사진을 정해진 자리에 놓는다.
+    func placed(_ photos: [Asset]) -> [String: Asset]
     func checked(info: ProductInfo, photos: [CGImage]) async throws -> Self
     mutating func rewrite(_ f: (_ kind: String, _ text: String) -> String)
 }

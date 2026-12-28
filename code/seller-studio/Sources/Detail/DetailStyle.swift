@@ -79,6 +79,8 @@ enum DetailStyle {
         .pair{display:grid;grid-template-columns:1fr 1fr;gap:44px 20px;margin-top:60px}.gallery.odd .pair figure:first-child{grid-column:1/-1}
         .pair img{border-radius:\(soft)px}
         .worn figure{margin-top:60px}.worn img{border-radius:\(soft)px}.worn figcaption{font-size:33px}
+        .process>div{margin-top:60px}.process img{border-radius:\(soft)px}.process figcaption{display:flex;gap:18px;align-items:center;justify-content:center;font-size:34px;font-weight:700}
+        .process figcaption b{flex:none;width:56px;height:56px;border-radius:50%;background:var(--hl);color:var(--hlt);font-size:30px;line-height:56px;text-align:center}.process .next{display:block;margin:34px 0;color:var(--hl);font-size:34px;font-style:normal;text-align:center}
         .row{display:grid;grid-template-columns:1fr 1fr;gap:42px;align-items:center;margin-top:56px;text-align:left}.row:nth-of-type(even) img{order:2}
         .row img{border-radius:\(soft)px}.row b{color:var(--hl);font-size:30px;font-weight:900}.row h3{margin-top:4px;font-size:40px;font-weight:800;line-height:1.35}.row p{margin-top:12px;font-size:29px;line-height:1.55;color:var(--mute)}
         .chart{position:relative;margin-top:64px}.size .chart img{position:absolute;top:0;margin:0}.chart svg{position:absolute;left:0;top:0;overflow:visible;fill:none;stroke:var(--hl);stroke-width:4;stroke-linecap:round}

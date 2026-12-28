@@ -3,9 +3,9 @@ import Foundation
 
 /// AI로 문구를 만든다. AI를 쓸 수 없을 때를 위한 기본 문구도 여기서 만든다.
 enum CopyWriter {
-    /// AI에 이미지와 질문을 보내고 정해진 형식의 답을 받는다. 코덱스가 안 되면 다른 AI가 이어받는다.
-    static func ask<T: Decodable>(_ prompt: String, schema: String, photos: [CGImage], effort: String = "low") async throws -> T {
-        try await Assistant.ask(prompt, schema: schema, photos: photos, effort: effort)
+    /// AI에 이미지와 질문을 보내고 정해진 형식의 답을 받는다. `side`는 보낼 이미지의 긴 변(px)이고, 작을수록 토큰이 적게 든다. 코덱스가 안 되면 다른 AI가 이어받는다.
+    static func ask<T: Decodable>(_ prompt: String, schema: String, photos: [CGImage], effort: String = "low", side: CGFloat = 1024) async throws -> T {
+        try await Assistant.ask(prompt, schema: schema, photos: photos, effort: effort, side: side)
     }
 
     // MARK: AI에 보내는 말

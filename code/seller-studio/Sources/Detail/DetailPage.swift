@@ -4,12 +4,12 @@ import Foundation
 /// 상품마다 다른 상세페이지의 HTML을 만든다. 색, 글씨 느낌, 구역의 종류와 순서는 `DetailCopy`가 정한다.
 enum DetailPage {
     /// 이미지가 들어가는 구성과, 만들 이미지의 가로÷세로 비율.
-    static let imageLayouts: [String: CGFloat] = ["poster": 0.8, "caption": 0.8, "split": 0.62, "overlap": 1, "frame": 1.25, "circle": 1, "slant": 0.95, "scenes": 0.85, "point": 1, "gallery": 1, "worn": 0.85, "detail": 1, "size": 1]
+    static let imageLayouts: [String: CGFloat] = ["poster": 0.8, "caption": 0.8, "split": 0.62, "overlap": 1, "frame": 1.25, "circle": 1, "slant": 0.95, "scenes": 0.85, "point": 1, "gallery": 1, "worn": 0.85, "detail": 1, "process": 1, "size": 1]
     /// 사진마다 설명이 하나씩 붙는 구성.
-    static let photoLists = ["scenes", "gallery", "worn", "detail"]
+    static let photoLists = ["scenes", "gallery", "worn", "detail", "process"]
     static let heroLayouts = ["poster", "caption", "split", "overlap", "circle", "slant", "frame"]
     static let itemLayouts = ["cards", "steps", "bubbles", "stickers", "checks", "compare", "number", "table"]
-    static let layouts = ["poster", "caption", "split", "overlap", "frame", "circle", "slant", "scenes", "point", "gallery", "worn", "detail", "size", "statement"] + itemLayouts
+    static let layouts = ["poster", "caption", "split", "overlap", "frame", "circle", "slant", "scenes", "point", "gallery", "worn", "detail", "process", "size", "statement"] + itemLayouts
 
     static func html(copy: DetailCopy, info: ProductInfo, images: [String: Asset], width: Int) -> String {
         let palette = DetailPalette(copy.design)
@@ -25,7 +25,7 @@ enum DetailPage {
             // 빠진 사진이 있어도 설명이 다른 사진에 붙지 않게 한다.
             let items = photoLists.contains(s.layout) && !pics.isEmpty ? shown.map { s.items.indices.contains($0) ? s.items[$0] : "" } : s.items
             // 이미지가 하나만 남은 장면 모음은 한 장짜리 구성으로 보여 준다.
-            let layout = ["scenes", "gallery", "detail"].contains(s.layout) && pics.count == 1 ? "frame" : ["size", "detail"].contains(s.layout) && pics.isEmpty ? "table" : s.layout
+            let layout = ["scenes", "gallery", "detail", "process"].contains(s.layout) && pics.count == 1 ? "frame" : ["size", "detail"].contains(s.layout) && pics.isEmpty ? "table" : s.layout
             parts.append(sections.block(layout, s.layout == "point" ? String(format: "%02d", points) : s.label, s.title, s.body, items, pics, hero: false, i + 1))
         }
         let faqs = copy.faqs.filter { !$0.question.trimmed.isEmpty && !$0.answer.trimmed.isEmpty }
@@ -39,7 +39,7 @@ enum DetailPage {
             parts.append("<section class=\"ship\" style=\"\(palette.tone(palette.page))\"><h2 class=\"solid\">배송·교환 안내</h2><p>\(HTMLText.esc(info.shipping.trimmed))</p></section>")
         }
         if images.values.contains(where: \.staged) {
-            parts.append("<section class=\"notice\" style=\"\(palette.tone(palette.page))\">이 페이지의 상품 이미지는 이해를 돕기 위해 AI로 연출했으며, 색감과 세부 모습이 실제 상품과 다를 수 있습니다. 함께 나온 소품은 상품에 포함되지 않습니다.</section>")
+            parts.append("<section class=\"notice\" style=\"\(palette.tone(palette.page))\">\(images.values.contains { !$0.staged } ? "실제 상품 사진과 함께 넣은 일부 이미지는" : "이 페이지의 상품 이미지는") 이해를 돕기 위해 AI로 연출했으며, 색감과 세부 모습이 실제 상품과 다를 수 있습니다. 함께 나온 소품은 상품에 포함되지 않습니다.</section>")
         }
 
         return """

@@ -50,7 +50,7 @@ extension Studio {
         """
         let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("risk", Schema.string), ("scene", Schema.string)])))])
         do {
-            let reply: Reply = try await CopyWriter.ask(prompt, schema: schema, photos: Array(photos.prefix(2)))
+            let reply: Reply = try await CopyWriter.ask(prompt, schema: schema, photos: Array(photos.prefix(2)), side: 640)
             var scenes: [Int: String] = [:]
             for item in reply.items where shots.indices.contains(item.number - 1) && !item.risk.trimmed.isEmpty && item.scene.trimmed.lowercased().hasPrefix("the same") { scenes[item.number - 1] = item.scene.trimmed }
             for (i, scene) in scenes.sorted(by: { $0.key < $1.key }) { CommandLog.note("[미리 바꿈 \(i + 1)] \(reply.items.first { $0.number == i + 1 }?.risk ?? "") / \(scene)") }

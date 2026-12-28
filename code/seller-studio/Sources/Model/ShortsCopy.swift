@@ -20,6 +20,11 @@ struct ShortsCopy: Codable {
         var guide: Guide?
         /// 쓰는 모습(use), 먹는 모습(eat). 그 밖에는 none이거나 없다.
         var action: String?
+        /// 이 장면에 차례대로 이어 보여 줄 등록 사진 번호(1부터). 비어 있으면 새로 그린다.
+        var photos: [Int]?
+        /// 이 장면이 동영상으로 움직이는 모습(영어). 등록한 사진이 여러 장이면 사진마다 하나씩이다.
+        var motions: [String]?
+        var shows: Bool { !(photos ?? []).isEmpty }
         var does: Action? { action.flatMap(Action.init) }
         var sub: String { get { detail ?? "" } set { detail = newValue } }
     }
@@ -49,10 +54,10 @@ struct ShortsCopy: Codable {
 
     private func text(_ s: Scene) -> String { "\(s.caption) \(s.sub) \(s.narration)".replacingOccurrences(of: "*", with: "") }
 
-    /// 만들 이미지 목록. 열쇠는 장면 번호(0부터).
+    /// 새로 그릴 이미지 목록. 열쇠는 장면 번호(0부터)이고, 등록한 사진을 쓰는 장면은 뺀다.
     var shots: [Shot] {
         scenes.enumerated().compactMap { i, s in
-            guard let ratio = ShortsRenderer.imageLayouts[s.layout] else { return nil }
+            guard !s.shows, let ratio = ShortsRenderer.imageLayouts[s.layout] else { return nil }
             // 참고영상을 따를 때는 구도가 장면에 이미 적혀 있으므로, 얼마나 가까이 찍는지만 분명히 한다.
             if let guide = s.guide { return Shot(key: "\(i)", scene: s.visual, text: text(s), ratio: ratio, space: guide.space, fixed: true, part: guide.part, action: s.does) }
             let space = switch s.layout {
@@ -72,9 +77,11 @@ struct ShortsCopy: Codable {
     mutating func dropSilent(_ images: inout [String: Asset]) {
         // 참고영상을 따를 때는 음성 없이 이어지는 짧은 장면이 있고, 장면 수도 그대로 두어야 한다.
         if follows { return }
-        let kept = scenes.indices.filter { !scenes[$0].narration.trimmed.isEmpty }
+        let kept = scenes.indices.filter { !scenes[$0].narration.trimmed.isEmpty || scenes[$0].shows }
         guard kept.count >= 4, kept.count < scenes.count else { return }
-        images = Dictionary(uniqueKeysWithValues: kept.enumerated().compactMap { new, old in images["\(old)"].map { ("\(new)", $0) } })
+        images = Dictionary(uniqueKeysWithValues: kept.enumerated().flatMap { new, old in
+            (0..<PhotoUse.perScene).compactMap { step in images[Self.key(old, step)].map { (Self.key(new, step), $0) } }
+        })
         scenes = kept.map { scenes[$0] }
     }
 

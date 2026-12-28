@@ -20,6 +20,8 @@ struct DetailCopy: Codable {
         var body: String
         var items: [String]
         var scenes: [String]
+        /// `scenes`와 짝이 되는 등록 사진 번호(1부터). 0이면 새로 그린다.
+        var photos: [Int]?
     }
     var productName: String
     var headline: String
@@ -70,8 +72,9 @@ struct DetailCopy: Codable {
     var shots: [Shot] {
         [shot("hero", heroScene, "\(headline) \(subheadline)", design.hero)]
             + sections.enumerated().flatMap { i, s in
-                s.scenes.enumerated().map { n, scene in
-                    shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailPage.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
+                s.scenes.enumerated().compactMap { n, scene in
+                    if let photos = s.photos, photos.indices.contains(n), photos[n] > 0 { return nil }
+                    return shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailPage.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
                 }
             }
     }

@@ -41,12 +41,12 @@ enum Assistant: String, CaseIterable {
     /// 코덱스 대신 다른 AI가 답했으면 판매자에게 알리는 말.
     static var note: String? { memory.latest == .codex ? nil : "코덱스를 쓸 수 없어 이번 문구는 \(memory.latest.rawValue)가 썼어요." }
 
-    static func ask<T: Decodable>(_ prompt: String, schema: String, photos: [CGImage], effort: String) async throws -> T {
+    static func ask<T: Decodable>(_ prompt: String, schema: String, photos: [CGImage], effort: String, side: CGFloat = 1024) async throws -> T {
         var failures: [(Assistant, Failure)] = []
         for ai in memory.ready {
             try Task.checkCancellation()
             do {
-                let data = try await ai.answer(prompt, schema: schema, photos: photos, effort: effort)
+                let data = try await ai.answer(prompt, schema: schema, photos: photos, effort: effort, side: side)
                 guard let value = try? JSONDecoder().decode(T.self, from: data) else { throw Failure(kind: .other, text: "\(ai.rawValue)의 답을 읽지 못했어요. 다시 시도해 주세요.") }
                 memory.latest = ai
                 if ai != .codex { CommandLog.note("[\(ai.rawValue)가 답함]") }
@@ -63,8 +63,8 @@ enum Assistant: String, CaseIterable {
         throw Exhausted(failures: failures)
     }
 
-    private func answer(_ prompt: String, schema: String, photos: [CGImage], effort: String) async throws -> Data {
-        let pictures = photos.compactMap { $0.fitted(maxSide: 1024)?.jpeg(quality: 0.85) }
+    private func answer(_ prompt: String, schema: String, photos: [CGImage], effort: String, side: CGFloat) async throws -> Data {
+        let pictures = photos.compactMap { $0.fitted(maxSide: side)?.jpeg(quality: 0.85) }
         return try await Tool.withFolder { dir in
             switch self {
             case .codex: try await Self.codex(prompt, schema, pictures, effort, dir)

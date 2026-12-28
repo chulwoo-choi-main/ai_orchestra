@@ -50,7 +50,7 @@ extension CopyWriter {
             - 음성은 소리 내어 읽기 좋은 해요체 한 문장, 45자 이내. 음성에서만 숫자와 영어를 소리 나는 대로 한글로 씁니다. 침대 크기 SS는 "슈퍼싱글", S는 "싱글", Q는 "퀸"입니다. 뜻이 확실하지 않은 약자는 글자 이름대로 읽습니다. 느낌표는 쓰지 않습니다.
             - items에는 [본문]과 [음성]을 하나도 빠짐없이 모두 새로 써서 넣습니다. [제목], [자막], [설명], [항목], [디테일]은 밋밋한 것을 골라 고친 것만 넣습니다. 제목은 "소재", "크기 안내", "KC 인증 완료"처럼 이름표만 붙은 것을 구매자에게 좋은 점이 보이는 말로 바꿉니다.
             """
-            let reply: Reply? = try? await ask(prompt, schema: Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("better", Schema.string)])))]), photos: Array(photos.prefix(2)), effort: "medium")
+            let reply: Reply? = try? await ask(prompt, schema: Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("better", Schema.string)])))]), photos: Array(photos.prefix(2)), effort: "medium", side: 512)
             for item in reply?.items ?? [] where targets.indices.contains(item.number - 1) && !item.better.trimmed.isEmpty {
                 let n = item.number - 1, kind = targets[n].kind, old = targets[n].text
                 var better = clean(item.better)

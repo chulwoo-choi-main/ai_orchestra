@@ -103,6 +103,12 @@ struct DetailSections {
                 return "<div class=\"row\">\(img(p, 1, exact: true))<div><b>\(String(format: "%02d", n + 1))</b>\(words)</div></div>"
             }.joined()
             return "<section class=\"detail\" style=\"\(palette.tone(calm))\">\(head)\(rows)</section>"
+        case "process":
+            // 변화나 조리 과정을 순서대로 크게 잇는다.
+            let steps = pics.enumerated().map { n, p in
+                "<figure>\(img(p, ratio))<figcaption><b>\(n + 1)</b>\(items.indices.contains(n) ? "<span>\(rich(items[n]))</span>" : "")</figcaption></figure>"
+            }.joined(separator: "<i class=\"next\">▼</i>")
+            return "<section class=\"process\" style=\"\(palette.tone(calm))\">\(head)<div>\(steps)</div></section>"
         case "size":
             // 치수를 화살표로 그린다. 그릴 수 없으면 사진 아래에 숫자만 놓는다.
             let chart = SizeChart.html(pic, items: list, inner: width - 120, source: source, text: rich)

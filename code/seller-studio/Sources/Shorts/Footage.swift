@@ -1,0 +1,66 @@
+import AppKit
+
+/// 장면 하나에 보일 화면. 사진이 여러 장이면 차례대로 겹치며 이어진다.
+struct Footage {
+    let photos: [CGImage]
+    /// 이 장면을 채우는 동영상. 하나마다 그림 파일이 시간 순서대로 들어 있고, 만들지 못한 것은 비어 있어 멈춘 사진을 쓴다.
+    var clips: [[URL]] = []
+    /// 동영상의 끝이 다음 동영상의 처음과 같아서 바로 이어지는지. 아니면 겹치며 넘어간다.
+    var joined = false
+    var moves: Bool { !clips.isEmpty }
+    var size: CGSize { CGSize(width: photos[0].width, height: photos[0].height) }
+
+    /// 사진 한 장을 알아볼 수 있는 가장 짧은 시간(초).
+    static let shortest = 1.3
+    private static let blend = 0.5
+
+    /// 첫 사진의 비율에 나머지 사진을 맞춘다. 사진이 바뀌어도 자리가 흔들리지 않는다.
+    init?(_ images: [CGImage], crop: (CGImage) -> CGImage) {
+        guard let first = images.first.map(crop) else { return nil }
+        let ratio = CGFloat(first.width) / CGFloat(first.height)
+        photos = [first] + images.dropFirst().map { $0.filling(ratio) }
+    }
+
+    /// 이 순간에 보일 사진과, 그 위에 겹쳐 나타나는 다음 사진.
+    func look(at time: Double, of duration: Double) -> (now: CGImage, next: CGImage?, mix: CGFloat) {
+        if moves {
+            // 다음 장면과 겹치는 동안에도 멈추지 않게 한다.
+            let each = (duration + ShortsRenderer.transition) / Double(clips.count), i = min(clips.count - 1, max(0, Int(time / each)))
+            func frame(_ n: Int) -> CGImage {
+                let clip = clips[n]
+                if clip.isEmpty { return photos[n] }
+                let lead = joined || n == 0 ? 0 : Self.blend, local = max(0, time - Double(n) * each + lead)
+                // 사진 한 장을 움직인 동영상은 원래 빠르기보다 빨라지지 않게 한다.
+                let part = local / (joined ? each : max(each + lead, Motion.seconds))
+                return CGImage.load(clip[min(clip.count - 1, Int(part * Double(clip.count)))]) ?? photos[min(n, photos.count - 1)]
+            }
+            let left = Double(i + 1) * each - time
+            if joined || i + 1 == clips.count || left >= Self.blend { return (frame(i), nil, 0) }
+            return (frame(i), frame(i + 1), CGFloat(1 - left / Self.blend))
+        }
+        let each = duration / Double(photos.count), i = min(photos.count - 1, max(0, Int(time / each)))
+        let left = Double(i + 1) * each - time
+        guard i + 1 < photos.count, left < Self.blend else { return (photos[i], nil, 0) }
+        let t = 1 - left / Self.blend
+        return (photos[i], photos[i + 1], CGFloat(t * t * (3 - 2 * t)))
+    }
+}
+
+private extension CGImage {
+    /// 상품이 잘리지 않게 비율을 맞춘다. 자를 수 없으면 같은 사진을 흐리게 깐 바탕의 가운데에 놓는다.
+    func filling(_ ratio: CGFloat) -> CGImage {
+        let cut = cropping(to: ShortsRenderer.productCrop(self, preferred: ratio, closest: 1)) ?? self
+        let own = CGFloat(cut.width) / CGFloat(cut.height)
+        if abs(own - ratio) < 0.03 { return cut }
+        let w = CGFloat(own > ratio ? cut.width : Int(CGFloat(cut.height) * ratio)), h = (w / ratio).rounded()
+        guard let ctx = CGContext(data: nil, width: Int(w), height: Int(h), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return cut }
+        ctx.interpolationQuality = .high
+        func draw(_ image: CGImage, _ scale: CGFloat) {
+            let size = CGSize(width: CGFloat(cut.width) * scale, height: CGFloat(cut.height) * scale)
+            ctx.draw(image, in: CGRect(x: (w - size.width) / 2, y: (h - size.height) / 2, width: size.width, height: size.height))
+        }
+        draw(cut.scaled(maxSide: 20) ?? cut, max(w / CGFloat(cut.width), h / CGFloat(cut.height)) * 1.15)
+        draw(cut, min(w / CGFloat(cut.width), h / CGFloat(cut.height)))
+        return ctx.makeImage() ?? cut
+    }
+}

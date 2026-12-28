@@ -1,0 +1,81 @@
+import Foundation
+
+/// 등록한 사진을 숏폼과 상세페이지에 한 장도 빠짐없이 넣는다.
+enum PhotoUse {
+    /// AI에게 사진을 어떻게 나눌지 알려 주는 말. 구성안과 문구가 함께 쓴다.
+    static func rule(_ count: Int) -> String {
+        """
+        첨부한 등록 사진은 1번부터 \(count)번까지입니다. 한 장도 빠뜨리지 않고 모두, 사진 그대로 보여 줍니다. 같은 사진을 두 번 쓰지 않습니다.
+          - 먼저 사진끼리의 관계를 읽습니다. 표정이나 모양이 바뀜, 변신, 접기와 펴기, 켜기 전과 후, 재료에서 조리를 거쳐 완성, 쓰는 순서처럼 이어지는 과정이면 등록한 순서와 상관없이 실제로 일어나는 순서로 붙여 놓습니다. 이것이 이 상품의 가장 큰 볼거리이므로 앞쪽에서 크게 보여 줍니다.
+          - 함께 쓰는 문구는 그 사진에 실제로 보이는 모습과 맞아야 합니다.
+        """
+    }
+
+    /// 없는 번호와 되풀이한 번호를 지운다.
+    static func unique(_ lists: [[Int]], count: Int) -> [[Int]] {
+        var seen = Set<Int>()
+        return lists.map { $0.filter { (1...count).contains($0) && seen.insert($0).inserted } }
+    }
+
+    /// 숏폼에서 한 장면에 이어 보여 줄 수 있는 사진 수.
+    static let perScene = 4
+
+    /// AI가 빠뜨린 사진을 이웃한 사진이 있는 장면에 잇거나, 비어 있는 이미지 장면에 놓는다. 장면 수는 바꾸지 않는다.
+    static func complete(_ copy: inout ShortsCopy, count: Int) {
+        var lists = unique(copy.scenes.map { $0.photos ?? [] }, count: count)
+        let pictured = copy.scenes.indices.filter { ShortsRenderer.imageLayouts[copy.scenes[$0].layout] != nil || !lists[$0].isEmpty }
+        for photo in 1...count where !lists.contains(where: { $0.contains(photo) }) {
+            let beside = pictured.first { lists[$0].contains(photo - 1) && lists[$0].count < perScene }
+            // 쓰는 모습은 새로 그려야 하므로 남겨 둔다.
+            let empty = pictured.first { $0 > 0 && lists[$0].isEmpty && copy.scenes[$0].does == nil }
+            let least = pictured.min { lists[$0].count < lists[$1].count } ?? copy.scenes.count - 1
+            let i = empty ?? beside ?? least
+            if i == beside, let at = lists[i].firstIndex(of: photo - 1) { lists[i].insert(photo, at: at + 1) } else { lists[i].append(photo) }
+        }
+        for i in copy.scenes.indices {
+            copy.scenes[i].photos = lists[i]
+            if !lists[i].isEmpty, ShortsRenderer.imageLayouts[copy.scenes[i].layout] == nil { copy.scenes[i].layout = "card" }
+        }
+    }
+
+    /// AI가 빠뜨린 사진을 상세페이지의 사진 모음 구역으로 덧붙인다.
+    static func complete(_ copy: inout DetailCopy, count: Int) {
+        var seen = Set<Int>()
+        for i in copy.sections.indices {
+            let old = copy.sections[i].photos ?? []
+            // 사진과 장면의 짝이 어긋나지 않게, 쓸 수 없는 번호는 새로 그릴 자리(0)로 둔다.
+            copy.sections[i].photos = copy.sections[i].scenes.indices.map { n in
+                old.indices.contains(n) && (1...count).contains(old[n]) && seen.insert(old[n]).inserted ? old[n] : 0
+            }
+            for n in copy.sections[i].scenes.indices where copy.sections[i].photos?[n] == 0 && copy.sections[i].scenes[n] == registered { copy.sections[i].scenes[n] = CopyWriter.plainScene }
+        }
+        let left = (1...count).filter { !seen.contains($0) }
+        guard !left.isEmpty else { return }
+        let section = DetailCopy.Section(layout: left.count == 1 ? "frame" : "scenes", label: "", title: "실제 모습 *그대로*", body: "", items: [], scenes: left.map { _ in registered }, photos: left)
+        let place = copy.sections.firstIndex { ["detail", "worn", "process"].contains($0.layout) }.map { $0 + 1 } ?? min(2, copy.sections.count)
+        copy.sections.insert(section, at: place)
+    }
+
+    /// 등록한 사진이 들어갈 자리의 장면 설명. 그리지 않으므로 뜻은 없다.
+    static let registered = "registered photo"
+}
+
+extension ShortsCopy {
+    /// 이미지의 열쇠. 한 장면에 등록한 사진이 여러 장이면 뒤 사진에 "+번호"가 붙는다.
+    static func key(_ scene: Int, _ step: Int = 0) -> String { step == 0 ? "\(scene)" : "\(scene)+\(step)" }
+
+    /// 등록한 사진을 정해진 장면에 놓는다.
+    func placed(_ photos: [Asset]) -> [String: Asset] {
+        Dictionary(uniqueKeysWithValues: scenes.enumerated().flatMap { i, s in
+            (s.photos ?? []).enumerated().compactMap { n, p in photos.indices.contains(p - 1) ? (Self.key(i, n), photos[p - 1]) : nil }
+        })
+    }
+}
+
+extension DetailCopy {
+    func placed(_ photos: [Asset]) -> [String: Asset] {
+        Dictionary(uniqueKeysWithValues: sections.enumerated().flatMap { i, s in
+            (s.photos ?? []).enumerated().compactMap { n, p in photos.indices.contains(p - 1) ? ("\(i)-\(n)", photos[p - 1]) : nil }
+        })
+    }
+}
