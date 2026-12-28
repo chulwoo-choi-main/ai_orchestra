@@ -107,7 +107,17 @@ enum Studio {
         return try await Tool.withFolder { dir in
             let file = dir.appendingPathComponent("schema.json")
             try schema.write(to: file, atomically: true, encoding: .utf8)
-            let output = try await gemini(["--effort", "low", "--json-schema", file.path, "-p", prompt], in: dir, timeout: 180)
+            // 안티그래비티가 안 되면 클로드가 웹에서 찾는다. 클로드도 안 되면 안티그래비티의 까닭을 알린다.
+            func byClaude(_ reason: Error) async throws -> MarketReport {
+                do {
+                    let data = try await Assistant.claude(prompt, schema: schema, pictures: [], effort: "low", search: true, in: dir)
+                    let report = try JSONDecoder().decode(MarketReport.self, from: data)
+                    if !report.products.isEmpty { return report }
+                } catch is CancellationError { throw CancellationError() } catch {}
+                throw reason
+            }
+            let output: String
+            do { output = try await gemini(["--effort", "low", "--json-schema", file.path, "-p", prompt], in: dir, timeout: 180) } catch is CancellationError { throw CancellationError() } catch { return try await byClaude(error) }
             guard let root = try? JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any],
                   let value = root["structured_output"], JSONSerialization.isValidJSONObject(value),
                   let data = try? JSONSerialization.data(withJSONObject: value),
@@ -150,7 +160,7 @@ enum Studio {
         }
     }
 
-    private static func gemini(_ args: [String], in dir: URL, timeout: TimeInterval) async throws -> String {
+    static func gemini(_ args: [String], in dir: URL, timeout: TimeInterval) async throws -> String {
         guard let agy = Tool.find(["~/.local/bin/agy", "/opt/homebrew/bin/agy", "/usr/local/bin/agy"]) else {
             throw AppError("안티그래비티가 설치되어 있지 않아요")
         }

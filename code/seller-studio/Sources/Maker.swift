@@ -21,7 +21,7 @@ enum Maker {
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: work) }
             let video = work.appendingPathComponent("video.mp4")
-            try await ShortsRenderer.render(copy: copy, info: info, images: images, voice: voice, music: music, to: video, progress: progress)
+            try await ShortsRenderer.render(copy: copy, images: images, voice: voice, music: music, to: video, progress: progress)
             try FileManager.default.moveItem(at: video, to: Output.file("mp4", in: folder))
             let notice = notice(copy, images: images, voice: voice)
             let text = "[유튜브 쇼츠]\n\(copy.youtubeText)\(notice)\n\n\n[인스타그램 릴스]\n\(copy.instagramText)\(notice)\n" + (notice.isEmpty ? "" : "\n\n[안내]\n올릴 때 AI 콘텐츠 표시 항목이 있으면 확인해 주세요. 위의 AI 안내 문구는 지우지 마세요.\n")

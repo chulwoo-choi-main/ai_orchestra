@@ -5,7 +5,8 @@ enum Phase: Equatable {
     case idle
     case working(String, Double?)
     case done
-    case failed(String)
+    /// 실패한 까닭. `canLogin`이면 클로드에 로그인해 이어 갈 수 있다.
+    case failed(String, canLogin: Bool)
 
     var isWorking: Bool { if case .working = self { true } else { false } }
 }
@@ -41,6 +42,12 @@ final class AppModel: ObservableObject {
     /// 상세페이지 구역마다 새로 만든 이미지.
     @Published private(set) var detailImages: [String: Asset] = [:]
     var detailShots: [Asset] { (detailCopy?.shots ?? []).compactMap { detailImages[$0.key] }.filter(\.staged) }
+
+    /// 만들기 시작한 때와, 지금 보이는 결과를 만드는 데 걸린 시간(초)
+    @Published private(set) var shortsStart = Date()
+    @Published private(set) var shortsTook: TimeInterval?
+    @Published private(set) var detailStart = Date()
+    @Published private(set) var detailTook: TimeInterval?
 
     var isWorking: Bool { shortsPhase.isWorking || detailPhase.isWorking }
 
@@ -98,6 +105,7 @@ final class AppModel: ObservableObject {
     func makeShorts(_ source: Source) {
         guard !photos.isEmpty, !isWorking else { return }
         let photos = photos, info = info, voice = voice, music = music
+        shortsStart = Date()
         shortsPhase = .working("준비하고 있어요", nil)
         shortsTask = Task {
             do {
@@ -110,17 +118,18 @@ final class AppModel: ObservableObject {
                     if ready.outOfQuota, enhance, !ImageEngine.isInstalled { throw AppError("\(ready.notes.last ?? "") \(Studio.photoOnly)") }
                     market = ready.market
                     try Task.checkCancellation()
-                    shortsPhase = .working("2/4 이 상품만의 디자인과 문구를 정하고 있어요", nil)
-                    copy = try await CopyWriter.shorts(photos: photos.map(\.image), info: info, market: market, recent: DesignHistory.shorts.recent)
-                    images = [:]
-                    var notes = ready.notes
+                    let pictures = photos.map(\.image), report = market, recent = DesignHistory.shorts.recent
+                    let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: report, recent: recent) }
                     if enhance {
-                        let made = try await Studio.illustrate(copy.shots, concept: copy.design.concept, name: copy.productName, photos: photos.map(\.image)) { text in Task { @MainActor in step(text) } }
-                        images = made.images
-                        notes += made.notes
+                        (copy, images) = try await Studio.create(info: info, photos: pictures, step: { text in Task { @MainActor in step(text) } }, write: write)
+                    } else {
+                        step("이 상품만의 디자인과 문구를 정하고 있어요")
+                        copy = try await write()
+                        step("문구가 사실과 맞는지 확인하고 있어요")
+                        copy = try await copy.checked(info: info, photos: pictures)
+                        images = Studio.fallback(copy, photos: real)
                     }
-                    if images.isEmpty { images = Studio.fallback(copy, photos: real) }
-                    copy.checkItems = notes + copy.checkItems
+                    copy.checkItems = ready.notes + copy.checkItems
                 case .basic:
                     copy = CopyWriter.basicShorts(photos: photos.map(\.image), info: info)
                     images = Studio.fallback(copy, photos: real)
@@ -143,6 +152,7 @@ final class AppModel: ObservableObject {
                 shortsNotice = Maker.notice(copy, images: used, voice: voice)
                 if source == .ai { DesignHistory.shorts.add(copy.signature) }
                 shortsFolder = folder
+                shortsTook = Date().timeIntervalSince(shortsStart)
                 shortsPhase = .done
             } catch { shortsPhase = phase(after: error, hasResult: shortsFolder != nil) }
         }
@@ -151,6 +161,7 @@ final class AppModel: ObservableObject {
     func makeDetail(_ source: Source) {
         guard !photos.isEmpty, !isWorking else { return }
         let photos = photos, info = info, width = pageWidth
+        detailStart = Date()
         detailPhase = .working("준비하고 있어요", nil)
         detailTask = Task {
             do {
@@ -163,17 +174,18 @@ final class AppModel: ObservableObject {
                     if ready.outOfQuota, enhance, !ImageEngine.isInstalled { throw AppError("\(ready.notes.last ?? "") \(Studio.photoOnly)") }
                     market = ready.market
                     try Task.checkCancellation()
-                    detailPhase = .working("2/4 이 상품만의 디자인과 문구를 정하고 있어요", nil)
-                    copy = try await CopyWriter.detail(photos: photos.map(\.image), info: info, market: market, recent: DesignHistory.detail.recent)
-                    images = [:]
-                    var notes = ready.notes
+                    let pictures = photos.map(\.image), report = market, recent = DesignHistory.detail.recent
+                    let write: @Sendable () async throws -> DetailCopy = { try await CopyWriter.detail(photos: pictures, info: info, market: report, recent: recent) }
                     if enhance {
-                        let made = try await Studio.illustrate(copy.shots, concept: copy.design.concept, name: copy.productName, photos: photos.map(\.image)) { text in Task { @MainActor in step(text) } }
-                        images = made.images
-                        notes += made.notes
+                        (copy, images) = try await Studio.create(info: info, photos: pictures, step: { text in Task { @MainActor in step(text) } }, write: write)
+                    } else {
+                        step("이 상품만의 디자인과 문구를 정하고 있어요")
+                        copy = try await write()
+                        step("문구가 사실과 맞는지 확인하고 있어요")
+                        copy = try await copy.checked(info: info, photos: pictures)
+                        images = Studio.fallback(copy, photos: real)
                     }
-                    if images.isEmpty { images = Studio.fallback(copy, photos: real) }
-                    copy.checkItems = notes + copy.checkItems
+                    copy.checkItems = ready.notes + copy.checkItems
                 case .basic:
                     copy = CopyWriter.basicDetail(photos: photos.map(\.image), info: info)
                     images = Studio.fallback(copy, photos: real)
@@ -190,6 +202,7 @@ final class AppModel: ObservableObject {
                 detailCopy = copy
                 detailImages = images
                 detailFolder = folder
+                detailTook = Date().timeIntervalSince(detailStart)
                 detailPhase = .done
             } catch { detailPhase = phase(after: error, hasResult: detailFolder != nil) }
         }
@@ -203,6 +216,6 @@ final class AppModel: ObservableObject {
 
     private func phase(after error: Error, hasResult: Bool) -> Phase {
         if error is CancellationError || Task.isCancelled { return hasResult ? .done : .idle }
-        return .failed(error.localizedDescription)
+        return .failed(error.localizedDescription, canLogin: (error as? Assistant.Exhausted)?.canLogin ?? false)
     }
 }

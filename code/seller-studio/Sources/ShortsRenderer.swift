@@ -59,7 +59,7 @@ enum ShortsRenderer {
         let cut: Cut
     }
 
-    static func render(copy: ShortsCopy, info: ProductInfo, images: [String: Asset], voice: Bool, music: Bool,
+    static func render(copy: ShortsCopy, images: [String: Asset], voice: Bool, music: Bool,
                        to url: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
         let voices = try await Audio.speak(copy.scenes.map { voice ? $0.narration : "" })
         progress(0)
@@ -70,10 +70,10 @@ enum ShortsRenderer {
         var scenes: [Scene] = [], tracks: [(at: Double, samples: [Float])] = []
         var time = 0.0
         for (i, scene) in copy.scenes.enumerated() {
-            let reading = min(4.2, max(2.2, 1.3 + Double(scene.caption.count) * 0.08))
+            let reading = min(4.2, max(2.2, 1.3 + Double(scene.caption.count + scene.sub.count) * 0.08))
             let isLast = i == copy.scenes.count - 1
             let duration = max(reading, Double(voices[i].count) / Audio.rate + 0.55) + (isLast ? 1.1 : 0)
-            scenes.append(try makeScene(scene, copy: copy, info: info, asset: images["\(i)"], voiced: !voices[i].isEmpty, index: i, isLast: isLast, look: look, start: time, duration: duration))
+            scenes.append(try makeScene(scene, copy: copy, asset: images["\(i)"], voiced: !voices[i].isEmpty, index: i, isLast: isLast, look: look, start: time, duration: duration))
             tracks.append((time + 0.3, voices[i]))
             time += duration
         }
@@ -83,7 +83,7 @@ enum ShortsRenderer {
 
     // MARK: 장면 준비
 
-    private static func makeScene(_ scene: ShortsCopy.Scene, copy: ShortsCopy, info: ProductInfo, asset: Asset?, voiced: Bool, index: Int, isLast: Bool,
+    private static func makeScene(_ scene: ShortsCopy.Scene, copy: ShortsCopy, asset: Asset?, voiced: Bool, index: Int, isLast: Bool,
                                   look: Look, start: Double, duration: Double) throws -> Scene {
         var layout = scene.layout, pieces: [Piece] = [], ribbons: [(CGImage, RGB)] = [], veil: (Bool, Bool)?
         var photo: CGImage?, frame = CGRect.zero, mask = Mask.none
@@ -107,13 +107,19 @@ enum ShortsRenderer {
             let text = layoutWords(scene.caption, look: look, width: textWidth, height: maxHeight, size: size, color: color, mark: mark, on: bg, shadow: shadow, center: center)
             let chip = scene.label.trimmed.isEmpty ? nil : label(scene.label.trimmed, look: look, fill: mark, size: 40)
             let gap: CGFloat = chip == nil ? 0 : 92
-            let y = top ?? bottom.map { $0 - text.height - gap } ?? (middle! - (text.height + gap) / 2)
+            let sub = scene.sub.trimmed.isEmpty ? nil : plain(scene.sub.trimmed.replacingOccurrences(of: "*", with: ""), look: look, width: textWidth, size: 50, color: color, shadow: shadow)
+            let foot = sub.map { CGFloat($0.height) / 2 + 26 } ?? 0
+            let y = top ?? bottom.map { $0 - text.height - gap - foot } ?? (middle! - (text.height + gap + foot) / 2)
             if let chip {
                 let w = CGFloat(chip.width) / 2, h = CGFloat(chip.height) / 2
                 pieces.append(Piece(image: chip, frame: CGRect(x: center ? textX + (textWidth - w) / 2 : textX, y: y, width: w, height: h), delay: 0))
             }
             pieces += text.pieces.map { Piece(image: $0.image, frame: $0.frame.offsetBy(dx: textX, dy: y + gap), delay: $0.delay + (chip == nil ? 0 : 0.08), angle: $0.angle) }
-            return y + gap + text.height
+            if let sub {
+                let w = CGFloat(sub.width) / 2
+                pieces.append(Piece(image: sub, frame: CGRect(x: center ? textX + (textWidth - w) / 2 : textX, y: y + gap + text.height + 26, width: w, height: CGFloat(sub.height) / 2), delay: 0.45))
+            }
+            return y + gap + text.height + foot
         }
 
         switch layout {
@@ -153,14 +159,10 @@ enum ShortsRenderer {
                 mask = .rounded(look.radius, tilt: look.motion == "playful" ? (index % 2 == 0 ? -2.4 : 2.4) : 0)
             }
         case "closing":
-            let price = info.displayPrice
             let end = write(top: safeTop, maxHeight: 300, size: 104, on: background, center: true)
             let name = plain(copy.productName, look: look, width: textWidth, size: 54, color: background.textColor)
-            let tag = price.isEmpty ? nil : label(price, look: look, fill: background.contrast(look.accent) > background.contrast(look.pop) ? look.accent : look.pop, size: 84)
             let nameSize = CGSize(width: CGFloat(name.width) / 2, height: CGFloat(name.height) / 2)
-            let tagSize = tag.map { CGSize(width: CGFloat($0.width) / 2, height: CGFloat($0.height) / 2) } ?? .zero
-            let foot = nameSize.height + (tag == nil ? 0 : tagSize.height + 18)
-            let room = CGRect(x: 90, y: end + 50, width: W - 180, height: 1540 - foot - 40 - end - 50)
+            let room = CGRect(x: 90, y: end + 50, width: W - 180, height: 1540 - nameSize.height - 40 - end - 50)
             if asset == nil {
                 frame = CGRect(x: room.minX, y: 760, width: room.width, height: 0)
             } else if look.shape == "round" {
@@ -177,11 +179,10 @@ enum ShortsRenderer {
             // 오른쪽 버튼에 가리지 않게 글자 영역의 가운데에 놓는다.
             let mid = textX + textWidth / 2
             pieces.append(Piece(image: name, frame: CGRect(x: mid - nameSize.width / 2, y: y, width: nameSize.width, height: nameSize.height), delay: 0.35))
-            if let tag { pieces.append(Piece(image: tag, frame: CGRect(x: mid - tagSize.width / 2, y: y + nameSize.height + 18, width: tagSize.width, height: tagSize.height), delay: 0.55, angle: look.motion == "playful" ? -3 : 0)) }
         default:
-            _ = write(middle: 860, maxHeight: 760, size: 190, on: background, center: look.type == "elegant")
+            _ = write(middle: 860, maxHeight: layout == "band" ? 500 : 760, size: 190, on: background, center: look.type == "elegant")
             if layout == "band" {
-                let words = scene.label.trimmed.isEmpty ? copy.productName : scene.label.trimmed
+                let words = copy.productName
                 let fills = [background.contrast(look.page) > 1.3 ? look.page : RGB.ink, .ink]
                 ribbons = fills.map { (plain(String(repeating: "\(words)  ✦  ", count: max(4, 60 / max(1, words.count))), look: look, width: 6000, size: 62, color: $0.textColor), $0) }
             }
@@ -418,7 +419,7 @@ enum ShortsRenderer {
             ctx.restoreGState()
         }
         if let veil = s.veil {
-            let c: CGFloat = veil.light ? 1 : 0, strong: CGFloat = veil.light ? 0.62 : 0.66
+            let c: CGFloat = veil.light ? 1 : 0, strong: CGFloat = veil.light ? 0.4 : 0.66
             let colors = [strong, strong * 0.75, 0].map { CGColor(srgbRed: c, green: c, blue: c, alpha: $0) }
             if let shade = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors as CFArray, locations: [0, 0.6, 1]) {
                 ctx.drawLinearGradient(shade, start: CGPoint(x: 0, y: veil.bottom ? 0 : H), end: CGPoint(x: 0, y: veil.bottom ? H * 0.56 : H * 0.56), options: [])

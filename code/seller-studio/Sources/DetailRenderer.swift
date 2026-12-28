@@ -50,7 +50,8 @@ final class DetailRenderer: NSObject, WKNavigationDelegate {
             ctx.restoreGState()
         }
         guard let whole = ctx.makeImage() else { throw AppError("상세페이지를 이미지로 바꾸지 못했어요.") }
-        try save(whole, to: Output.file("jpg", in: folder))
+        // JPG는 한 변이 65,535픽셀을 넘을 수 없다. 아주 긴 페이지는 이은 이미지만 줄이고, 나눈 이미지는 그대로 둔다.
+        try save(total > 65_000 ? whole.fitted(maxSide: 65_000) ?? whole : whole, to: Output.file("jpg", in: folder))
 
         let slices = folder.appendingPathComponent("나눠 올리기")
         try FileManager.default.createDirectory(at: slices, withIntermediateDirectories: true)

@@ -60,13 +60,12 @@ struct Sidebar: View {
                 Text("사진을 끌어다 놓아 추가하거나 순서를 바꿀 수 있어요.").font(.caption).foregroundStyle(.secondary)
 
                 Text("상품 정보").font(.headline).padding(.top, 8)
-                Text("적은 내용만 사실로 써요. 자세히 적을수록 좋아요.").font(.caption).foregroundStyle(.secondary)
+                Text("적은 내용만 사실로 써요. 크기, 소재, 구성, 관리 방법까지 자세히 적을수록 페이지가 길고 알차져요.").font(.caption).foregroundStyle(.secondary)
                 field("상품명", "예: 데일리 머그컵", $model.info.name, 1...1)
-                field("가격", "예: 12900", $model.info.price, 1...1)
-                field("특징 (한 줄에 하나씩)", "예: 용량 350ml", $model.info.features, 4...8)
+                field("특징 (한 줄에 하나씩)", "예:\n크기 지름 8cm, 높이 9cm\n소재 세라믹\n용량 350ml\n구성 머그컵 1개\n관리 부드러운 수세미로 세척", $model.info.features, 7...12)
                 field("배송·교환 안내", "적지 않으면 상세페이지에서 빠져요", $model.info.shipping, 2...5)
 
-                Label("AI로 만들 때 사진과 상품 정보가 OpenAI(코덱스)와 Google(안티그래비티)로 전송돼요.", systemImage: "info.circle")
+                Label("AI로 만들 때 사진과 상품 정보가 OpenAI(코덱스)와 Google(안티그래비티)로 전송돼요. 한도가 차면 Anthropic(클로드)으로도 전송돼요.", systemImage: "info.circle")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
             }
             .padding(20)
@@ -131,8 +130,22 @@ struct Sidebar: View {
 
 // MARK: - 공통
 
+/// "4분 5초"처럼 읽기 쉽게 쓴 시간.
+func clock(_ seconds: TimeInterval) -> String {
+    let s = max(0, Int(seconds))
+    return s < 60 ? "\(s)초" : "\(s / 60)분 \(s % 60)초"
+}
+
+struct TookText: View {
+    let seconds: TimeInterval?
+    var body: some View {
+        if let seconds { Label("만드는 데 \(clock(max(1, seconds))) 걸렸어요", systemImage: "clock").font(.caption).foregroundStyle(.secondary) }
+    }
+}
+
 struct StatusArea<Result: View>: View {
     let phase: Phase
+    let start: Date
     let hasPhotos: Bool
     let guide: String
     let retry: () -> Void
@@ -148,13 +161,17 @@ struct StatusArea<Result: View>: View {
             center {
                 if let value { ProgressView(value: value).frame(width: 260) } else { ProgressView() }
                 Text(value.map { "\(text) (\(Int($0 * 100))%)" } ?? text).monospacedDigit().multilineTextAlignment(.center)
+                TimelineView(.periodic(from: start, by: 1)) { now in
+                    Label("걸린 시간 \(clock(now.date.timeIntervalSince(start)))", systemImage: "clock").monospacedDigit().foregroundStyle(.secondary)
+                }
                 Button("취소", action: cancel)
             }
-        case .failed(let reason):
+        case .failed(let reason, let canLogin):
             center {
                 Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(.orange)
                 Text(reason).multilineTextAlignment(.center).frame(maxWidth: 440).textSelection(.enabled)
                 HStack {
+                    if canLogin { Button("클로드 로그인", action: Assistant.openLogin).buttonStyle(.borderedProminent) }
                     Button("다시 시도", action: retry)
                     Button("AI 없이 만들기", action: basic)
                 }
@@ -197,7 +214,7 @@ struct EnhanceToggle: View {
     @ObservedObject var model: AppModel
     var body: some View {
         Toggle("비교·연출 이미지", isOn: $model.enhance)
-            .help("쿠팡, 스마트스토어 등의 비슷한 상품과 비교하고 설명에 맞는 이미지를 새로 만들어요. 7~12분 걸려요.")
+            .help("쿠팡, 스마트스토어 등의 비슷한 상품과 비교하고 설명에 맞는 이미지를 새로 만들어요. 비교를 포함해 보통 5~10분 걸려요.")
     }
 }
 
@@ -275,7 +292,7 @@ struct ShortsTab: View {
             }
             .disabled(model.isWorking)
             Divider()
-            StatusArea(phase: model.shortsPhase, hasPhotos: !model.photos.isEmpty,
+            StatusArea(phase: model.shortsPhase, start: model.shortsStart, hasPhotos: !model.photos.isEmpty,
                        guide: "[숏폼 생성]을 누르면 유튜브 쇼츠와 인스타그램 릴스에 올릴 영상을 만들어요.",
                        retry: { model.makeShorts(.ai) }, basic: { model.makeShorts(.basic) }, cancel: model.cancelShorts) { result }
         }
@@ -302,12 +319,14 @@ struct ShortsTab: View {
                                     Text("장면 \(i + 1)").font(.callout.bold())
                                     EditField(title: "작은 말", text: copy.scenes[i].label)
                                     EditField(title: "자막", text: copy.scenes[i].caption)
+                                    EditField(title: "작은 설명", text: copy.scenes[i].sub)
                                     EditField(title: "음성", text: copy.scenes[i].narration)
                                 }
                             }
                         }
                         .padding(.trailing, 12)
                     }
+                    TookText(seconds: model.shortsTook)
                     HStack {
                         Button("고친 문구로 다시 만들기") { model.makeShorts(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
                         Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([Output.file("mp4", in: folder)]) }
@@ -353,7 +372,7 @@ struct DetailTab: View {
             }
             .disabled(model.isWorking)
             Divider()
-            StatusArea(phase: model.detailPhase, hasPhotos: !model.photos.isEmpty,
+            StatusArea(phase: model.detailPhase, start: model.detailStart, hasPhotos: !model.photos.isEmpty,
                        guide: "[상세페이지 만들기]를 누르면 쇼핑몰에 올릴 상세페이지를 만들어요.",
                        retry: { model.makeDetail(.ai) }, basic: { model.makeDetail(.basic) }, cancel: model.cancelDetail) { result }
         }
@@ -393,6 +412,7 @@ struct DetailTab: View {
                         .padding(.trailing, 12)
                     }
                     Text("쇼핑몰에는 '나눠 올리기' 폴더의 이미지를 번호 순서대로 올리세요.").font(.caption).foregroundStyle(.secondary)
+                    TookText(seconds: model.detailTook)
                     HStack {
                         Button("고친 문구로 다시 만들기") { model.makeDetail(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
                         Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([Output.file("jpg", in: folder)]) }

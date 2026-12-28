@@ -29,6 +29,8 @@ enum Tool {
         process.currentDirectoryURL = dir
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = "\(NSHomeDirectory())/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        // 다른 클로드 작업에서 이 앱을 실행해도 그 작업의 로그인 정보를 쓰지 않는다.
+        for key in env.keys where key.hasPrefix("CLAUDE") || key.hasPrefix("ANTHROPIC") { env[key] = nil }
         process.environment = env
         process.standardInput = try FileHandle(forReadingFrom: files[0])
         process.standardOutput = try FileHandle(forWritingTo: files[1])
