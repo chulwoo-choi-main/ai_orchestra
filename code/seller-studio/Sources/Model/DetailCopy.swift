@@ -11,6 +11,13 @@ struct DetailCopy: Codable {
         var type: String
         var shape: String
         var hero: String
+        /// 이야기 순서의 이름(`DetailPlan.stories`).
+        var story: String?
+        var look: Look?
+    }
+    /// 구역을 보여 주는 모양. 만들 때마다 무작위로 정하고, 문구를 고쳐 다시 만들 때는 그대로 쓴다.
+    struct Look: Codable {
+        var marks = "strip", point = "pill", rhythm = "alternate", align = "center", photo = "inset", list = "box", label = "text", group = "stack", part = "zigzag"
     }
     /// 구역 하나. `scenes`는 이 구역의 설명에 맞춰 새로 만들 이미지의 장면이다.
     struct Section: Codable {
@@ -22,6 +29,13 @@ struct DetailCopy: Codable {
         var scenes: [String]
         /// `scenes`와 짝이 되는 등록 사진 번호(1부터). 0이면 새로 그린다.
         var photos: [Int]?
+        /// `scenes`와 짝이 되는 자리. 있으면 새로 그리지 않고 등록한 사진에서 이 부분을 잘라 보여 준다.
+        var spots: [Spot]?
+    }
+    /// 등록한 사진(1부터, 0이면 없음)의 한 부분. 왼쪽 위가 0, 오른쪽 아래가 1이다.
+    struct Spot: Codable {
+        var photo: Int, x: Double, y: Double, width: Double, height: Double
+        var part: PhotoPart { PhotoPart(photo: photo - 1, box: CGRect(x: x, y: y, width: width, height: height)) }
     }
     var productName: String
     var headline: String
@@ -51,15 +65,17 @@ struct DetailCopy: Codable {
     }
 
     /// 디자인을 한 줄로 줄인 것. 다음 상품이 같은 구성이 되지 않게 AI에게 알려 준다.
-    var signature: String { "첫 화면 \(design.hero), 글씨 \(design.type), 강조색 \(design.accent), 구성 \(sections.map(\.layout).joined(separator: ">"))" }
+    var signature: String { "이야기 \(design.story ?? ""), 첫 화면 \(design.hero), 글씨 \(design.type), 강조색 \(design.accent), 구성 \(sections.map(\.layout).joined(separator: ">")), \(design.look?.signature ?? "")" }
 
     /// 만들 이미지 목록. 열쇠는 "hero" 또는 "구역번호-장면번호".
     private func shot(_ key: String, _ scene: String, _ text: String, _ layout: String) -> Shot {
+        let eaten = scene.contains(#/(?i)\b(eating|bite|mouthful)\b/#)
         let space = switch layout {
         case "poster": "Plain even background along the top edge, product large in the center and lower part."
         case "caption": "Plain even surface along the bottom edge, product large in the center and upper part."
         case "circle": "Product large and exactly centered with some background on every side, the scene fills the whole square picture."
         case "gallery": "Close detail shot."
+        case "worn" where eaten: "The food is large in the front, front view."
         case "worn": "The product is large, unobstructed and faces the camera; any person is cropped below the chin or seen from behind."
         case "detail": "The whole product fills most of the frame, simple soft plain background."
         case "part": "Extreme close-up macro shot, the camera only a few centimeters away: this one part alone fills the entire frame, the rest of the product is cut off outside the frame, soft blurred background."
@@ -67,13 +83,14 @@ struct DetailCopy: Codable {
         default: "Product large as the hero, fully inside the frame."
         }
         let scene = layout == "size" ? "The same product standing alone on a seamless pure white studio background, straight front view" : scene
-        return Shot(key: key, scene: scene, text: text, ratio: DetailPage.imageLayouts[layout] ?? 1, space: space, small: key != "hero" && ["split", "scenes", "gallery", "detail", "part"].contains(layout))
+        return Shot(key: key, scene: scene, text: text, ratio: DetailPage.imageLayouts[layout] ?? 1, space: space, small: key != "hero" && ["split", "scenes", "gallery", "detail", "part"].contains(layout), captioned: ["worn", "scenes"].contains(layout), action: eaten ? .eat : nil)
     }
     var shots: [Shot] {
         [shot("hero", heroScene, "\(headline) \(subheadline)", design.hero)]
             + sections.enumerated().flatMap { i, s in
                 s.scenes.enumerated().compactMap { n, scene in
                     if let photos = s.photos, photos.indices.contains(n), photos[n] > 0 { return nil }
+                    if let spots = s.spots, spots.indices.contains(n), spots[n].photo > 0 { return nil }
                     return shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailPage.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
                 }
             }

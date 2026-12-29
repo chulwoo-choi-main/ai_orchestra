@@ -3,6 +3,7 @@
 사용법: python image.py 모델폴더 작업폴더
 작업폴더의 0.json, 1.json …을 차례로 읽어 그리고, 다 그리면 0.jpg처럼 저장한다. 만들지 못하면 0.fail을 남긴다.
 작업: {"prompt": 영어 설명, "width": 가로, "height": 세로, "seed": 숫자, "references": [사진 경로]}
+작업에 "boxes": [[왼쪽, 위, 오른쪽, 아래]](0~1)가 있으면 첫 참고 사진에서 그 자리만 새 그림으로 바꾼다.
 모델을 한 번만 읽도록 다음 작업이 올 때까지 기다린다. 앱이 끝내거나 작업폴더가 없어지면 끝난다.
 """
 import json
@@ -12,10 +13,12 @@ import time
 from pathlib import Path
 
 import mlx.core as mx
+import numpy as np
 from mflux.models.common.config.model_config import ModelConfig
 from mflux.models.flux2.model.flux2_text_encoder.prompt_encoder import Flux2PromptEncoder
 from mflux.models.flux2.variants import Flux2KleinEdit
 from mflux.models.flux2.variants.edit import flux2_klein_edit
+from PIL import Image, ImageDraw, ImageFilter
 
 # 앱이 settings.env의 값을 환경 변수로 넘긴다.
 STEPS = int(os.environ["IMAGE_STEPS"])
@@ -28,6 +31,23 @@ def encode_text(prompt, *, tokenizer, text_encoder):
         prompt=prompt, tokenizer=tokenizer, text_encoder=text_encoder, num_images_per_prompt=1,
         max_sequence_length=min(512, max(256, -(-used // 64) * 64)), text_encoder_out_layers=(9, 18, 27),
     )
+
+
+def patched(path, drawn, boxes):
+    """원본에서 boxes 자리만 새 그림으로 바꾼다. 가장자리는 부드럽게 섞고, 새 그림의 색은 원본에 맞춘다."""
+    base = Image.open(path).convert("RGB")
+    w, h = base.size
+    mask = Image.new("L", base.size, 0)
+    for left, top, right, bottom in boxes:
+        ImageDraw.Draw(mask).rectangle([left * w, top * h, right * w, bottom * h], fill=255)
+    old, new = np.asarray(base, np.float32), np.asarray(drawn.convert("RGB").resize(base.size, Image.LANCZOS), np.float32)
+    outside = np.asarray(mask) == 0
+    if outside.mean() > 0.05:
+        # 바꾸지 않는 곳의 색 차이만큼 새 그림의 색을 고친다.
+        new = new + np.median((old - new)[outside], axis=0)
+    soft = min(w, h) * 0.008
+    alpha = np.asarray(mask.filter(ImageFilter.GaussianBlur(soft)) if outside.any() else mask, np.float32)[..., None] / 255
+    return Image.fromarray(np.clip(old * (1 - alpha) + new * alpha, 0, 255).round().astype(np.uint8))
 
 
 def main() -> None:
@@ -56,7 +76,10 @@ def main() -> None:
                 width=job["width"], height=job["height"], image_paths=job["references"],
             )
             part = folder / f"{number}.part"
-            image.image.convert("RGB").save(part, format="JPEG", quality=94)
+            if job.get("boxes"):
+                patched(job["references"][0], image.image, job["boxes"]).save(part, format="JPEG", quality=98, subsampling=0)
+            else:
+                image.image.convert("RGB").save(part, format="JPEG", quality=94)
             part.rename(folder / f"{number}.jpg")
         except Exception as error:  # noqa: BLE001
             print(f"fail {number}: {error}", file=sys.stderr, flush=True)

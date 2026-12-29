@@ -38,6 +38,16 @@ enum PhotoUse {
         }
     }
 
+    /// 새로 그릴 이미지가 `most`장을 넘으면, 첫 장면과 쓰는 모습을 남기고 뒤쪽부터 등록한 사진을 한 번 더 쓴다.
+    static func limit(_ copy: inout ShortsCopy, to most: Int, count: Int) {
+        let drawn = copy.shots.compactMap { Int($0.key) }
+        let spare = drawn.filter { $0 > 0 }.reversed().sorted { copy.scenes[$0].does == nil && copy.scenes[$1].does != nil }
+        for (n, i) in spare.prefix(max(0, drawn.count - most)).enumerated() {
+            copy.scenes[i].photos = [n % count + 1]
+            copy.scenes[i].visual = ""
+        }
+    }
+
     /// AI가 빠뜨린 사진을 상세페이지의 사진 모음 구역으로 덧붙인다.
     static func complete(_ copy: inout DetailCopy, count: Int) {
         var seen = Set<Int>()
@@ -51,7 +61,7 @@ enum PhotoUse {
         }
         let left = (1...count).filter { !seen.contains($0) }
         guard !left.isEmpty else { return }
-        let section = DetailCopy.Section(layout: left.count == 1 ? "frame" : "scenes", label: "", title: "실제 모습 *그대로*", body: "", items: [], scenes: left.map { _ in registered }, photos: left)
+        let section = DetailCopy.Section(layout: left.count == 1 ? "frame" : "scenes", label: "", title: "사진으로 *살펴보기*", body: "", items: [], scenes: left.map { _ in registered }, photos: left)
         let place = copy.sections.firstIndex { ["detail", "worn", "process"].contains($0.layout) }.map { $0 + 1 } ?? min(2, copy.sections.count)
         copy.sections.insert(section, at: place)
     }
@@ -75,7 +85,11 @@ extension ShortsCopy {
 extension DetailCopy {
     func placed(_ photos: [Asset]) -> [String: Asset] {
         Dictionary(uniqueKeysWithValues: sections.enumerated().flatMap { i, s in
-            (s.photos ?? []).enumerated().compactMap { n, p in photos.indices.contains(p - 1) ? ("\(i)-\(n)", photos[p - 1]) : nil }
+            s.scenes.indices.compactMap { n in
+                if let p = s.photos, p.indices.contains(n), photos.indices.contains(p[n] - 1) { return ("\(i)-\(n)", photos[p[n] - 1]) }
+                guard let spots = s.spots, spots.indices.contains(n), let cut = spots[n].part.square(from: photos.map(\.image)) else { return nil }
+                return ("\(i)-\(n)", Asset(image: cut, staged: false))
+            }
         })
     }
 }

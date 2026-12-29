@@ -20,12 +20,23 @@ final class AppModel: ObservableObject {
     @Published var info = ProductInfo()
     @Published var notice: String?
 
+    /// 만들기 전에 사진에서 이물질과 워터마크를 지울지. 다음에 켤 때도 이어 쓴다.
+    @Published var tidy = ImageEngine.isInstalled && UserDefaults.standard.object(forKey: "tidy") as? Bool ?? true { didSet { UserDefaults.standard.set(tidy, forKey: "tidy") } }
+    /// 사진마다 지운 결과(열쇠는 사진의 digest)와, 지운 것 대신 원본을 쓰기로 한 사진.
+    @Published private(set) var cleaned: [String: PhotoCleaner.Result] = [:]
+    @Published private(set) var keepOriginal: Set<String> = []
+    /// 만들기와 따로 지우는 중이면 그 진행 안내.
+    @Published private(set) var cleaning: String?
+    @Published private(set) var cleanProblem: String?
+
     @Published var voice = true
     /// 음성 안내에 쓸 목소리와 빠르기. 다음에 켤 때도 이어 쓴다.
     @Published var speaker = Voice.saved { didSet { speaker.save() } }
     @Published var music = true
     /// 이미지 장면을 동영상으로 움직이게 한다.
     @Published var motion = Motion.isInstalled
+    /// 숏폼을 3~4분에 만든다. 새 비교, 구성안, 동영상, 다시 그리기를 건너뛴다. 다음에 켤 때도 이어 쓴다.
+    @Published var fast = UserDefaults.standard.bool(forKey: "fast") { didSet { UserDefaults.standard.set(fast, forKey: "fast") } }
     /// 숏폼에서 구성을 따라 만들 참고영상.
     @Published private(set) var reference: ReferenceVideo?
     @Published private(set) var isReadingReference = false
@@ -37,6 +48,17 @@ final class AppModel: ObservableObject {
     @Published var detailPhase = Phase.idle
     @Published var detailCopy: DetailCopy?
     @Published var detailFolder: URL?
+
+    // 제품 이미지 만들기. 필터와 장수는 다음에 켤 때도 이어 쓴다.
+    let finder = ProductFinder()
+    @Published var filters = Set((UserDefaults.standard.stringArray(forKey: "filters") ?? []).compactMap(ShootFilter.init)) { didSet { UserDefaults.standard.set(filters.map(\.rawValue), forKey: "filters") } }
+    @Published var shootCount = min(Settings.shootMax, max(1, UserDefaults.standard.object(forKey: "shootCount") as? Int ?? 4)) { didSet { UserDefaults.standard.set(shootCount, forKey: "shootCount") } }
+    @Published private(set) var shootPhase = Phase.idle
+    @Published private(set) var shoot: PhotoShoot.Result?
+    @Published private(set) var shootStart = Date()
+    @Published private(set) var shootTook: TimeInterval?
+    @Published private(set) var shootLog = WorkLog()
+    @Published private(set) var shootSteps: [WorkLog.Step] = []
 
     /// 비교와 연출 이미지를 쓸지. 비교 결과는 두 탭이 함께 쓴다.
     @Published var enhance = true
@@ -56,12 +78,20 @@ final class AppModel: ObservableObject {
     @Published private(set) var shortsTook: TimeInterval?
     @Published private(set) var detailStart = Date()
     @Published private(set) var detailTook: TimeInterval?
+    /// 만드는 동안 단계마다 적는 기록과, 지금 보이는 결과를 만들 때의 기록.
+    @Published private(set) var shortsLog = WorkLog()
+    @Published private(set) var shortsSteps: [WorkLog.Step] = []
+    @Published private(set) var detailLog = WorkLog()
+    @Published private(set) var detailSteps: [WorkLog.Step] = []
 
-    var isWorking: Bool { shortsPhase.isWorking || detailPhase.isWorking }
+    var isWorking: Bool { shortsPhase.isWorking || detailPhase.isWorking || shootPhase.isWorking }
+    var isBusy: Bool { isWorking || cleaning != nil }
 
     private var shortsTask: Task<Void, Never>?
     private var detailTask: Task<Void, Never>?
+    private var shootTask: Task<Void, Never>?
     private var referenceTask: Task<Void, Never>?
+    private var cleanTask: Task<Void, Never>?
 
     // MARK: 사진
 
@@ -96,6 +126,54 @@ final class AppModel: ObservableObject {
     func move(_ id: UUID, to index: Int) {
         guard let from = photos.firstIndex(where: { $0.id == id }), photos.indices.contains(index), from != index else { return }
         photos.insert(photos.remove(at: from), at: index)
+    }
+
+    // MARK: 이물질과 워터마크
+
+    /// 결과물과 화면에 쓸 사진. 지운 것이 있으면 그것을 쓴다.
+    func picture(_ photo: Photo) -> CGImage {
+        tidy && !keepOriginal.contains(photo.digest) ? cleaned[photo.digest]?.image ?? photo.image : photo.image
+    }
+
+    /// 아직 살피지 않은 사진을 살펴 지운다. 판매자에게 알릴 말을 돌려준다. 지우지 못해도 원본으로 이어서 만든다.
+    private func clean(_ photos: [Photo], step: @escaping @MainActor (String) -> Void) async throws -> [String] {
+        guard tidy, ImageEngine.isInstalled else { return [] }
+        cleanProblem = nil
+        do {
+            let results = try await PhotoCleaner.clean(photos: photos.map(\.image), keys: photos.map(\.digest)) { text in Task { @MainActor in step(text) } }
+            for (photo, result) in zip(photos, results) { cleaned[photo.digest] = result }
+            return cleanNotes(photos)
+        } catch {
+            try Task.checkCancellation()
+            if error is CancellationError { throw error }
+            cleanProblem = "사진에서 이물질을 지우지 못했어요. (\(error.localizedDescription))"
+            return ["\(cleanProblem!) 원본 사진으로 만들었어요."]
+        }
+    }
+
+    /// 지운 것을 알리는 말. 원본을 쓰기로 한 사진은 지웠다고 알리지 않는다.
+    private func cleanNotes(_ photos: [Photo]) -> [String] {
+        tidy ? PhotoCleaner.notes(photos.map { keepOriginal.contains($0.digest) ? .init() : cleaned[$0.digest] ?? .init() }) : []
+    }
+
+    func cleanNow() {
+        guard !photos.isEmpty, !isBusy else { return }
+        let photos = photos
+        cleaning = "사진을 살펴보고 있어요"
+        cleanTask = Task {
+            _ = try? await clean(photos) { if self.cleaning != nil { self.cleaning = $0 } }
+            cleaning = nil
+        }
+    }
+
+    func cancelCleaning() { cleanTask?.cancel() }
+    func toggleOriginal(_ photo: Photo) { keepOriginal.formSymmetricDifference([photo.digest]) }
+
+    /// 저장한 결과를 지워 다음에 새로 살피게 한다.
+    func forgetClean(_ photo: Photo) {
+        CleanStore.remove(photo.digest)
+        cleaned[photo.digest] = nil
+        keepOriginal.remove(photo.digest)
     }
 
     // MARK: 참고영상
@@ -137,61 +215,75 @@ final class AppModel: ObservableObject {
     enum Source { case ai, basic, edited }
 
     /// 비교 결과는 두 탭이 함께 쓴다. 이미지는 문구가 정해진 뒤 설명에 맞춰 새로 만든다.
-    private func compare(_ photos: [Photo], _ info: ProductInfo, step: @escaping @MainActor (String) -> Void) async throws -> Prep {
+    private func compare(_ photos: [Photo], _ info: ProductInfo, search: Bool = true, step: @escaping @MainActor (String) -> Void) async throws -> Prep {
         guard enhance else { return Prep(key: "") }
         let key = prepKey(photos, info), old = prep?.key == key ? prep : nil
-        let result = try await Studio.compare(photos: photos.map(\.image), info: info, key: key, reuse: old) { text in Task { @MainActor in step(text) } }
+        let result = try await Studio.compare(photos: photos.map(\.image), info: info, key: key, reuse: old, search: search) { text in Task { @MainActor in step(text) } }
         prep = result
         if result.outOfQuota, !ImageEngine.isInstalled { throw AppError("\(result.notes.last ?? "") \(Studio.photoOnly)") }
         return result
     }
 
-    /// 문구를 쓰고 이미지를 정한다. 연출 이미지를 껐으면 등록한 사진을 쓴다. `notes`는 비교할 때 빠진 것을 알리는 말.
-    private func written<Copy: SellingCopy>(photos: [CGImage], info: ProductInfo, notes: [String], step: @escaping @MainActor (String) -> Void,
+    /// 문구를 쓰고 이미지를 정한다. 연출 이미지를 껐으면 등록한 사진을 쓴다. 비교(`comparing`)가 끝나기를 기다리는 동안 이미지를 미리 그린다. `notes`는 사진을 지운 일을 알리는 말.
+    private func written<Copy: SellingCopy>(photos: [CGImage], info: ProductInfo, after comparing: Task<Prep, Error>, notes: [String], fast: Bool = false, step: @escaping @MainActor (String) -> Void,
                                             write: @escaping @Sendable () async throws -> Copy, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
         var copy: Copy, images: [String: Asset]
         if enhance {
-            (copy, images) = try await Studio.create(info: info, photos: photos, step: { text in Task { @MainActor in step(text) } }, write: write)
+            (copy, images) = try await Studio.create(info: info, photos: photos, fast: fast, step: { text in Task { @MainActor in step(text) } }, after: {
+                // 취소하면 비교가 끝나기를 기다리지 않고 함께 멈춘다.
+                _ = try await withTaskCancellationHandler { try await comparing.value } onCancel: { comparing.cancel() }
+            }, write: write)
         } else {
             step("이 상품만의 디자인과 문구를 정하고 있어요")
-            copy = try await write()
+            copy = try await WorkLog.step("디자인과 문구", write)
             step("문구가 사실과 맞는지 확인하고 있어요")
-            copy = try await copy.checked(info: info, photos: photos)
+            copy = try await WorkLog.step("문구 사실 확인") { [copy] in try await copy.checked(info: info, photos: photos) }
             images = fallback(copy)
         }
-        copy.checkItems = notes + copy.checkItems
+        copy.checkItems = try await comparing.value.notes + notes + copy.checkItems
         return (copy, images)
     }
 
     private func prepKey(_ photos: [Photo], _ info: ProductInfo) -> String { photos.map(\.digest).joined() + "|" + info.name + "|" + info.features }
 
+    /// 이 일에서 하는 단계를 모두 `log`에 적는다.
+    private func logged(_ log: WorkLog, _ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        WorkLog.$current.withValue(log) { Task { await work() } }
+    }
+
     func makeShorts(_ source: Source) {
-        guard !photos.isEmpty, !isWorking else { return }
-        let photos = photos, info = info, voice = voice ? speaker : nil, music = music, motion = motion, reference = reference
+        guard !photos.isEmpty, !isBusy else { return }
+        let photos = photos, info = info, voice = voice ? speaker : nil, music = music, fast = fast, motion = motion && !fast, reference = reference
         shortsStart = Date()
+        shortsLog = WorkLog()
         shortsPhase = .working("준비하고 있어요", nil)
-        shortsTask = Task {
+        shortsTask = logged(shortsLog) { [self] in
             do {
                 let step: @MainActor (String) -> Void = { if self.shortsPhase.isWorking { self.shortsPhase = .working($0, nil) } }
-                let real = photos.map { Asset(id: $0.id, image: $0.image, staged: false) }
+                @MainActor func real() -> [Asset] { photos.map { Asset(id: $0.id, image: picture($0), staged: false) } }
                 var copy: ShortsCopy, images: [String: Asset], market = prep?.market
                 switch source {
                 case .ai:
                     // 참고영상은 비교하는 동안 함께 읽는다.
                     let shown = photos.map(\.image)
-                    async let reading = reference.asyncMap { try await ReferenceOutline.read($0, info: info, photos: shown) }
-                    let ready = try await compare(photos, info, step: step)
-                    market = ready.market
+                    async let reading = reference.asyncMap { video in try await WorkLog.step("참고영상 구성 읽기") { try await ReferenceOutline.read(video, info: info, photos: shown) } }
+                    // 비교하는 동안 사진을 함께 살핀다.
+                    async let cleaning = clean(photos, step: step)
+                    let comparing = Task { try await compare(photos, info, search: !fast, step: step) }
+                    defer { comparing.cancel() }
+                    let cleaned = try await cleaning
                     if reference != nil { step("참고영상의 장면과 구성을 읽고 있어요") }
                     let outline = try await reading
                     try Task.checkCancellation()
-                    let pictures = photos.map(\.image), report = market, recent = outline == nil ? DesignHistory.shorts.recent : []
-                    let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: report, recent: recent, outline: outline) }
-                    (copy, images) = try await written(photos: pictures, info: info, notes: ready.notes, step: step, write: write) { Studio.fallback($0, photos: real) }
+                    let pictures = photos.map(picture), recent = outline == nil ? DesignHistory.shorts.recent : []
+                    let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: comparing.value.market, recent: recent, outline: outline, fast: fast) }
+                    (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, write: write) { Studio.fallback($0, photos: real()) }
+                    market = try await comparing.value.market
                 case .basic:
-                    copy = CopyWriter.basicShorts(photos: photos.map(\.image), info: info)
+                    copy = CopyWriter.basicShorts(photos: photos.map(picture), info: info)
                     if reference != nil { copy.checkItems.insert("AI 없이 만들어서 참고영상의 구성은 따르지 못했어요.", at: 0) }
-                    images = Studio.fallback(copy, photos: real)
+                    images = Studio.fallback(copy, photos: real())
+                    copy.checkItems = cleanNotes(photos) + copy.checkItems
                     market = nil
                 case .edited:
                     guard let edited = shortsCopy else { throw CancellationError() }
@@ -214,32 +306,39 @@ final class AppModel: ObservableObject {
                 if source == .ai, !copy.follows { DesignHistory.shorts.add(copy.signature) }
                 shortsFolder = made.folder
                 shortsTook = Date().timeIntervalSince(shortsStart)
+                shortsSteps = shortsLog.steps
                 shortsPhase = .done
             } catch { shortsPhase = phase(after: error, hasResult: shortsFolder != nil) }
         }
     }
 
     func makeDetail(_ source: Source) {
-        guard !photos.isEmpty, !isWorking else { return }
+        guard !photos.isEmpty, !isBusy else { return }
         let photos = photos, info = info, width = pageWidth
         detailStart = Date()
+        detailLog = WorkLog()
         detailPhase = .working("준비하고 있어요", nil)
-        detailTask = Task {
+        detailTask = logged(detailLog) { [self] in
             do {
                 let step: @MainActor (String) -> Void = { if self.detailPhase.isWorking { self.detailPhase = .working($0, nil) } }
-                let real = photos.map { Asset(id: $0.id, image: $0.image, staged: false) }
+                @MainActor func real() -> [Asset] { photos.map { Asset(id: $0.id, image: picture($0), staged: false) } }
                 var copy: DetailCopy, images: [String: Asset], market = prep?.market
                 switch source {
                 case .ai:
-                    let ready = try await compare(photos, info, step: step)
-                    market = ready.market
+                    // 비교하는 동안 사진을 함께 살핀다.
+                    async let cleaning = clean(photos, step: step)
+                    let comparing = Task { try await compare(photos, info, step: step) }
+                    defer { comparing.cancel() }
+                    let cleaned = try await cleaning
                     try Task.checkCancellation()
-                    let pictures = photos.map(\.image), report = market, recent = DesignHistory.detail.recent
-                    let write: @Sendable () async throws -> DetailCopy = { try await CopyWriter.detail(photos: pictures, info: info, market: report, recent: recent) }
-                    (copy, images) = try await written(photos: pictures, info: info, notes: ready.notes, step: step, write: write) { Studio.fallback($0, photos: real) }
+                    let pictures = photos.map(picture), recent = DesignHistory.detail.recent
+                    let write: @Sendable () async throws -> DetailCopy = { try await CopyWriter.detail(photos: pictures, info: info, market: comparing.value.market, recent: recent) }
+                    (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, step: step, write: write) { Studio.fallback($0, photos: real()) }
+                    market = try await comparing.value.market
                 case .basic:
-                    copy = CopyWriter.basicDetail(photos: photos.map(\.image), info: info)
-                    images = Studio.fallback(copy, photos: real)
+                    copy = CopyWriter.basicDetail(photos: photos.map(picture), info: info)
+                    images = Studio.fallback(copy, photos: real())
+                    copy.checkItems = cleanNotes(photos) + copy.checkItems
                     market = nil
                 case .edited:
                     guard let edited = detailCopy else { throw CancellationError() }
@@ -254,8 +353,31 @@ final class AppModel: ObservableObject {
                 detailImages = images
                 detailFolder = folder
                 detailTook = Date().timeIntervalSince(detailStart)
+                detailSteps = detailLog.steps
                 detailPhase = .done
             } catch { detailPhase = phase(after: error, hasResult: detailFolder != nil) }
+        }
+    }
+
+    /// 올린 사진과 고른 필터로 새 제품 이미지를 만든다.
+    func makeShoot() {
+        guard !photos.isEmpty, !filters.isEmpty, !isBusy else { return }
+        let photos = photos, info = info, filters = filters, count = shootCount
+        shootStart = Date()
+        shootLog = WorkLog()
+        shootPhase = .working("준비하고 있어요", nil)
+        shootTask = logged(shootLog) { [self] in
+            do {
+                let step: @MainActor (String) -> Void = { if self.shootPhase.isWorking { self.shootPhase = .working($0, nil) } }
+                let cleaned = try await clean(photos, step: step)
+                try Task.checkCancellation()
+                var made = try await PhotoShoot.make(photos: photos.map(picture), info: info, filters: filters, count: count) { text in Task { @MainActor in step(text) } }
+                made.notes = cleaned + made.notes
+                shoot = made
+                shootTook = Date().timeIntervalSince(shootStart)
+                shootSteps = shootLog.steps
+                shootPhase = .done
+            } catch { shootPhase = phase(after: error, hasResult: shoot != nil) }
         }
     }
 
@@ -266,6 +388,7 @@ final class AppModel: ObservableObject {
     }
 
     func cancelShorts() { shortsTask?.cancel() }
+    func cancelShoot() { shootTask?.cancel() }
     func cancelDetail() { detailTask?.cancel() }
 
     private func phase(after error: Error, hasResult: Bool) -> Phase {

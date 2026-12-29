@@ -9,7 +9,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$WORK/icon.iconset" di
 
 SOURCES=()
 while IFS= read -r file; do SOURCES+=("$file"); done < <(find Sources -name "*.swift" | sort)
-swiftc -O -swift-version 5 -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/SellerStudio" "${SOURCES[@]}"
+swiftc -O -wmo -num-threads 6 -swift-version 5 -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/SellerStudio" "${SOURCES[@]}"
 
 cp settings.env tools/voice.py tools/image.py tools/video.py "$APP/Contents/Resources/"
 cp -R tools/voices "$APP/Contents/Resources/voices"
@@ -36,6 +36,7 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSDocumentsFolderUsageDescription</key><string>만든 숏폼과 상세페이지를 Orchestra의 results 폴더에 저장합니다.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>[다운로드]를 누른 제품 이미지를 다운로드 폴더에 저장합니다.</string>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeName</key><string>이미지</string>
 <key>CFBundleTypeRole</key><string>Viewer</string>

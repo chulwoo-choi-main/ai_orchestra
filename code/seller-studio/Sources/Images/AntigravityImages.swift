@@ -47,6 +47,7 @@ extension Studio {
     static func size(_ shot: Shot) -> (Int, Int) {
         // 크기를 키우면 시간이 그만큼 늘어난다. 페이지에 작게 놓이는 사진은 작게 만든다.
         let ratio = shot.ratio
+        if shot.solo { return (Settings.shootSize, Settings.shootSize) }
         if shot.small { return ratio < 0.7 ? (512, 816) : ratio < 0.9 ? (560, 704) : (544, 544) }
         return ratio < 0.6 ? (640, 1136) : ratio < 0.7 ? (608, 912) : ratio < 0.9 ? (640, 800) : ratio > 1.1 ? (800, 640) : (704, 704)
     }

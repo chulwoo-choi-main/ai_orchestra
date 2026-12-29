@@ -55,6 +55,7 @@ enum Tool {
 enum Schema {
     static let string = "{\"type\":\"string\"}"
     static let integer = "{\"type\":\"integer\"}"
+    static let number = "{\"type\":\"number\"}"
     static let bool = "{\"type\":\"boolean\"}"
     static let strings = array(string)
     static func array(_ item: String) -> String { "{\"type\":\"array\",\"items\":\(item)}" }

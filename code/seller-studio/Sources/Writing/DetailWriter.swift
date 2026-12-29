@@ -5,13 +5,29 @@ import Foundation
 extension CopyWriter {
     /// 문구와 디자인을 함께 정한다. `recent`는 최근에 만든 디자인으로, 같은 모양을 피하는 데 쓴다.
     static func detail(photos: [CGImage], info: ProductInfo, market: MarketReport?, recent: [String]) async throws -> DetailCopy {
-        let prompt = DetailPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent)
+        let plan = DetailPlan.random(recent: recent)
+        let prompt = DetailPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent, plan: plan)
         var copy: DetailCopy = try await ask(prompt, schema: DetailPrompt.schema, photos: photos)
         if let note = Assistant.note { copy.checkItems.append(note) }
         guard !copy.headline.trimmed.isEmpty, !copy.sections.isEmpty else { throw AppError("AI가 상세페이지 내용을 만들지 못했어요. 다시 시도해 주세요.") }
         if !info.name.trimmed.isEmpty { copy.productName = info.name.trimmed }
+        copy.design.look = plan.look
+        // 잘라 낼 수 없는 자리는 새로 그리게 한다.
+        for i in copy.sections.indices {
+            copy.sections[i].spots = copy.sections[i].layout == "detail" ? copy.sections[i].spots?.map { spot in
+                var spot = spot
+                if spot.part.square(from: photos) == nil { spot.photo = 0 }
+                return spot
+            } : nil
+        }
         tidy(&copy, photo: photos[0], recent: recent)
         PhotoUse.complete(&copy, count: photos.count)
+        // 등록한 사진에 치수 화살표를 그을 수 있으면 크기 그림을 새로 그리지 않는다.
+        for i in copy.sections.indices where copy.sections[i].layout == "size" && copy.sections[i].photos?.first ?? 0 == 0 {
+            if let n = photos.firstIndex(where: { SizeChart.html($0, items: copy.sections[i].items, inner: 740, source: { _ in "" }, text: { $0 }) != nil }) {
+                (copy.sections[i].scenes, copy.sections[i].photos) = ([PhotoUse.registered], [n + 1])
+            }
+        }
         // 답이 되지 않는 질문은 페이지에서 빼고 판매자에게 알린다.
         let vague = ["안내되어 있지", "적혀 있지", "적지 않", "알 수 없", "확인이 필요", "확인해 주세요", "문의해"]
         for faq in copy.faqs where vague.contains(where: { faq.answer.contains($0) }) { copy.checkItems.append("구매자가 궁금해할 질문이에요. 답을 특징에 적어 주세요: \(faq.question)") }
@@ -37,6 +53,11 @@ extension CopyWriter {
         let main = RGB.dominant(in: photo)
         if RGB(hex: copy.design.accent) == nil { copy.design.accent = main.hex }
         let accent = RGB(hex: copy.design.accent) ?? main
+        // 노란 상품의 색을 진하게 만들면 탁한 갈색이 된다. 또렷한 대비색을 주인공으로 바꾸고, 상품 색은 환하게 살려 곁들인다.
+        if let hue = accent.hue, 34..<80 ~= hue, accent.saturation > 0.85, accent.luminance < 0.3, let pop = RGB(hex: copy.design.pop), pop.contrast(.white) > 3 {
+            let top = max(accent.r, accent.g, accent.b)
+            (copy.design.accent, copy.design.pop) = (pop.hex, RGB(r: accent.r / top, g: accent.g / top, b: accent.b / top).mixed(.white, 0.12).hex)
+        }
         if RGB(hex: copy.design.background) == nil { copy.design.background = "#FFFFFF" }
         if RGB(hex: copy.design.surface) == nil { copy.design.surface = accent.mixed(.white, 0.88).hex }
         if RGB(hex: copy.design.pop) == nil { copy.design.pop = accent.mixed(.white, 0.65).hex }
@@ -72,9 +93,10 @@ extension CopyWriter {
             s.body = withoutGaps(s.body)
             s.items = s.items.map(\.trimmed).filter { !$0.isEmpty && (!showsGap($0) || DetailPage.photoLists.contains(s.layout)) }
             // 장면과 사진 번호의 짝을 지키며 빈 자리를 뺀다.
-            let slots = s.scenes.indices.map { n in (scene: s.scenes[n].trimmed, photo: s.photos.map { $0.indices.contains(n) ? $0[n] : 0 } ?? 0) }.filter { !$0.scene.isEmpty || $0.photo > 0 }
+            let slots = s.scenes.indices.map { n in (scene: s.scenes[n].trimmed, photo: s.photos.map { $0.indices.contains(n) ? $0[n] : 0 } ?? 0, spot: s.spots.flatMap { $0.indices.contains(n) ? $0[n] : nil }) }.filter { !$0.scene.isEmpty || $0.photo > 0 }
             s.scenes = slots.map { $0.photo > 0 ? PhotoUse.registered : $0.scene }
             s.photos = slots.map(\.photo)
+            s.spots = s.spots == nil ? nil : slots.map { $0.spot ?? .init(photo: 0, x: 0, y: 0, width: 0, height: 0) }
             // 영어 장면 설명이 사진 설명 자리에 섞이면 뺀다.
             if s.items.contains(where: { $0.range(of: "[A-Za-z]{3,} [A-Za-z]+ [A-Za-z]+", options: .regularExpression) != nil }) { s.items = [] }
             if s.layout == "point" { s.label = "" }

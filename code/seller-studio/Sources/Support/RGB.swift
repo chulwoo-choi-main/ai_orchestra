@@ -47,8 +47,8 @@ struct RGB {
         RGB(r: r + (other.r - r) * amount, g: g + (other.g - g) * amount, b: b + (other.b - b) * amount)
     }
 
-    /// 이 색 위에 올릴 글자색.
-    var textColor: RGB { contrast(.white) >= contrast(.ink) ? .white : .ink }
+    /// 이 색 위에 올릴 글자색. 주황이나 청록처럼 선명한 바탕에서는 먹색보다 흰색이 깨끗해 보이므로, 읽힐 만하면 흰색을 쓴다.
+    var textColor: RGB { contrast(.white) >= min(contrast(.ink), saturation > 0.5 ? 3.8 : .infinity) ? .white : .ink }
 
     /// 바탕 위에서 읽히도록 필요한 만큼 어둡게 하거나 밝게 한다.
     func readable(on background: RGB) -> RGB {

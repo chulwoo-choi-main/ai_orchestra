@@ -14,9 +14,14 @@ struct ContentView: View {
                 Picker("작업", selection: $tab) {
                     Text("숏폼 만들기").tag(0)
                     Text("상세페이지 만들기").tag(1)
+                    Text("제품 이미지 만들기").tag(2)
                 }
-                .pickerStyle(.segmented).labelsHidden().controlSize(.large).frame(width: 340)
-                if tab == 0 { ShortsTab(model: model) } else { DetailTab(model: model) }
+                .pickerStyle(.segmented).labelsHidden().controlSize(.large).frame(width: 510)
+                switch tab {
+                case 0: ShortsTab(model: model)
+                case 1: DetailTab(model: model)
+                default: ProductImageTab(model: model, finder: model.finder)
+                }
             }
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -33,6 +38,7 @@ struct ContentView: View {
 struct Sidebar: View {
     @ObservedObject var model: AppModel
     @State private var targeted = false
+    @State private var comparing: Photo?
 
     var body: some View {
         ScrollView {
@@ -59,17 +65,20 @@ struct Sidebar: View {
                 }
                 Text("사진을 끌어다 놓아 추가하거나 순서를 바꿀 수 있어요.").font(.caption).foregroundStyle(.secondary)
 
+                CleanPanel(model: model)
+
                 Text("상품 정보").font(.headline).padding(.top, 8)
                 Text("적은 내용만 사실로 써요. 크기, 소재, 구성, 관리 방법까지 자세히 적을수록 페이지가 길고 알차져요.").font(.caption).foregroundStyle(.secondary)
                 field("상품명", "예: 데일리 머그컵", $model.info.name, 1...1)
                 field("특징 (한 줄에 하나씩)", "예:\n크기 지름 8cm, 높이 9cm\n소재 세라믹\n용량 350ml\n구성 머그컵 1개\n관리 부드러운 수세미로 세척", $model.info.features, 7...12)
                 field("배송·교환 안내", "적지 않으면 상세페이지에서 빠져요", $model.info.shipping, 2...5)
 
-                Label("AI로 만들 때 사진과 상품 정보, 참고영상에서 뽑은 장면 사진이 OpenAI(코덱스)와 Google(안티그래비티)로 전송돼요. 한도가 차면 Anthropic(클로드)으로도 전송돼요.", systemImage: "info.circle")
+                Label("AI로 만들 때 사진과 상품 정보, 참고영상에서 뽑은 장면 사진이 OpenAI(코덱스)와 Google(안티그래비티)로 전송돼요. 한도가 차면 Anthropic(클로드)으로도 전송돼요. 상품을 찾을 때는 상품명만 Google과 Anthropic으로 전송돼요.", systemImage: "info.circle")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
             }
             .padding(20)
         }
+        .sheet(item: $comparing) { CleanCompare(model: model, photo: $0) }
         .background(targeted ? Color.accentColor.opacity(0.12) : Color.clear)
         .dropDestination(for: URL.self) { urls, _ in model.add(urls); return true } isTargeted: { targeted = $0 }
     }
@@ -96,7 +105,7 @@ struct Sidebar: View {
 
     private func thumbnail(_ photo: Photo, _ index: Int) -> some View {
         Color.clear.frame(height: 90)
-            .overlay { Image(decorative: photo.image, scale: 1).resizable().scaledToFill() }
+            .overlay { Image(decorative: model.picture(photo), scale: 1).resizable().scaledToFill() }
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.25)))
             .overlay(alignment: .bottomLeading) {
@@ -111,7 +120,14 @@ struct Sidebar: View {
                 }
                 .buttonStyle(.plain).padding(4).accessibilityLabel("사진 \(index + 1) 삭제").help("삭제")
             }
+            .overlay(alignment: .bottomTrailing) {
+                if model.tidy, model.cleaned[photo.digest]?.image != nil, !model.keepOriginal.contains(photo.digest) {
+                    Text("지움").font(.caption.bold()).foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(Capsule().fill(Color.accentColor)).padding(5)
+                }
+            }
             .contentShape(Rectangle())
+            .onTapGesture { if model.cleaned[photo.digest] != nil { comparing = photo } }
             .draggable(photo.id.uuidString)
             .dropDestination(for: String.self) { items, _ in
                 guard let id = items.first.flatMap(UUID.init) else { return false }
@@ -122,6 +138,7 @@ struct Sidebar: View {
                 Button("대표 사진으로 쓰기") { model.move(photo.id, to: 0) }.disabled(index == 0)
                 Button("앞으로 옮기기") { model.move(photo.id, to: index - 1) }.disabled(index == 0)
                 Button("뒤로 옮기기") { model.move(photo.id, to: index + 1) }.disabled(index == model.photos.count - 1)
+                Button("원본과 비교") { comparing = photo }.disabled(model.cleaned[photo.digest] == nil)
                 Divider()
                 Button("삭제", role: .destructive) { model.remove(photo) }
             }

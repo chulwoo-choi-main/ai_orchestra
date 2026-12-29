@@ -6,6 +6,8 @@ struct DetailPalette {
     let page: RGB, surface: RGB, deep: RGB
     /// 강조색과, 그 옆에서 돋보이는 색.
     let accent: RGB, pop: RGB
+    /// 색이 도는 옅은 바탕. 구역 몇 개에만 쓴다.
+    var tint: RGB { var c = pop.mixed(.white, 0.8); while c.luminance < 0.74 { c = c.mixed(.white, 0.2) }; return c }
 
     init(_ d: DetailCopy.Design) {
         page = RGB(hex: d.background) ?? .white

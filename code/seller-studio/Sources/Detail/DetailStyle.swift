@@ -15,7 +15,7 @@ enum DetailStyle {
         default: (86, 64, 500, 800, "-.04em", gothic)
         }
         // 한 페이지 안에서는 글자를 한쪽으로만 맞춘다.
-        let center = d.type != "modern"
+        let look = d.look ?? .init(), center = d.look == nil ? d.type != "modern" : look.align == "center"
         let soft = min(max(radius, 0), 36)
         return """
         *{box-sizing:border-box;margin:0;padding:0}
@@ -97,6 +97,40 @@ enum DetailStyle {
         th{width:200px;font-weight:600;color:var(--mute)}.info td{font-weight:700}
         .ship{padding-top:20px}.ship p{margin-top:28px;white-space:pre-line}
         .notice{padding:40px 60px 64px;font-size:21px;line-height:1.6;color:var(--mute)}
+        \(shapes(soft: soft, center: center))
+        """
+    }
+
+    /// 만들 때마다 달라지는 모양(`DetailCopy.Look`). 위의 기본 모양을 덮어쓴다.
+    private static func shapes(soft: Int, center: Bool) -> String {
+        let side = center ? "center" : "flex-start"
+        return """
+        .m-chips .marks{flex-wrap:wrap;gap:16px;justify-content:\(side);padding:56px 60px 20px}.m-chips .marks span{flex:none;padding:16px 30px;border:3px solid var(--hl);border-radius:99px;font-weight:800}.m-chips .marks i,.m-band .marks i{display:none}
+        .m-lines .marks{display:block;padding:70px 60px 30px}.m-lines .marks span{display:flex;gap:22px;align-items:center;padding:26px 0;border-top:2px solid var(--line);font-size:36px;font-weight:800;text-align:left}.m-lines .marks span:last-child{border-bottom:2px solid var(--line)}.m-lines .marks i{margin:0;flex:none;text-align:center}
+        .m-band .marks{padding:34px 20px}.m-band .marks span+span{border-left:2px solid var(--line)}
+        .p-big .no,.p-side .no{display:block;margin:0 0 6px;padding:0;background:none;color:var(--hl);font-size:150px;font-weight:900;line-height:1;letter-spacing:-.05em}.p-side .no{font-size:104px}
+        .p-side .two{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center;text-align:left;margin-bottom:44px}.p-side .flip .two img{order:2}.p-side .point img{margin:0}.p-side .point .two h2{font-size:52px}.p-side .two:not(:has(img)){display:block;text-align:inherit;margin-bottom:28px}
+        .p-cover .point:has(img){padding-top:0}.p-cover .point img{width:calc(100% + 120px);margin:0 -60px 64px;border-radius:0}
+        .p-card .point{padding:36px}.p-card .in{padding:76px 40px 60px;border-radius:\(max(soft, 12))px;background:var(--card)}.p-card .ticks{padding:0;background:none}
+        .r-white section+section:not(.marks):not(.bleed):not(.split):not(.notice):not(.ship)::before{content:"";position:absolute;top:0;left:60px;right:60px;height:2px;background:var(--line)}
+        .r-white section+section:is(.statement.plain,.cards,.steps,.bubbles,.stickers,.checks,.compare,.number,.info,.scenes,.worn,.detail,.process,.gallery,.circle),.r-soft section+section:is(.statement.plain,.cards,.steps,.bubbles,.stickers,.checks,.compare,.number,.info,.scenes,.worn,.detail,.process,.gallery,.circle){padding-top:84px;padding-bottom:84px}.r-soft .frame .text,.r-soft .slant .text{padding-top:84px}
+        .f-bleed .frame>img{width:100%;margin:0;border-radius:0}.f-bleed .worn img,.f-bleed .process img{width:calc(100% + 120px);margin-left:-60px;border-radius:0}.f-bleed .frame{padding-bottom:0}
+        .f-border .frame>img,.f-border .worn img,.f-border .set img,.f-border .pair img,.f-border .row img,.f-border .process img{border:12px solid #fff;outline:2px solid var(--line);border-radius:4px}
+        .f-arch .frame>img,.f-arch .worn figure:nth-of-type(odd) img{border-radius:400px 400px \(soft)px \(soft)px}.f-arch .row img{border-radius:50%}
+        .l-line .grid{gap:0}.l-line .grid div,.l-line .steps li,.l-line .checks li,.l-line .qa{background:none;border-radius:0;border-top:2px solid var(--line);padding-left:6px;padding-right:6px}.l-line .grid{grid-template-columns:1fr}.l-line .steps ol,.l-line .checks ul{gap:0}.l-line .qa{margin-top:0}
+        .l-outline .grid div,.l-outline .steps li,.l-outline .checks li,.l-outline .qa{background:none;border:3px solid var(--hl)}
+        .l-fill .grid div:nth-child(odd),.l-fill .steps li,.l-fill .checks li{background:var(--hl);color:var(--hlt)}.l-fill .grid div:nth-child(odd) i,.l-fill .grid div:nth-child(odd) small,.l-fill .grid div:nth-child(odd) em{color:inherit}.l-fill .steps li b,.l-fill .checks li i{background:var(--hlt);color:var(--hl)}
+        .worn>.label,.detail>.label{justify-self:\(center ? "center" : "start")}
+        .t-pill .label{display:table;\(center ? "margin-left:auto;margin-right:auto;" : "")padding:8px 24px;border-radius:99px;background:var(--hl);color:var(--hlt);font-size:25px}.t-pill .split .label{margin-left:0}
+        .t-bar .label{display:table;\(center ? "margin-left:auto;margin-right:auto;" : "")padding:0 0 0 18px;border-left:8px solid var(--hl);line-height:1.2}.t-bar .split .label{margin-left:0}
+        .t-under .label{display:table;\(center ? "margin-left:auto;margin-right:auto;" : "")padding-bottom:8px;border-bottom:4px solid var(--hl)}.t-under .split .label{margin-left:0}
+        .g-zigzag .worn figure{width:76%}.g-zigzag .worn figure:nth-of-type(even){margin-left:auto}.g-zigzag.f-bleed .worn img{width:100%;margin-left:0}
+        .g-lead .worn,.g-pair .worn{display:grid;grid-template-columns:1fr 1fr;gap:44px 20px;align-items:start}.g-lead .worn>:not(figure),.g-pair .worn>:not(figure){grid-column:1/-1;margin-bottom:-14px}.g-lead .worn figure,.g-pair .worn figure{margin-top:20px}.g-lead .worn figure:first-of-type,.g-lead .worn figure:last-of-type:nth-of-type(even),.g-pair .worn figure:last-of-type:nth-of-type(odd){grid-column:1/-1}
+        .g-lead.f-bleed .worn img,.g-pair.f-bleed .worn img{width:100%;margin-left:0}.g-lead .worn figcaption,.g-pair .worn figcaption{font-size:29px}
+        .d-big .row{display:block;text-align:\(center ? "center" : "left");margin-top:80px}.d-big .row img{border-radius:\(soft)px;margin-bottom:30px}.d-big .row+.row img{width:78%;\(center ? "margin-left:auto;margin-right:auto" : "")}
+        .d-grid .detail{display:grid;grid-template-columns:1fr 1fr;gap:52px 24px;align-items:start}.d-grid .detail>:not(.row){grid-column:1/-1;margin-bottom:-24px}.d-grid .row{display:block;margin-top:24px}.d-grid .row img{margin-bottom:22px;border-radius:\(soft)px}.d-grid .row h3{font-size:34px}.d-grid .row p{font-size:27px}.d-grid .row:last-child:nth-of-type(odd){grid-column:1/-1}
+        .d-card .row{gap:34px;margin-top:24px;padding:24px;border-radius:\(max(soft, 10))px;background:var(--card);grid-template-columns:.8fr 1fr}.d-card .row:nth-of-type(even) img,.d-side .row:nth-of-type(even) img{order:0}
+        .d-side .row{grid-template-columns:240px 1fr;gap:36px;margin-top:0;padding:32px 0;border-top:2px solid var(--line)}.d-side .row:first-of-type{margin-top:56px}
         """
     }
 }

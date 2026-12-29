@@ -3,8 +3,9 @@ import Vision
 
 /// 숏폼 장면의 사진을 동영상으로 만든다(LTX-Video 2B). 사진이 두 장이면 첫 사진에서 다음 사진으로 변한다.
 enum Motion {
-    /// 만들 동영상 하나. 약 4초다.
-    struct Clip { let images: [CGImage]; let text: String; let key: String }
+    /// 만들 동영상 하나. 약 4초다. `people`은 첫 사진에 사람이나 손이 보이는지다.
+    /// `holds`는 끝도 처음 사진으로 묶을지다. 사람이 있거나 따로 시킨 움직임이 없을 때 켜서, 손이 일그러지거나 상품이 돌거나 얼룩이 생기지 않게 한다.
+    struct Clip { let images: [CGImage]; let text: String; let key: String; var people = false; var holds = false }
     /// `clips`는 부탁한 순서대로이고, 쓰지 못한 것은 nil이다.
     struct Made { var clips: [[URL]?]; var checked = true }
 
@@ -30,6 +31,15 @@ enum Motion {
         body.upperBodyOnly = true
         try? VNImageRequestHandler(cgImage: image).perform([body, face])
         return (body.results ?? []).contains { $0.confidence > 0.6 } || (face.results ?? []).contains { $0.confidence > 0.6 }
+    }
+
+    /// 사진에 보이는 손의 수와, 사람이나 손이 보이는지.
+    static func people(_ image: CGImage) -> (hands: Int, any: Bool) {
+        let hand = VNDetectHumanHandPoseRequest()
+        hand.maximumHandCount = 4
+        try? VNImageRequestHandler(cgImage: image).perform([hand])
+        let hands = (hand.results ?? []).filter { $0.confidence > 0.6 }.count
+        return (hands, hands > 0 || holdsPerson(image))
     }
 
     /// 두 사진이 같은 자리에서 찍은 것처럼 닮았는지. 장소가 다른 사진끼리 변하게 하면 상품이 녹는 것처럼 보인다.
@@ -64,7 +74,7 @@ enum Motion {
                 try image.jpeg(quality: 0.95)?.write(to: file)
                 return file.path
             }
-            jobs.append(Job(prompt: clip.text, images: files, width: size.width, height: size.height, frames: frames, fps: fps, seed: Int.random(in: 1...999_999), out: root.appendingPathComponent("\(n)").path))
+            jobs.append(Job(prompt: clip.text, images: clip.holds && files.count == 1 ? files + files : files, width: size.width, height: size.height, frames: frames, fps: fps, seed: Int.random(in: 1...999_999), out: root.appendingPathComponent("\(n)").path))
         }
         let list = root.appendingPathComponent("jobs.json"), folders = jobs.map { URL(fileURLWithPath: $0.out) }
         try JSONEncoder().encode(jobs).write(to: list)
@@ -84,9 +94,17 @@ enum Motion {
         } catch is CancellationError { throw CancellationError() } catch { CommandLog.note("[동영상 엔진] \(error.localizedDescription)") }
         watch.cancel()
 
-        let done = folders.indices.filter { FileManager.default.fileExists(atPath: folders[$0].appendingPathComponent("done").path) }
+        var done = folders.indices.filter { FileManager.default.fileExists(atPath: folders[$0].appendingPathComponent("done").path) }
         var files: [Int: [URL]] = [:]
         for n in done { files[n] = (0..<frames).map { folders[n].appendingPathComponent(String(format: "%04d.jpg", $0)) } }
+        // 손이 없던 사진에 손이 생기면 대개 뭉개져 있다. 맥이 바로 찾아서 뺀다.
+        done.removeAll { n in
+            let clip = clips[waiting[n]]
+            guard clip.images.count == 1, !clip.people, let shot = files[n]!.first.flatMap(CGImage.load), people(shot).hands == 0 else { return false }
+            let grown = [12, 20, 28, 36, 48].contains { CGImage.load(files[n]![$0]).map { people($0).hands > 0 } ?? false }
+            if grown { CommandLog.note("[동영상 탈락] \(waiting[n] + 1)번째: 사진에 없던 손이 생김") }
+            return grown
+        }
         step("동영상 속 상품이 실제와 같은지 확인하고 있어요")
         let bad = try await wrong(done.map { ($0, files[$0]!, clips[waiting[$0]].images.count > 1) }, product: product)
         for n in done where bad?[n] == nil {
@@ -112,7 +130,7 @@ enum Motion {
         \(clips.enumerated().map { "\($0.offset + 1)번: \($0.element.changes ? "판매자가 등록한 사진(맨 왼쪽)에서 다른 등록 사진(맨 오른쪽)으로 변하는 장면. 두 사진의 색과 모양이 다른 것은 판매자가 보여 주려는 변화이므로 괜찮습니다. 가운데 화면 3개만 봅니다" : "맨 왼쪽 화면이 움직이는 장면")" }.joined(separator: "\n"))
         - 맨 왼쪽 화면은 이미 확인을 마쳤으므로 늘 맞습니다. 상품 설명과 달라 보여도 따지지 않습니다. 그 뒤 움직이는 동안 새로 생긴 문제만 봅니다.
         - ok: 새로 생긴 문제가 없으면 true.
-        - 다음이면 false: 상품이 뭉개지거나 녹거나 다른 물건이 됨, 맨 왼쪽과 견주어 상품의 색, 무늬, 얼굴, 부품 수가 달라짐, 없던 글자나 로고가 생김, 사람의 얼굴이나 손이 일그러짐, 상품이 화면에서 거의 사라짐.
+        - 다음이면 false: 상품이 뭉개지거나 녹거나 다른 물건이 됨, 맨 왼쪽과 견주어 상품의 색, 무늬, 얼굴, 부품 수가 달라짐, 없던 글자나 로고가 생김, 사람의 얼굴, 입, 손가락이 조금이라도 일그러지거나 뭉개지거나 개수가 달라짐, 손이나 도구가 음식이나 상품과 녹아 붙음, 없던 손이나 사람이 나타남, 상품이 화면에서 거의 사라짐.
         - 카메라가 움직여 크기와 자리가 달라지거나 가장자리가 조금 잘린 것, 음식을 집어 먹어 줄어든 것, 김과 빛의 변화는 괜찮습니다.
         - reason: 까닭을 짧은 한 문장으로. number는 위의 번호. 하나도 빠뜨리지 마세요.
         """
@@ -146,15 +164,23 @@ enum Motion {
 extension ShortsCopy.Scene {
     /// 동영상 모델에 보낼 말. `steps`는 몇 번째 사진부터 몇 번째 사진까지인지다.
     /// 새 그림 대신 등록한 사진으로 채운 장면(`filled`)에는 그 그림에 맞춘 움직임을 쓰지 않는다. 사진에 없는 손이나 물건이 생긴다.
-    func motionText(_ steps: [Int], filled: Bool) -> String {
+    /// 사람이나 손이 보이는 장면(`people`)은 손과 입을 크게 움직이면 일그러지므로, 자세를 지키고 숨 쉬듯 조금만 움직인다.
+    func motionText(_ steps: [Int], filled: Bool, people: Bool) -> (text: String, holds: Bool) {
+        if people, steps.count == 1 {
+            let life = does == .eat ? "The person holds the bite at the lips with a soft smile, blinks and breathes gently. Thin steam rises slowly." : "The person blinks and breathes gently, soft light moves slowly in the background."
+            return ("\(life) The hands keep the same grip and the same place, the fingers do not move. The product stays still and keeps its exact shape, colors and markings. Locked-off static camera. Realistic, calm, natural light.", true)
+        }
         let camera = switch guide?.move {
         case "in": "The camera slowly moves closer."
         case "out": "The camera slowly pulls back."
         case "left", "right", "up", "down": "The camera slowly glides \(guide!.move)."
         default: "The camera is almost still."
         }
-        let words = filled ? [] : steps.compactMap { n in (motions ?? []).indices.contains(n) ? motions![n].trimmed : nil }.filter { !$0.isEmpty }
+        // 사람이 안 보이는 사진에 손의 움직임을 부탁하면 뭉개진 손이 생긴다.
+        let hands = #"(?i)\b(hands?|fingers?|adult|person|people|man|woman|chopsticks|fork|spoon)\b"#
+        let words = filled ? [] : steps.compactMap { n in (motions ?? []).indices.contains(n) ? motions![n].trimmed : nil }
+            .filter { (text: String) -> Bool in !text.isEmpty && text.range(of: hands, options: String.CompareOptions.regularExpression) == nil }
         let action = words.isEmpty ? "Subtle natural movement of light and air around the product, the product itself stays still" : words.joined(separator: ". Then ")
-        return "\(action). \(camera) The product keeps its exact shape, colors and markings. Realistic product commercial, natural light, smooth continuous motion."
+        return ("\(action). \(camera) The product keeps its exact shape, colors and markings. Realistic product commercial, natural light, smooth continuous motion.", words.isEmpty && steps.count == 1)
     }
 }

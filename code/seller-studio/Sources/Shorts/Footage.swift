@@ -7,6 +7,8 @@ struct Footage {
     var clips: [[URL]] = []
     /// 동영상의 끝이 다음 동영상의 처음과 같아서 바로 이어지는지. 아니면 겹치며 넘어간다.
     var joined = false
+    /// 처음 모습을 지키는 장면인지. 멈춰 보이지 않게 화면을 천천히 키운다.
+    var calm = false
     var moves: Bool { !clips.isEmpty }
     var size: CGSize { CGSize(width: photos[0].width, height: photos[0].height) }
 

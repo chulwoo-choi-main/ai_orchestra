@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 1302" font-family="Apple SD Gothic Neo, sans-serif"><rect width="1220" height="1302" fill="#fff"/>
+<g transform="translate(20,20)">
+<rect x="0" y="0" width="1180" height="1262" rx="12" fill="#f6f7f9" stroke="#c9ced8"/>
+<rect x="0" y="0" width="330" height="1262" rx="12" fill="#fff" stroke="#e1e4ea"/>
+<text x="20" y="40" font-size="16" fill="#1d2433" font-weight="700" text-anchor="start">상품 사진</text>
+<text x="310" y="40" font-size="12" fill="#6b7385" font-weight="500" text-anchor="end">2 / 10</text>
+<rect x="20" y="54" width="90" height="90" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<text x="65" y="102" font-size="13" fill="#4a5570" font-weight="500" text-anchor="middle">사진 1</text>
+<rect x="120" y="54" width="90" height="90" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<text x="165" y="102" font-size="13" fill="#4a5570" font-weight="500" text-anchor="middle">사진 2</text>
+<rect x="220" y="54" width="90" height="90" rx="8" fill="#fff" stroke="#6b7385" stroke-dasharray="5"/>
+<text x="265" y="104" font-size="12" fill="#1d2433" font-weight="500" text-anchor="middle">+ 사진 추가</text>
+<text x="20" y="190" font-size="16" fill="#1d2433" font-weight="700" text-anchor="start">상품 정보</text>
+<text x="20" y="216" font-size="12.5" fill="#1d2433" font-weight="500" text-anchor="start">상품명</text>
+<rect x="20" y="224" width="290" height="28" rx="8" fill="#fff" stroke="#d5dae4"/>
+<text x="30" y="243" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">라탄 무드등</text>
+<text x="20" y="276" font-size="12" fill="#6b7385" font-weight="500" text-anchor="start">특징 · 배송 안내 (다른 탭에서 씀)</text>
+<rect x="480" y="18" width="180" height="30" rx="6" fill="#fff" stroke="#d5dae4"/>
+<text x="570" y="38" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">숏폼 만들기</text>
+<rect x="660" y="18" width="180" height="30" rx="6" fill="#fff" stroke="#d5dae4"/>
+<text x="750" y="38" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">상세페이지 만들기</text>
+<rect x="840" y="18" width="180" height="30" rx="6" fill="#2f6fed" stroke="#d5dae4"/>
+<text x="930" y="38" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">제품 이미지 만들기</text>
+<text x="350" y="84" font-size="15" fill="#1d2433" font-weight="700" text-anchor="start">1. 판매 중인 상품 찾기 (건너뛰어도 돼요)</text>
+<rect x="350" y="96" width="560" height="28" rx="8" fill="#fff" stroke="#d5dae4"/>
+<text x="360" y="115" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">라탄 무드등</text>
+<rect x="922" y="96" width="100" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="972.0" y="115" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">상품 찾기</text>
+<rect x="350" y="140" width="192" height="196" rx="8" fill="#fff" stroke="#2f6fed"/>
+<rect x="358" y="148" width="176" height="104" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="446" y="205" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">상품 이미지</text>
+<text x="360" y="272" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="start">라탄 스탠드 무드등</text>
+<text x="360" y="290" font-size="11.5" fill="#6b7385" font-weight="500" text-anchor="start">쇼핑몰 · 39,000원</text>
+<rect x="360" y="300" width="80" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="400.0" y="319" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">링크 열기</text>
+<rect x="552" y="140" width="192" height="196" rx="8" fill="#fff" stroke="#d5dae4"/>
+<rect x="560" y="148" width="176" height="104" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="648" y="205" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">상품 이미지</text>
+<text x="562" y="272" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="start">라탄 스탠드 무드등</text>
+<text x="562" y="290" font-size="11.5" fill="#6b7385" font-weight="500" text-anchor="start">쇼핑몰 · 39,000원</text>
+<rect x="562" y="300" width="80" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="602.0" y="319" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">링크 열기</text>
+<rect x="754" y="140" width="192" height="196" rx="8" fill="#fff" stroke="#d5dae4"/>
+<rect x="762" y="148" width="176" height="104" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="850" y="205" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">상품 이미지</text>
+<text x="764" y="272" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="start">라탄 스탠드 무드등</text>
+<text x="764" y="290" font-size="11.5" fill="#6b7385" font-weight="500" text-anchor="start">쇼핑몰 · 39,000원</text>
+<rect x="764" y="300" width="80" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="804.0" y="319" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">링크 열기</text>
+<rect x="956" y="140" width="192" height="196" rx="8" fill="#fff" stroke="#d5dae4"/>
+<rect x="964" y="148" width="176" height="104" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="1052" y="205" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">상품 이미지</text>
+<text x="966" y="272" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="start">라탄 스탠드 무드등</text>
+<text x="966" y="290" font-size="11.5" fill="#6b7385" font-weight="500" text-anchor="start">쇼핑몰 · 39,000원</text>
+<rect x="966" y="300" width="80" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="1006.0" y="319" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">링크 열기</text>
+<text x="350" y="360" font-size="12" fill="#6b7385" font-weight="500" text-anchor="start">링크만 볼 수 있는 상품: 무신사 · 11번가 · SSG닷컴  (열어서 직접 저장해 주세요)</text>
+<rect x="350" y="374" width="798" height="176" rx="8" fill="#fff" stroke="#d5dae4"/>
+<text x="362" y="398" font-size="13.5" fill="#1d2433" font-weight="700" text-anchor="start">라탄 스탠드 무드등의 이미지 6장</text>
+<rect x="1036" y="382" width="100" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="1086.0" y="401" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">모두 다운로드</text>
+<rect x="362" y="418" width="120" height="82" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<rect x="380" y="508" width="84" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="422.0" y="527" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="491" y="418" width="120" height="82" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<rect x="509" y="508" width="84" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="551.0" y="527" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="620" y="418" width="120" height="82" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<rect x="638" y="508" width="84" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="680.0" y="527" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="749" y="418" width="120" height="82" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<rect x="767" y="508" width="84" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="809.0" y="527" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="878" y="418" width="120" height="82" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<rect x="896" y="508" width="84" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="938.0" y="527" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="1007" y="418" width="120" height="82" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<rect x="1025" y="508" width="84" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="1067.0" y="527" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<text x="350" y="570" font-size="11.5" fill="#6b7385" font-weight="500" text-anchor="start">다른 판매자의 사진일 수 있어요. 쓸 권리가 있는 사진만 써 주세요.</text>
+<text x="350" y="606" font-size="15" fill="#1d2433" font-weight="700" text-anchor="start">2. 제품 사진 올리기</text>
+<rect x="350" y="618" width="798" height="84" rx="8" fill="#fff" stroke="#6b7385" stroke-dasharray="5"/>
+<rect x="362" y="628" width="64" height="64" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<rect x="438" y="628" width="64" height="64" rx="8" fill="#dfe6f5" stroke="#b9c3d8"/>
+<text x="530" y="665" font-size="12.5" fill="#6b7385" font-weight="500" text-anchor="start">사진을 끌어다 놓거나</text>
+<rect x="670" y="646" width="100" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="720.0" y="665" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">사진 올리기</text>
+<text x="350" y="738" font-size="15" fill="#1d2433" font-weight="700" text-anchor="start">3. 필터 고르기</text>
+<text x="350" y="768" font-size="12.5" fill="#6b7385" font-weight="500" text-anchor="start">장소</text>
+<rect x="416" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="442.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">실외</text>
+<rect x="476" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="502.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">실내</text>
+<rect x="536" y="748" width="52" height="30" rx="15" fill="#e3ecfe" stroke="#2f6fed"/>
+<text x="562.0" y="768" font-size="13" fill="#1b4fc4" font-weight="600" text-anchor="middle">카페</text>
+<rect x="596" y="748" width="78" height="30" rx="15" fill="#e3ecfe" stroke="#2f6fed"/>
+<text x="635.0" y="768" font-size="13" fill="#1b4fc4" font-weight="600" text-anchor="middle">스튜디오</text>
+<rect x="682" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="708.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">거실</text>
+<rect x="742" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="768.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">침실</text>
+<rect x="802" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="828.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">주방</text>
+<rect x="862" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="888.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">욕실</text>
+<rect x="922" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="948.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">서재</text>
+<rect x="982" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="1008.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">호텔</text>
+<rect x="1042" y="748" width="39" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="1061.5" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">숲</text>
+<rect x="1089" y="748" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="1115.0" y="768" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">바다</text>
+<rect x="416" y="784" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="442.0" y="804" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">캠핑</text>
+<rect x="476" y="784" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="502.0" y="804" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">한옥</text>
+<text x="350" y="842" font-size="12.5" fill="#6b7385" font-weight="500" text-anchor="start">분위기</text>
+<rect x="416" y="822" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="442.0" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">명품</text>
+<rect x="476" y="822" width="65" height="30" rx="15" fill="#e3ecfe" stroke="#2f6fed"/>
+<text x="508.5" y="842" font-size="13" fill="#1b4fc4" font-weight="600" text-anchor="middle">어두운</text>
+<rect x="549" y="822" width="65" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="581.5" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">화사한</text>
+<rect x="622" y="822" width="65" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="654.5" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">따뜻한</text>
+<rect x="695" y="822" width="65" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="727.5" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">미니멀</text>
+<rect x="768" y="822" width="65" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="800.5" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">내추럴</text>
+<rect x="841" y="822" width="65" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="873.5" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">빈티지</text>
+<rect x="914" y="822" width="65" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="946.5" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">파스텔</text>
+<rect x="987" y="822" width="65" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="1019.5" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">비비드</text>
+<rect x="1060" y="822" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="1086.0" y="842" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">노을</text>
+<text x="350" y="880" font-size="12.5" fill="#6b7385" font-weight="500" text-anchor="start">계절·행사</text>
+<rect x="416" y="860" width="39" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="435.5" y="880" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">봄</text>
+<rect x="463" y="860" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="489.0" y="880" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">여름</text>
+<rect x="523" y="860" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="549.0" y="880" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">가을</text>
+<rect x="583" y="860" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="609.0" y="880" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">겨울</text>
+<rect x="643" y="860" width="91" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="688.5" y="880" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">크리스마스</text>
+<rect x="742" y="860" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="768.0" y="880" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">파티</text>
+<rect x="1078" y="720" width="70" height="24" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="1113" y="737" font-size="12" fill="#1d2433" font-weight="600" text-anchor="middle">모두 끄기</text>
+<text x="350" y="924" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">장수  6장  － ＋</text>
+<text x="480" y="924" font-size="12" fill="#6b7385" font-weight="500" text-anchor="start">약 2~3분 걸려요</text>
+<rect x="988" y="905" width="160" height="28" rx="6" fill="#2f6fed" stroke="#2f6fed"/>
+<text x="1068.0" y="924" font-size="12.5" fill="#fff" font-weight="600" text-anchor="middle">제품 이미지 만들기</text>
+<text x="350" y="970" font-size="15" fill="#1d2433" font-weight="700" text-anchor="start">4. 만든 이미지 6장</text>
+<text x="500" y="970" font-size="12" fill="#6b7385" font-weight="500" text-anchor="start">걸린 시간 2분 31초</text>
+<rect x="926" y="954" width="100" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="976.0" y="973" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">폴더 열기</text>
+<rect x="1036" y="954" width="112" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="1092.0" y="973" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">모두 다운로드</text>
+<rect x="350" y="994" width="192" height="232" rx="8" fill="#fff" stroke="#d5dae4"/>
+<rect x="358" y="1002" width="176" height="176" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="446" y="1096" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">새 이미지</text>
+<text x="360" y="1204" font-size="12" fill="#1d2433" font-weight="600" text-anchor="start">카페</text>
+<rect x="456" y="1188" width="78" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="495.0" y="1207" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="552" y="994" width="192" height="232" rx="8" fill="#fff" stroke="#d5dae4"/>
+<rect x="560" y="1002" width="176" height="176" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="648" y="1096" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">새 이미지</text>
+<text x="562" y="1204" font-size="12" fill="#1d2433" font-weight="600" text-anchor="start">스튜디오</text>
+<rect x="658" y="1188" width="78" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="697.0" y="1207" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="754" y="994" width="192" height="232" rx="8" fill="#fff" stroke="#d5dae4"/>
+<rect x="762" y="1002" width="176" height="176" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="850" y="1096" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">새 이미지</text>
+<text x="764" y="1204" font-size="12" fill="#1d2433" font-weight="600" text-anchor="start">어두운 카페</text>
+<rect x="860" y="1188" width="78" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="899.0" y="1207" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+<rect x="956" y="994" width="192" height="232" rx="8" fill="#fff" stroke="#d5dae4"/>
+<rect x="964" y="1002" width="176" height="176" rx="8" fill="#dfe6f5" stroke="#dfe6f5"/>
+<text x="1052" y="1096" font-size="12" fill="#4a5570" font-weight="500" text-anchor="middle">새 이미지</text>
+<text x="966" y="1204" font-size="12" fill="#1d2433" font-weight="600" text-anchor="start">어두운 스튜디오</text>
+<rect x="1062" y="1188" width="78" height="28" rx="6" fill="#fff" stroke="#b9c3d8"/>
+<text x="1101.0" y="1207" font-size="12.5" fill="#1d2433" font-weight="600" text-anchor="middle">다운로드</text>
+</g></svg>

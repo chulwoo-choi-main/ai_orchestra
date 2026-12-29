@@ -3,13 +3,23 @@ import Foundation
 
 /// 상세페이지의 구역을 HTML로 만든다. 구역마다 모양이 다르고, 이웃한 구역의 바탕색을 번갈아 쓴다.
 struct DetailSections {
-    let palette: DetailPalette, width: Int
+    let palette: DetailPalette, width: Int, look: DetailCopy.Look
     /// 마지막 구역의 번호.
     let last: Int
     /// 짙은 바탕이 연달아 나오지 않게 한다. 색이 자주 바뀌면 어수선해 보인다.
     private var strong = true
 
-    init(palette: DetailPalette, width: Int, last: Int) { (self.palette, self.width, self.last) = (palette, width, last) }
+    init(palette: DetailPalette, width: Int, look: DetailCopy.Look, last: Int) { (self.palette, self.width, self.look, self.last) = (palette, width, look, last) }
+
+    /// 구역의 바탕과 그 위에 놓는 칸의 색.
+    func ground(_ i: Int) -> (calm: RGB, card: RGB) {
+        switch look.rhythm {
+        case "white": (palette.page, palette.surface)
+        case "soft": i % 3 == 0 ? (palette.page, palette.surface) : (palette.surface, palette.page)
+        case "block": i % 4 == 2 ? (palette.tint, palette.page) : i % 4 == 0 ? (palette.surface, palette.page) : (palette.page, palette.surface)
+        default: i % 2 == 0 ? (palette.page, palette.surface) : (palette.surface, palette.page)
+        }
+    }
 
     private var page: RGB { palette.page }
     private var surface: RGB { palette.surface }
@@ -48,14 +58,20 @@ struct DetailSections {
     /// 구역 하나. `i`는 페이지에서 몇 번째 구역인지다.
     mutating func block(_ layout: String, _ label: String, _ name: String, _ body: String, _ items: [String], _ pics: [CGImage], hero: Bool, _ i: Int) -> String {
         let head = heading(label, name, body, hero: hero)
-        let calm = i % 2 == 0 ? page : surface
+        let (calm, card) = ground(i)
         defer { if !pics.isEmpty { strong = hero } }
         let kind = hero ? " hero" : ""
         let list = items.map(\.trimmed).filter { !$0.isEmpty }
         let ticks = list.isEmpty ? "" : "<ul class=\"ticks\">\(list.map { "<li><i>✓</i><span>\(rich($0))</span></li>" }.joined())</ul>"
         if layout == "point" {
             let photo = pics.first.map { img($0, 1) } ?? ""
-            return "<section class=\"point\" style=\"\(palette.tone(calm));--card:\((i % 2 == 0 ? surface : page).hex)\"><p class=\"no\">POINT \(esc(label))</p>\(title(name, "h2"))\(photo)\(words(body))\(ticks)</section>"
+let no = "<p class=\"no\">\(look.point == "big" || look.point == "side" ? "" : "POINT ")\(esc(label))</p>", text = "\(title(name, "h2"))"
+            let inner = switch look.point {
+            case "side": "<div class=\"two\">\(photo)<div>\(no)\(text)</div></div>\(words(body))\(ticks)"
+            case "cover": "\(photo)\(no)\(text)\(words(body))\(ticks)"
+            default: "\(no)\(text)\(photo)\(words(body))\(ticks)"
+            }
+            return "<section class=\"point\(i % 2 == 0 ? "" : " flip")\" style=\"\(palette.tone(calm));--card:\(card.hex)\"><div class=\"in\">\(inner)</div></section>"
         }
         guard let pic = pics.first else { return textBlock(layout, head, items, i) }
         let ratio = DetailPage.imageLayouts[layout] ?? 1
@@ -76,7 +92,7 @@ struct DetailSections {
             let text = "<div class=\"text\">\(head)</div>"
             return "<section class=\"split\(kind)\" style=\"\(palette.tone(hero ? accent : calm))\">\(i % 2 == 0 ? text + photo : photo + text)</section>"
         case "overlap":
-            return "<section class=\"overlap\(kind)\" style=\"background:\(calm.hex)\">\(img(pic, ratio))<div class=\"card\" style=\"\(palette.tone(hero ? pop : (i % 2 == 0 ? surface : page)))\">\(head)</div></section>"
+            return "<section class=\"overlap\(kind)\" style=\"background:\(calm.hex)\">\(img(pic, ratio))<div class=\"card\" style=\"\(palette.tone(hero ? pop : card))\">\(head)</div></section>"
         case "circle":
             return "<section class=\"circle\(kind)\" style=\"\(palette.tone(hero ? pop : calm))\">\(head)\(img(pic, 1, exact: true))</section>"
         case "slant":
@@ -92,7 +108,7 @@ struct DetailSections {
         case "worn":
             // 실제로 메고 들고 달아 둔 모습. 큰 사진을 이어 놓는다.
             let figures = pics.enumerated().map { n, p in
-                "<figure>\(img(p, ratio))\(items.indices.contains(n) && !items[n].trimmed.isEmpty ? "<figcaption>\(rich(items[n]))</figcaption>" : "")</figure>"
+                "<figure>\(img(p, ratio, exact: ["lead", "pair"].contains(look.group)))\(items.indices.contains(n) && !items[n].trimmed.isEmpty ? "<figcaption>\(rich(items[n]))</figcaption>" : "")</figure>"
             }.joined()
             return "<section class=\"worn\" style=\"\(palette.tone(calm))\">\(head)\(figures)</section>"
         case "detail":
@@ -102,7 +118,7 @@ struct DetailSections {
                 let words = parts.isEmpty ? "" : parts.count == 1 && parts[0].count > 14 ? "<p>\(rich(parts[0]))</p>" : "<h3>\(rich(parts[0]))</h3>\(parts.count > 1 ? "<p>\(rich(parts[1]))</p>" : "")"
                 return "<div class=\"row\">\(img(p, 1, exact: true))<div><b>\(String(format: "%02d", n + 1))</b>\(words)</div></div>"
             }.joined()
-            return "<section class=\"detail\" style=\"\(palette.tone(calm))\">\(head)\(rows)</section>"
+            return "<section class=\"detail\" style=\"\(palette.tone(calm));--card:\(card.hex)\">\(head)\(rows)</section>"
         case "process":
             // 변화나 조리 과정을 순서대로 크게 잇는다.
             let steps = pics.enumerated().map { n, p in
@@ -125,7 +141,7 @@ struct DetailSections {
     /// 이미지 없이 글로만 보여 주는 구역.
     private mutating func textBlock(_ layout: String, _ head: String, _ raw: [String], _ i: Int) -> String {
         let items = raw.map(\.trimmed).filter { !$0.isEmpty }
-        let calm = i % 2 == 0 ? page : surface, card = i % 2 == 0 ? surface : page
+        let (calm, card) = ground(i)
         func list(_ body: (Int, String) -> String) -> String { items.enumerated().map { body($0.offset, $0.element) }.joined() }
         if items.isEmpty && head.isEmpty { return "" }
         let before = strong

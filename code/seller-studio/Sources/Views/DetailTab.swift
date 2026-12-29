@@ -16,11 +16,11 @@ struct DetailTab: View {
                 .pickerStyle(.radioGroup).horizontalRadioGroupLayout()
                 Spacer()
                 Button { model.makeDetail(.ai) } label: { Text("상세페이지 만들기").padding(.horizontal, 10) }
-                    .buttonStyle(.borderedProminent).controlSize(.large).disabled(model.photos.isEmpty)
+                    .buttonStyle(.borderedProminent).controlSize(.large).disabled(model.photos.isEmpty || model.cleaning != nil)
             }
             .disabled(model.isWorking)
             Divider()
-            StatusArea(phase: model.detailPhase, start: model.detailStart, hasPhotos: !model.photos.isEmpty,
+            StatusArea(phase: model.detailPhase, start: model.detailStart, log: model.detailLog, hasPhotos: !model.photos.isEmpty,
                        guide: "[상세페이지 만들기]를 누르면 쇼핑몰에 올릴 상세페이지를 만들어요.",
                        retry: { model.makeDetail(.ai) }, basic: { model.makeDetail(.basic) }, cancel: model.cancelDetail) { result }
         }
@@ -33,9 +33,11 @@ struct DetailTab: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.25)))
                 VStack(alignment: .leading, spacing: 12) {
+                    TookText(name: "상세페이지", seconds: model.detailTook)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             CheckList(items: copy.wrappedValue.checkItems)
+                            StepSummary(steps: model.detailSteps)
                             PrepPanel(model: model, staged: model.detailShots)
                             Text("문구").font(.headline)
                             Text("[상세페이지 만들기]를 다시 누르면 디자인과 이미지까지 새로 만들어요.").font(.caption).foregroundStyle(.secondary)
@@ -60,7 +62,6 @@ struct DetailTab: View {
                         .padding(.trailing, 12)
                     }
                     Text("쇼핑몰에는 '나눠 올리기' 폴더의 이미지를 번호 순서대로 올리세요.").font(.caption).foregroundStyle(.secondary)
-                    TookText(seconds: model.detailTook)
                     HStack {
                         Button("고친 문구로 다시 만들기") { model.makeDetail(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
                         Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([Output.file("jpg", in: folder)]) }

@@ -31,6 +31,8 @@ enum Settings {
     static let referenceSize = number("REFERENCE_SIZE")
     static let secondReferenceSize = number("SECOND_REFERENCE_SIZE")
     static let passScore = number("PASS_SCORE", in: 1...5)
+    static let fastImages = number("FAST_IMAGES", in: 1...12)
+    static let redraws = number("REDRAWS", in: 0...20)
     static let lessonsSameProduct = number("LESSONS_SAME_PRODUCT", in: 0...100)
     static let lessonsOtherProducts = number("LESSONS_OTHER_PRODUCTS", in: 0...100)
 
@@ -39,6 +41,16 @@ enum Settings {
 
     // 비교
     static let marketKeepDays = number("MARKET_KEEP_DAYS", in: 0...365)
+
+    // 판매 중인 상품 찾기와 제품 이미지 만들기
+    static let linkOnlyShops = list("LINK_ONLY_SHOPS")
+    static let shopImages = number("SHOP_IMAGES", in: 1...60)
+    static let shootMax = number("SHOOT_MAX", in: 1...10)
+    static let shootSize: Int = {
+        let side = number("SHOOT_SIZE", in: 512...1536)
+        guard side % 16 == 0 else { stop("SHOOT_SIZE에는 16의 배수를 적어 주세요.") }
+        return side
+    }()
 
     // 화면
     static let maxPhotos = number("MAX_PHOTOS")
@@ -74,8 +86,8 @@ enum Settings {
         _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, videoEngine, voiceEngine)
         _ = (codexPaths, claudePaths, antigravityPaths, codexModels, claudeModel)
         _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest)
-        _ = (referenceSize, secondReferenceSize, passScore, lessonsSameProduct, lessonsOtherProducts)
-        _ = (videoPixels, marketKeepDays)
+        _ = (referenceSize, secondReferenceSize, passScore, fastImages, redraws, lessonsSameProduct, lessonsOtherProducts)
+        _ = (videoPixels, marketKeepDays, linkOnlyShops, shopImages, shootMax, shootSize)
         _ = (maxPhotos, referenceMaxSeconds, referenceMaxScenes, detailWidth, designHistory, voiceName, voiceSpeed, engineEnvironment)
     }
 

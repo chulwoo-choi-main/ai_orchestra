@@ -20,7 +20,7 @@ extension ShortsRenderer {
         if let footage = s.footage {
             let frame = flip(s.frame), size = footage.size, p = CGFloat(min(1, max(0, local / (s.duration + transition))))
             // 동영상은 스스로 움직이므로 다가가지 않는다.
-            let zoom = max(frame.width / size.width, frame.height / size.height) * (footage.moves ? 1 : 1 + (s.push > 0 ? p : p - 1) * s.push)
+            let zoom = max(frame.width / size.width, frame.height / size.height) * (footage.moves && !footage.calm ? 1 : 1 + (s.push > 0 ? p : p - 1) * s.push)
             let place = CGRect(x: frame.midX - size.width * zoom / 2, y: frame.midY - size.height * zoom / 2, width: size.width * zoom, height: size.height * zoom)
             ctx.saveGState()
             switch s.mask {

@@ -8,7 +8,9 @@ enum Maker {
         let staged = copy.shots.contains { images[$0.key]?.staged == true }
         let voiced = voice && copy.scenes.contains { !$0.narration.trimmed.isEmpty }
         let made = [moved ? "영상" : nil, staged ? "이미지" : nil, voiced ? "음성" : nil].compactMap { $0 }
-        return made.isEmpty ? "" : "\n\n※ AI로 만든 \(made.joined(separator: ", "))\(made.last == "이미지" ? "가" : "이") 들어 있어요."
+        let lines = [made.isEmpty ? nil : "※ AI로 만든 \(made.joined(separator: ", "))\(made.last == "이미지" ? "가" : "이") 들어 있어요.",
+                     PhotoCleaner.isUsed(copy.checkItems) ? "※ 상품 사진 일부는 이물질이나 포장 비닐을 AI로 지워 보정했어요." : nil].compactMap { $0 }
+        return lines.isEmpty ? "" : "\n\n" + lines.joined(separator: "\n")
     }
 
     static func shorts(copy: ShortsCopy, info: ProductInfo, images: [String: Asset], market: MarketReport?, voice: Voice?, music: Bool, motion: Bool, root: URL = Output.root,
@@ -41,7 +43,7 @@ enum Maker {
     static func detail(copy: DetailCopy, info: ProductInfo, images: [String: Asset], market: MarketReport?, width: Int, root: URL = Output.root) async throws -> URL {
         let folder = try Output.newFolder(name: copy.productName, kind: "상세페이지", root: root)
         do {
-            try await DetailRenderer().render(html: DetailPage.html(copy: copy, info: info, images: images, width: width), width: width, to: folder)
+            try await WorkLog.step("상세페이지 만들기") { try await DetailRenderer().render(html: DetailPage.html(copy: copy, info: info, images: images, width: width), width: width, to: folder) }
             try saveMaterials(copy.shots.compactMap { images[$0.key] }, market, in: folder)
             return folder
         } catch {

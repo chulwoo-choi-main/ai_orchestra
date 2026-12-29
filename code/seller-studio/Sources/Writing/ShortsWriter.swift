@@ -7,9 +7,10 @@ extension CopyWriter {
 
     /// 문구와 디자인, 장면마다 새로 만들 이미지를 함께 정한다. `recent`는 최근에 만든 디자인이다.
     /// `outline`이 있으면 장면 수, 순서, 길이, 화면은 참고영상을 따르고 문구만 새로 쓴다.
-    static func shorts(photos: [CGImage], info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline? = nil) async throws -> ShortsCopy {
-        let board = outline == nil ? try await storyboard(photos: photos, info: info, market: market) : nil
-        let prompt = ShortsPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent, outline: outline, board: board)
+    /// `fast`면 구성안을 따로 잡지 않고 문구와 한 번에 정하며, 새로 그릴 이미지를 줄인다.
+    static func shorts(photos: [CGImage], info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline? = nil, fast: Bool = false) async throws -> ShortsCopy {
+        let board = outline == nil && !fast ? try await storyboard(photos: photos, info: info, market: market) : nil
+        let prompt = ShortsPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent, outline: outline, board: board, fast: fast)
         var copy: ShortsCopy = try await ask(prompt, schema: ShortsPrompt.schema, photos: photos)
         if let outline, copy.scenes.count != outline.scenes.count { copy = try await ask(prompt, schema: ShortsPrompt.schema, photos: photos) }
         if let note = Assistant.note { copy.checkItems.append(note) }
@@ -18,7 +19,7 @@ extension CopyWriter {
             for i in copy.scenes.indices where copy.scenes[i].caption.trimmed.isEmpty { copy.scenes[i].caption = info.name.trimmed.isEmpty ? copy.productName : info.name.trimmed }
         }
         // 쓰는 모습이 빠졌으면 한 번 더 부탁한다. 참고영상을 따를 때는 구성에서 이미 정했다.
-        if outline == nil, copy.actions < Storyboard.least(copy.scenes.count) {
+        if outline == nil, !fast, copy.actions < Storyboard.least(copy.scenes.count) {
             let again: ShortsCopy? = try? await ask(prompt + "\n\n[꼭 고칠 점] 상품을 실제로 쓰거나 먹는 이미지 장면이 모자랐습니다. action이 use나 eat인 이미지 장면을 \(Storyboard.least(copy.scenes.count))개 이상 넣으세요.", schema: ShortsPrompt.schema, photos: photos)
             if let again, again.actions > copy.actions { copy = again }
         }
@@ -31,6 +32,7 @@ extension CopyWriter {
         if let outline { apply(outline, to: &copy) }
         PhotoUse.complete(&copy, count: photos.count)
         tidy(&copy, photo: photos[0], recent: recent)
+        if fast, outline == nil { PhotoUse.limit(&copy, to: Settings.fastImages, count: photos.count) }
         return copy
     }
 

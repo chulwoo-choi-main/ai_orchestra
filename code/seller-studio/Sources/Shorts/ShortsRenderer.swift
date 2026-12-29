@@ -63,7 +63,8 @@ enum ShortsRenderer {
 
     static func render(copy: ShortsCopy, images: [String: Asset], voice: Voice?, music: Bool, motion: Bool,
                        to url: URL, step: @escaping @Sendable (String) -> Void, progress: @escaping @Sendable (Double) -> Void) async throws -> (moved: Bool, notes: [String]) {
-        let voices = try await Audio.speak(copy.scenes.map { voice == nil ? "" : $0.narration }, voice: voice ?? Voice())
+        let speak = { try await Audio.speak(copy.scenes.map { voice == nil ? "" : $0.narration }, voice: voice ?? Voice()) }
+        let voices = voice == nil ? try await speak() : try await WorkLog.step("광고 음성 녹음", speak)
         let d = copy.design
         let accent = RGB(hex: d.accent) ?? .ink
         let look = Look(page: RGB(hex: d.background) ?? .white, accent: accent, pop: RGB(hex: d.pop) ?? accent.mixed(.white, 0.7),
@@ -94,15 +95,16 @@ enum ShortsRenderer {
             guard let photos = scenes[i].footage?.photos else { return [] }
             let filled = (copy.scenes[i].photos ?? []).isEmpty && images[ShortsCopy.key(i, 0)]?.staged == false
             return (joined ? (0..<photos.count - 1).map { [$0, $0 + 1] } : photos.indices.map { [$0] }).map { steps in
-                let text = copy.scenes[i].motionText(steps, filled: filled), ids = steps.compactMap { images[ShortsCopy.key(i, $0)]?.id.uuidString }
-                return Motion.Clip(images: steps.map { photos[$0] }, text: text, key: "\(ids)\(scenes[i].footage!.size)\(text)")
+                let people = Motion.people(photos[steps[0]]).any
+                let (text, holds) = copy.scenes[i].motionText(steps, filled: filled, people: people), ids = steps.compactMap { images[ShortsCopy.key(i, $0)]?.id.uuidString }
+                return Motion.Clip(images: steps.map { photos[$0] }, text: text, key: "\(ids)\(scenes[i].footage!.size)\(text)", people: people, holds: holds)
             }
         }
         /// 동영상을 만들어 장면에 넣고, 넣지 못한 장면을 돌려준다.
-        func fill(_ wanted: [(scene: Int, joined: Bool)]) async throws -> [Int] {
+        func fill(_ wanted: [(scene: Int, joined: Bool)], again: Bool = false) async throws -> [Int] {
             let lists = wanted.map { clips($0.scene, joined: $0.joined) }
             guard !lists.joined().isEmpty else { return [] }
-            let made = try await Motion.make(Array(lists.joined()), product: copy.productEnglish ?? copy.productName, step: step)
+            let made = try await WorkLog.step("장면 \(wanted.count)개 \(again ? "다시 " : "")동영상으로 만들기") { try await Motion.make(Array(lists.joined()), product: copy.productEnglish ?? copy.productName, step: step) }
             if !made.checked { notes = ["\(Motion.mark)상품이 실제와 같은지 AI가 검사하지 못했어요. 올리기 전에 꼭 확인해 주세요."] }
             var rest = made.clips[...], failed: [Int] = []
             for (want, list) in zip(wanted, lists) {
@@ -113,6 +115,7 @@ enum ShortsRenderer {
                 if done < list.count { partly += 1 }
                 scenes[want.scene].footage?.clips = own.map { $0 ?? [] }
                 scenes[want.scene].footage?.joined = want.joined
+                scenes[want.scene].footage?.calm = !want.joined && list.allSatisfy(\.holds)
             }
             return failed
         }
@@ -120,12 +123,12 @@ enum ShortsRenderer {
         var failed = try await fill(plans)
         // 이어서 변하는 동영상이 어색하면 사진마다 따로 움직이게 한다.
         let again = plans.filter { $0.joined && failed.contains($0.scene) }.map { (scene: $0.scene, joined: false) }
-        failed = failed.filter { i in !again.contains { $0.scene == i } } + (try await fill(again))
+        failed = failed.filter { i in !again.contains { $0.scene == i } } + (try await fill(again, again: true))
         // 동영상을 쓰지 못한 장면은 멈춘 사진과 그에 맞는 안내로 다시 준비한다.
         for i in failed { scenes[i] = try builds[i](false) }
         if failed.count + partly > 0 { notes.append("\(Motion.mark)\(moving.count)장면 중 \(failed.count + partly)장면은 만들지 못했거나 상품이 달라 보여서, 전부나 일부를 멈춘 사진으로 넣었어요.") }
         progress(0)
-        try await write(scenes: scenes, look: look, seconds: time, audio: audio, to: url, progress: progress)
+        try await WorkLog.step("영상 만들기") { try await write(scenes: scenes, look: look, seconds: time, audio: audio, to: url, progress: progress) }
         return (scenes.contains { $0.footage?.moves == true }, notes)
     }
 

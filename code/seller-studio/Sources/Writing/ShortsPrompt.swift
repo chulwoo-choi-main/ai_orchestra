@@ -6,8 +6,8 @@ enum ShortsPrompt {
     static let openers = ["full", "bottom", "sticker", "split"]
 
     /// `outline`과 `board`는 둘 중 하나만 온다. 참고영상이 있으면 그 구성을, 없으면 구성안을 따르게 한다.
-    static func text(photoCount: Int, info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline?, board: Storyboard?) -> String {
-        base(photoCount, info, market, recent) + (outline.map(follow) ?? "") + (board.map(order) ?? "")
+    static func text(photoCount: Int, info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline?, board: Storyboard?, fast: Bool = false) -> String {
+        base(photoCount, info, market, recent) + (outline.map(follow) ?? "") + (board.map(order) ?? "") + (fast ? quick(follows: outline != nil) : "")
     }
 
     private static func base(_ photoCount: Int, _ info: ProductInfo, _ market: MarketReport?, _ recent: [String]) -> String {
@@ -34,14 +34,14 @@ enum ShortsPrompt {
         - scenes: 보여 줄 내용이 있는 만큼 만듭니다. 보통 8~12개이고, 판매자가 적은 정보가 많으면 더 늘립니다. 모두 읽어 60초를 넘지 않게 합니다. 같은 말을 늘려 채우지 않습니다.
           실제 판매 영상처럼 이 순서로 이어지게 하되, 해당하는 사실이 없는 단계는 건너뜁니다.
           1) 멈추게 하는 한마디: 구매자가 겪는 구체적인 상황이나 고민 2) 상품 등장: 무엇인지 바로 알게 3) 특징마다 한두 장면: 무엇이 있고 그래서 어떻게 쓰는지 4) 실제로 쓰는 순간 두세 장면(시간, 장소, 행동이 서로 다르게) 5) 가까이 본 모습: 색, 모양, 마감 6) 이런 분께 7) 판매자가 적은 배송, 교환 혜택 8) 지금 살펴보자는 마무리
-        - action: \(Storyboard.actionRule) use나 eat인 장면은 두세 개를 꼭 넣고, 이미지 장면으로 하며, visual에 그 행동을 하는 사람(adult)이나 손을 또렷이 씁니다.
+        - action: \(Storyboard.actionRule) use나 eat인 장면은 두세 개를 꼭 넣고, 이미지 장면으로 하며, visual에 그 행동을 하는 사람(adult)이나 손을 또렷이 씁니다. 동영상에서 사람은 숨 쉬고 눈을 깜빡이는 정도로만 움직이므로, 멈춰 있어도 행동이 한눈에 읽히는 순간을 고릅니다(먹는 장면: 한 입을 입 바로 앞에 들고 웃는 순간, 쓰는 장면: 이미 손에 쥐거나 메고 있는 순간). 손은 한두 개만, 손가락이 겹치거나 가리지 않게 단순하게 쥡니다.
         - layout: 이웃한 장면은 서로 다르게, 전체에서 4가지 이상. 첫 장면은 \(openers.joined(separator: " 또는 ")). 이번에는 \(featured.joined(separator: ", ")) 중 하나 이상을 꼭 넣습니다.
           이미지 장면: full(화면 가득한 사진, 위에 글자), bottom(화면 가득한 사진, 아래에 글자), sticker(화면 가득한 사진에 줄마다 붙는 스티커 글자), split(위는 사진, 아래는 색면과 글자), card(색 바탕에 사진 카드), circle(색 바탕에 동그란 사진)
           글자 장면: type(화면을 채우는 큰 한마디), band(큰 한마디와 흐르는 글자 띠). 글자 장면은 네 장면에 하나 이하. 마지막 장면은 이미지 장면으로 합니다.
         - photos: \(PhotoUse.rule(photoCount))
           - 이어지는 과정의 사진은 한 장면에 [2, 3]처럼 \(PhotoUse.perScene)장까지 함께 적습니다. 그 장면 안에서 동영상처럼 이어집니다. 과정이 길면 이웃한 장면으로 나눕니다. 서로 관계없는 사진은 장면을 나눕니다. 새로 그릴 장면과 글자 장면은 빈 배열입니다.
           - photos가 있는 장면은 이미지 장면으로 하고 visual은 빈 문자열로 둡니다.
-        - visual: photos가 빈 이미지 장면은 새로 만들 이미지를 영어로 씁니다(이미지 모델이 영어를 가장 잘 따릅니다). 50단어 이내로 "The same <상품>"으로 시작합니다. 장면에는 상품의 색을 적지 않습니다. 첨부 사진에 없는 색, 종류, 구성품은 판매자가 적었어도 그리지 말고 글로만 알립니다. 저녁이나 밤 장면도 방 전체와 상품이 환히 보이게 "evening, room lit brightly by warm lamps"처럼 쓰고, dark, night, dim은 쓰지 않습니다. 글자 장면은 빈 문자열. 이미지 수에는 제한이 없습니다.
+        - visual: photos가 빈 이미지 장면은 새로 만들 이미지를 영어로 씁니다(이미지 모델이 영어를 가장 잘 따릅니다). 50단어 이내로 "The same <상품>"으로 시작합니다. 장면에는 상품의 색을 적지 않습니다. 첨부 사진에 없는 색, 종류, 구성품은 판매자가 적었어도 그리지 말고 글로만 알립니다. 저녁이나 밤 장면도 방 전체와 상품이 환히 보이게 "evening, room lit brightly by soft neutral white lamps"처럼 쓰고, dark, night, dim은 쓰지 않습니다. 글자 장면은 빈 문자열. 이미지 수에는 제한이 없습니다.
           - 그 장면의 자막과 음성이 말하는 내용을 눈으로 보여 주는 장면이어야 합니다. 소리를 꺼도 뜻이 통해야 합니다.
           - 장소, 빛, 구도, 거리, 소품, 움직임(바람, 햇살, 물방울 등 상품에 자연스러운 것. 김은 뜨거운 음식과 음료에만)을 구체적으로 씁니다. 장면마다 장소, 거리, 각도를 다르게 합니다.
           - 첨부 사진은 상품의 생김새를 알려 주는 참고 자료입니다. 첨부 사진의 배경이나 구도를 따라 하지 않습니다.
@@ -49,7 +49,8 @@ enum ShortsPrompt {
           - 사진에 여러 종류가 함께 있으면 장면마다 하나만 골라 "The same <그 종류만의 색, 옷차림, 무늬> <상품>"으로 부르고, 함께 쓰는 문구도 그 종류에 맞춥니다. 여러 개를 섞으면 이미지 모델이 세상에 없는 상품을 그립니다. 번호표, 가격표, 스티커는 넣지 않습니다.
           - 손은 use와 eat 장면에서, 물건을 쥐거나 드는 단순한 동작 하나로. 손이 물건을 넣고 꺼내는 동작은 자주 뭉개지므로, 넣을 물건을 상품 바로 옆에 놓아 보여 줍니다. 침대나 책상처럼 큰 상품은 none 장면에서 펼친 책, 안경 같은 소품으로 쓰는 순간을 보여 줍니다. use 장면은 "worn by" "held by" "used by"와 a standing(또는 seated) adult, neck-down view로 상품을 원래 쓰임대로 쓰는 가만한 자세를 씁니다. eat 장면 가운데 하나는 "a smiling adult happily eating it, about to take a bite with chopsticks(또는 fork, spoon, hand), front view, the food large in front"처럼 맛있게 먹는 얼굴까지, 다른 하나는 "chopsticks lifting one bite above the dish"처럼 한 입 들어 올린 음식을 크게 씁니다. eat이 아닌 장면의 얼굴, 유명 장소, 다른 브랜드, 글자는 넣지 않습니다. 적지 않은 기능이나 구성품이 있는 것처럼 보이면 안 됩니다.
         - motions: 이미지 장면은 모두 진짜 동영상으로 움직입니다. 그 움직임을 영어로 씁니다. visual이나 사진이 첫 화면입니다. photos가 있으면 사진마다 하나씩 같은 순서로, 새로 그릴 장면은 하나만, 각각 35단어 이내로 씁니다. 글자 장면은 빈 배열.
-          - 무엇이 어떻게 움직이는지 단순한 동작 하나를 또렷하게 씁니다. 음식: "red sauce bubbles vigorously, steam rises", "the adult brings the bite to the mouth, bites and chews happily". 물건: "the adult walks slowly, the bag sways gently", "the hand presses the button and the lamp lights up".
+          - 무엇이 어떻게 움직이는지 단순한 동작 하나를 또렷하게 씁니다. 음식: "red sauce bubbles gently, steam rises". 물건: "the bag sways gently in the breeze", "the lamp glows softly brighter".
+          - 사람이나 손의 움직임은 쓰지 않습니다. 씹기, 베어 물기, 젓기, 누르기, 집기, 걷기는 손과 얼굴을 일그러뜨립니다. 사람이 있는 장면은 김, 빛, 흔들리는 물건처럼 둘레의 움직임만 씁니다. 사진에 없는 손이나 물건이 들어오게 하지도 않습니다.
           - 변화를 보여 주는 사진은 그 사진의 모습에서 무슨 일이 일어나는지 씁니다(예: ["the smiling plush face starts to turn", "the plush now wears sunglasses and tilts slightly"]).
           - 상품이 스스로 모양을 바꾸거나 돌거나 날아다니지 않습니다. 사진으로 변화를 보여 준 상품만 변합니다. 카메라를 돌리거나 빠르게 움직이지 않습니다. 장면마다 다른 동작을 씁니다.
 
@@ -92,6 +93,21 @@ enum ShortsPrompt {
         살 사람: \(board.buyer)
         이야기: \(board.idea)
         \(board.table)
+        """
+    }
+
+    /// 빨리 만들 때 새로 그릴 이미지를 줄이는 말. 참고영상을 따를 때는 장면을 바꾸지 않는다.
+    private static func quick(follows: Bool) -> String {
+        let scenes = follows ? "" : """
+
+        - 장면은 6~8개로 합니다. visual을 써서 새로 그리는 이미지 장면은 \(Settings.fastImages)개까지입니다. 나머지는 등록한 사진과 글자 장면으로 합니다.
+        - 새로 그리는 장면 가운데 하나나 둘은 action이 use나 eat인, 사람이 상품을 쓰거나 먹는 장면입니다.
+        """
+        return """
+
+
+        [빠르게 만들기] 이 규칙은 위의 규칙보다 먼저입니다.
+        - 이미지는 움직이지 않습니다. motions는 모두 빈 배열로 둡니다.\(scenes)
         """
     }
 
