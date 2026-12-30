@@ -50,8 +50,8 @@ struct ReferenceOutline: Sendable {
             let scenes = video.cuts.enumerated().map { i, cut in
                 let item = items[i + 1]!, layout = ShortsRenderer.layouts.contains(item.layout) ? item.layout : "bottom"
                 let visual = ShortsRenderer.imageLayouts[layout] == nil ? "" : item.visual.trimmed.isEmpty ? CopyWriter.plainScene : item.visual.trimmed
-                let box = CGRect(x: Double(item.left) / 1000, y: Double(item.top) / 1000, width: Double(item.right - item.left) / 1000, height: Double(item.bottom - item.top) / 1000)
-                    .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+                let box = CGRect(left: item.left, top: item.top, right: item.right, bottom: item.bottom)
+                    .intersection(.unit)
                 // 너무 작게 잘라 흐려지거나, 자리를 잘못 읽었으면 쓰지 않는다.
                 let part = item.distance != "whole" && own.indices.contains(item.photo - 1) && !box.isNull && item.right > item.left && item.bottom > item.top && min(box.width, box.height) >= 0.12
                     ? PhotoPart(photo: item.photo - 1, box: box) : nil

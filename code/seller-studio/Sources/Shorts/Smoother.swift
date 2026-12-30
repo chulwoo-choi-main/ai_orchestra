@@ -57,9 +57,3 @@ enum Smoother {
         return out
     }
 }
-
-extension CGImage {
-    static func load(_ file: URL) -> CGImage? {
-        CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
-    }
-}

@@ -90,14 +90,10 @@ enum SizeChart {
               cut.width < photo.width * 98 / 100, cut.height < photo.height * 98 / 100 else { return nil }
         var alpha = [UInt8](repeating: 0, count: 10_000)
         guard let small = CGContext(data: &alpha, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 100, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue),
-              let flat = CGContext(data: nil, width: cut.width, height: cut.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+              let flat = cut.resized(to: CGSize(width: cut.width, height: cut.height)) else { return nil }
         small.draw(cut, in: CGRect(x: 0, y: 0, width: 100, height: 100))
-        let all = CGRect(x: 0, y: 0, width: cut.width, height: cut.height)
-        flat.setFillColor(.white)
-        flat.fill(all)
-        flat.draw(cut, in: all)
         let rows = (0..<100).map { y in Double(alpha[(y * 100)..<(y * 100 + 100)].filter { $0 > 127 }.count) / 100 }
-        return flat.makeImage().map { Cutout(image: $0, rows: rows) }
+        return Cutout(image: flat, rows: rows)
     }
 
     /// 네 귀퉁이가 모두 밝고 비슷한 색인지 본다.

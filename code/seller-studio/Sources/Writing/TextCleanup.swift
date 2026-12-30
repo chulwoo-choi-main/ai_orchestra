@@ -23,4 +23,12 @@ extension CopyWriter {
         guard showsGap(text) else { return text }
         return text.replacing(#/([.!?])\s+/#) { "\($0.output.1)\n" }.split(separator: "\n").map(String.init).filter { !showsGap($0) }.joined(separator: " ")
     }
+
+    /// 한국어 문구에 가끔 섞여 나오는 일본어와 한자.
+    static func hasForeign(_ text: String) -> Bool { text.contains(#/[\u{3040}-\u{30FF}\u{4E00}-\u{9FFF}]/#) }
+
+    /// 두 번 고쳐도 남은 일본어와 한자는 지운다. 판매자가 적은 것은 그대로 둔다.
+    static func withoutForeign(_ text: String, info: ProductInfo) -> String {
+        hasForeign(text) && !hasForeign(info.allText) ? text.replacing(#/[\u{3040}-\u{30FF}\u{4E00}-\u{9FFF}]+/#, with: "").trimmed : text
+    }
 }

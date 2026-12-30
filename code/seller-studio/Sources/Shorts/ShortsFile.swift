@@ -31,15 +31,18 @@ extension ShortsRenderer {
         video.expectsMediaDataInRealTime = false
         sound.expectsMediaDataInRealTime = false
         writer.add(video)
-        writer.add(sound)
+        // 소리가 없는 장면 파일에는 빈 소리 트랙을 넣지 않는다. 넣으면 영상이 소리를 기다리며 멈출 수 있다.
+        if !audio.isEmpty { writer.add(sound) }
         guard writer.startWriting() else { throw AppError("영상 파일을 만들지 못했어요. (\(writer.error?.localizedDescription ?? "알 수 없음"))") }
         writer.startSession(atSourceTime: .zero)
 
         let frames = Int((seconds * Double(fps)).rounded()), chunk = 4410
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         var frame = 0, sample = 0
+        // 취소하거나 오류가 나면 쓰던 파일을 정리한다.
+        defer { if writer.status == .writing { writer.cancelWriting() } }
         while frame < frames || sample < audio.count {
-            if Task.isCancelled { writer.cancelWriting(); throw CancellationError() }
+            try Task.checkCancellation()
             guard writer.status == .writing else { break }
             var worked = false
             if sample < audio.count, sound.isReadyForMoreMediaData {

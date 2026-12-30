@@ -1,0 +1,60 @@
+import CoreGraphics
+
+/// 장면을 그리는 데 쓰는 자료형.
+extension ShortsRenderer {
+    /// 영상 전체에 쓰는 모양.
+    struct Look {
+        let page: RGB, accent: RGB, pop: RGB
+        let type: String, shape: String, motion: String
+        let seed: Int
+
+        init(_ copy: ShortsCopy) {
+            let d = copy.design
+            page = RGB(hex: d.background) ?? .white
+            accent = RGB(hex: d.accent) ?? .ink
+            pop = RGB(hex: d.pop) ?? accent.mixed(.white, 0.7)
+            (type, shape, motion) = (d.type, d.shape, d.motion)
+            seed = copy.productName.unicodeScalars.reduce(0) { $0 + Int($1.value) }
+        }
+
+        var radius: CGFloat { shape == "sharp" ? 0 : shape == "round" ? 64 : 28 }
+        var font: String {
+            switch type {
+            case "elegant": "AppleMyungjo"
+            case "modern": "AppleSDGothicNeo-SemiBold"
+            case "friendly": "AppleSDGothicNeo-ExtraBold"
+            default: "AppleSDGothicNeo-Heavy"
+            }
+        }
+        /// 강조한 낱말에 색 상자를 까는지, 색만 바꾸는지.
+        var boxed: Bool { type == "impact" || type == "friendly" }
+    }
+
+    /// 따로 움직이는 글자 조각.
+    struct Piece {
+        let image: CGImage
+        let frame: CGRect          // 위에서부터 잰 좌표
+        let delay: Double
+        var angle: CGFloat = 0
+    }
+
+    enum Mask { case none, rounded(CGFloat), circle, slant }
+    enum Cut { case none, fade }
+
+    /// 사진 위 글자가 잘 보이게 까는 막. solid는 화면 끝에서부터 진하기를 그대로 유지할 길이다.
+    struct Veil { let bottom: Bool, light: Bool, strength: CGFloat, solid: CGFloat? }
+
+    struct Scene {
+        let start: Double, duration: Double
+        let background: RGB
+        var footage: Footage?
+        let frame: CGRect          // 사진 자리. 위에서부터 잰 좌표
+        let mask: Mask
+        /// 멈춘 사진에 다가가는 정도. 음수면 멀어진다.
+        let push: CGFloat
+        let veil: Veil?
+        let pieces: [Piece]
+        let ribbons: [(CGImage, RGB)]
+        let cut: Cut
+    }
+}

@@ -15,6 +15,7 @@ enum Settings {
     static let codexPaths = list("CODEX_PATHS")
     static let claudePaths = list("CLAUDE_PATHS")
     static let antigravityPaths = list("ANTIGRAVITY_PATHS")
+    static let capcutID = text("CAPCUT_ID")
     static let codexModels = list("CODEX_MODELS")
     static let claudeModel = text("CLAUDE_MODEL")
 
@@ -26,6 +27,8 @@ enum Settings {
     static let videoEngineTimeout = TimeInterval(number("VIDEO_ENGINE_TIMEOUT"))
     static let voiceEngineTimeout = TimeInterval(number("VOICE_ENGINE_TIMEOUT"))
     static let quotaRest = TimeInterval(number("QUOTA_REST"))
+    static let usageTimeout = TimeInterval(number("USAGE_TIMEOUT"))
+    static let usageRefresh = TimeInterval(number("USAGE_REFRESH"))
 
     // 이미지
     static let referenceSize = number("REFERENCE_SIZE")
@@ -84,8 +87,8 @@ enum Settings {
     /// 모든 값을 한 번씩 읽어 잘못된 것이 있으면 바로 멈춘다.
     static func check() {
         _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, videoEngine, voiceEngine)
-        _ = (codexPaths, claudePaths, antigravityPaths, codexModels, claudeModel)
-        _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest)
+        _ = (codexPaths, claudePaths, antigravityPaths, capcutID, codexModels, claudeModel)
+        _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest, usageTimeout, usageRefresh)
         _ = (referenceSize, secondReferenceSize, passScore, fastImages, redraws, lessonsSameProduct, lessonsOtherProducts)
         _ = (videoPixels, marketKeepDays, linkOnlyShops, shopImages, shootMax, shootSize)
         _ = (maxPhotos, referenceMaxSeconds, referenceMaxScenes, detailWidth, designHistory, voiceName, voiceSpeed, engineEnvironment)

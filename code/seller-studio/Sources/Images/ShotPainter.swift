@@ -5,27 +5,27 @@ import Foundation
 struct ShotPainter {
     /// 이미지 한 장이 지금 어디까지 왔는지.
     enum Progress { case queued, redo, checking, done, dropped }
-    private enum Event { case drawn(Int, CGImage?), checked([Int], Studio.Review), planned([Int: String]) }
-    private typealias Group = ThrowingTaskGroup<Event, Error>
+    enum Event { case drawn(Int, CGImage?), checked([Int], Studio.Review), planned([Int: String]) }
+    typealias Group = ThrowingTaskGroup<Event, Error>
 
-    private let shots: [Shot], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter
+    let shots: [Shot], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter
     /// 빠르게 만들 때는 다시 그리지 않고 등록한 사진으로 채운다.
-    private let fast: Bool
-    private var color: RGB? { look?.color }
-    private var heading: String { shots.contains(where: \.solo) ? "제품 이미지" : "3/4 설명에 어울리는 이미지" }
+    let fast: Bool
+    var color: RGB? { look?.color }
+    var heading: String { shots.contains(where: \.solo) ? "제품 이미지" : "3/4 설명에 어울리는 이미지" }
     /// 미리 그려 둔 이미지의 번호.
-    private var spares: [Int]
+    var spares: [Int]
     /// 떨어진 장면에 아직 쓰지 않은 등록 사진.
-    private var unused: [Int]
-    private var jobs: [ImageEngine.Job] = [], prompts: [String] = []
+    var unused: [Int]
+    var jobs: [ImageEngine.Job] = [], prompts: [String] = []
     /// 장면마다 몇 번째 그리는지, 실제로 그린 장면, 지금 상태.
-    private var tries: [Int], used: [String], states: [Progress]
+    var tries: [Int], used: [String], states: [Progress]
     /// 검사를 기다리는 이미지와, 장면 검토가 끝나야 그릴 자리.
-    private var waiting: [(Int, CGImage)] = [], held: [Int] = []
-    private var drawing = 0, checking = 0
+    var waiting: [(Int, CGImage)] = [], held: [Int] = []
+    var drawing = 0, checking = 0
     /// 지금까지 다시 그린 장수. 한 장에 20초쯤 걸리는데 거듭 그려도 거의 못 살리므로 한도를 둔다.
-    private var redrawn = 0
-    private var result = Studio.Drawn()
+    var redrawn = 0
+    var result = Studio.Drawn()
 
     static func paint(_ shots: [Shot], spares: [Int], product: String?, name title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter, fast: Bool = false, step: @escaping @Sendable (String) -> Void) async throws -> Studio.Drawn {
         var work = ShotPainter(shots: shots, spares: spares, product: product, title: title, look: look, photos: photos, painter: painter, fast: fast)
@@ -130,98 +130,7 @@ struct ShotPainter {
         }
     }
 
-    // MARK: 할 일
-
-    private func job(_ i: Int, _ scene: String) -> ImageEngine.Job {
-        let shot = shots[i], size = Studio.size(shot), chosen = look?.pick(scene, turn: i), wanted = chosen?.scene ?? scene
-        // 색 이름이 없으면 회색으로 바래고, "slate blue"처럼 자세히 적어도 바랜다. 큰 색 이름만 넣어 그리고 진한 정도는 나중에 맞춘다.
-        let scene = color?.family.map { name in
-            wanted.replacing(#/^The same ((light|dark|deep|pale|soft|bright|muted|matte|glossy|navy|green|blue|purple|gray|grey|mint|olive|teal|slate|denim|sky|steel|dusty)([- ](?=\w)))*/#) { _ in "The same \(name) " }
-        } ?? wanted
-        let spare = shot.action != .eat && ImageEngine.hasPerson(scene) ? size.1 / 7 / 16 * 16 : 0
-        return ImageEngine.Job(scene: scene, space: shot.space, width: size.0, height: size.1 + spare, item: chosen?.item, spare: spare, part: shot.part, action: shot.action, dark: shot.dark)
-    }
-
-    /// 그린 이미지를 받아 얼굴 쪽을 자르고 색을 맞춘다.
-    private static func finished(_ number: Int, spare: Int = 0, color: RGB?, person: Bool = false, painter: ImageEngine.Painter) async throws -> CGImage? {
-        let image = try await painter.image(number).map { ImageEngine.headless($0, spare: spare) }
-        guard let color, let image else { return image }
-        // 옅은 색은 살갗과 비슷해서, 사람이나 손이 보이는 장면은 손대지 않는다.
-        return color.saturation < 0.35 && color.saturation > 0.08 && color.luminance > 0.3 ? (person ? image : image.matched(to: color)) : image.toned(to: color)
-    }
-
-    private mutating func draw(_ i: Int, in group: inout Group, fix: String = "") async throws {
-        // 다시 그릴 때는 검사에서 받은 더 쉬운 장면으로 바꾼다. 첫 장면은 비워 둘 수 없으므로 마지막에는 가장 단순한 장면으로 그린다.
-        // 먹는 모습을 고친 장면에 먹는 행동이 없으면 또 떨어지므로 처음 장면을 다시 그린다.
-        // 쓰는 모습을 고친 장면에 사람이 빠지면 "소파에서 꼬옥" 같은 설명과 어긋나므로 이때도 처음 장면을 다시 그린다.
-        let lost = switch shots[i].action {
-        case .eat: !fix.contains(#/(?i)\b(eat|eating|bite|chopsticks|spoon|fork|sip|drinking)\b/#)
-        case .use: ImageEngine.hasPerson(jobs[i].scene) && !fix.contains(#/(?i)\b(adult|person|hands?|palms?|arms?|shoulder|lap|wearing|worn)\b/#)
-        case nil: false
-        }
-        let fix = lost ? "" : fix
-        let korean = #/[가-힣]/#, name = product?.trimmed ?? ""
-        // 가까이 찍은 장면은 전체 모습으로 바꾸지 않고, 같은 장면을 더 가까이 그린다.
-        let scene = shots[i].part != nil || (shots[i].solo && (fix.isEmpty || fix.contains(korean))) ? jobs[i].scene : shots[i].action != nil ? (fix.isEmpty || fix.contains(korean) ? jobs[i].scene : fix) : fix.isEmpty || fix.contains(korean) ? CopyWriter.plainScene : fix
-        if tries[i] > 1 {
-            // 사람이 빠지거나 들어가면 그릴 크기도 달라진다.
-            let item = jobs[i].item
-            jobs[i] = job(i, scene)
-            jobs[i].item = item
-            jobs[i].part = shots[i].part?.closer
-        }
-        let prompt = tries[i] == 1 ? prompts[i]
-            : ImageEngine.prompt(jobs[i], scene: scene, product: name.isEmpty || name.contains(korean) ? "the product in the reference image." : name)
-        let number = try await painter.add(jobs[i], prompt: prompt)
-        used[i] = tries[i] == 1 ? jobs[i].scene : scene
-        drawing += 1
-        states[i] = tries[i] > 1 ? .redo : .queued
-        let spare = jobs[i].spare, person = shots[i].action != nil || ImageEngine.hasPerson(used[i]) || used[i].contains(#/(?i)\b(hands?|palms?|fingers?|fingertips?|arms?)\b/#)
-        // 어두운 장면의 상품을 밝은 사진의 색에 맞추면 합성한 것처럼 떠 보인다.
-        let dark = shots[i].dark
-        group.addTask { [color, painter] in .drawn(i, try await Self.finished(number, spare: spare, color: dark ? nil : color, person: person, painter: painter)) }
-    }
-
-    /// 미리 그려 둔 이미지를 이 자리에 쓴다. 정사각형이라 아주 길거나 넓은 자리에는 쓰지 않는다.
-    private mutating func useSpare(_ i: Int, in group: inout Group) -> Bool {
-        guard !spares.isEmpty, shots[i].part == nil, shots[i].action == nil, !shots[i].captioned, (0.75...1.4).contains(shots[i].ratio) else { return false }
-        let number = spares.removeFirst()
-        used[i] = "미리 그려 둔 이미지"
-        drawing += 1
-        states[i] = .checking
-        group.addTask { [color, painter] in .drawn(i, try await Self.finished(number, color: color, painter: painter)) }
-        return true
-    }
-
-    /// 등록한 사진을 이 자리에 맞게 잘라 쓴다. 상품이 잘릴 자리거나 사진이 작으면 쓰지 않는다.
-    private mutating func useReal(_ i: Int) -> Bool {
-        let shot = shots[i]
-        // 사진 밑에 "카페에서"처럼 때와 장소를 적는 자리에 다른 사진을 넣으면 설명과 어긋난다.
-        if shot.captioned || shot.solo { return false }
-        if let part = shot.part?.cut(from: photos, ratio: shot.ratio) { result.images[shot.key] = part } else {
-            guard shot.part == nil, let n = unused.first(where: { n in
-                let rect = ShortsRenderer.productCrop(photos[n], preferred: shot.ratio)
-                return min(rect.width, rect.height) >= 400 && abs(rect.width / rect.height / shot.ratio - 1) < 0.15
-            }), let image = photos[n].cropping(to: ShortsRenderer.productCrop(photos[n], preferred: shot.ratio)) else { return false }
-            unused.removeAll { $0 == n }
-            result.images[shot.key] = image
-        }
-        result.real.insert(shot.key)
-        states[i] = .done
-        return true
-    }
-
-    /// 더 만들지 않을 자리. 첫 장면은 조금 다른 이미지라도 있으면 그것을 쓴다.
-    private mutating func drop(_ i: Int) {
-        // 가까이 찍은 장면은 등록한 사진의 같은 부분이 상품 모습 그대로다.
-        if result.images[shots[i].key] == nil, let real = shots[i].part?.cut(from: photos, ratio: shots[i].ratio) {
-            result.images[shots[i].key] = real
-            result.real.insert(shots[i].key)
-            states[i] = .done
-            return
-        }
-        states[i] = i == 0 && result.nearFirst != nil ? .done : .dropped
-    }
+    // MARK: 검사와 진행 문구
 
     /// 몇 장씩 모아 검사한다. 더 그릴 것이 없으면 남은 것을 바로 검사한다.
     private mutating func check(in group: inout Group) {

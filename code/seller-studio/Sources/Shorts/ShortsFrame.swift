@@ -112,11 +112,11 @@ extension ShortsRenderer {
     }
 
     private static func draw(_ piece: Piece, at local: Double, look: Look, in ctx: CGContext) {
-        let t = piece.still ? 1 : (local - 0.10 - piece.delay) / (look.motion == "smooth" ? 0.55 : 0.36)
+        let t = (local - 0.10 - piece.delay) / (look.motion == "smooth" ? 0.55 : 0.36)
         guard t > 0 else { return }
         let frame = flip(piece.frame), p = ease(t)
         ctx.saveGState()
-        ctx.setAlpha(min(1, CGFloat(t) * 2.2) * (piece.still ? 0.85 : 1))
+        ctx.setAlpha(min(1, CGFloat(t) * 2.2))
         var angle = piece.angle, scale: CGFloat = 1
         switch look.motion {
         case "smooth": ctx.translateBy(x: 0, y: -(1 - p) * 46)

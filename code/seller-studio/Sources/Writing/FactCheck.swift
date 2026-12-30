@@ -3,8 +3,6 @@ import Foundation
 
 /// 판매자가 적지 않은 사실을 찾아 고친다.
 extension CopyWriter {
-    // MARK: 사실 확인
-
     /// 판매자가 적지 않았다면 근거를 따져야 하는 효능, 사용감, 성능 낱말.
     private static let claims = ["보습", "촉촉", "수분", "미백", "진정", "영양", "흡수", "끈적", "은은", "지속", "오래", "머무", "남는", "순한", "저자극", "안전", "안심", "무해",
                                  "부드러", "부드럽", "폭신", "푹신", "포근", "보들", "말랑", "편안", "튼튼", "견고", "단단", "탄탄", "내구", "가벼", "가볍", "넉넉", "따뜻", "시원", "빠르", "빠른", "조용", "간편",
@@ -46,92 +44,11 @@ extension CopyWriter {
         }, uniquingKeysWith: { a, _ in a })
     }
 
-    static func checked(_ copy: ShortsCopy, info: ProductInfo, photos: [CGImage]) async throws -> ShortsCopy {
-        var copy = copy
-        // 먼저 밋밋한 문구를 다듬고, 다듬은 문구까지 사실과 대조한다.
-        let better = await polish(copy.lines, info: info, photos: photos)
-        copy.rewrite { polished.contains($0) ? better[$1.trimmed] ?? $1 : $1 }
-        await fitVoices(&copy)
-        let (fixes, note) = await fixes(copy.lines.map(\.text), info: info, photos: photos)
-        try Task.checkCancellation()
-        copy.rewrite { withoutForeign(withoutGaps(withoutLimit(fixes[$1.trimmed] ?? $1, info: info)), info: info) }
-        // 자막이 비면 음성을, 음성이 비면 자막을 쓴다. 둘 다 비면 장면 번호가 이미지와 어긋나지 않게 상품명을 쓴다.
-        for i in copy.scenes.indices {
-            if copy.scenes[i].caption.isEmpty { copy.scenes[i].caption = copy.scenes[i].narration.isEmpty ? copy.productName : copy.scenes[i].narration }
-        }
-        // 작은 설명이 자막을 그대로 되풀이하면 뺀다.
-        for i in copy.scenes.indices {
-            let caption = copy.scenes[i].caption.filter { !$0.isWhitespace && $0 != "*" }
-            if copy.scenes[i].sub.split(whereSeparator: { $0.isWhitespace || "·,.".contains($0) }).allSatisfy({ caption.contains($0) }) { copy.scenes[i].detail = "" }
-        }
-        // 마지막 장면은 상품명을 따로 보여 주므로 작은 설명에서 되풀이하지 않는다.
-        if let last = copy.scenes.indices.last, copy.scenes[last].sub.trimmed == copy.productName.trimmed { copy.scenes[last].detail = "" }
-        if copy.youtubeTitle.isEmpty { copy.youtubeTitle = copy.productName }
-        copy.checkItems = note + unsupportedClaims(in: (copy.scenes.map { $0.label + " " + $0.caption + " " + $0.sub + " " + $0.narration } + [copy.youtubeText, copy.instagramText]).joined(separator: "\n"), info: info) + copy.checkItems
-        return copy
-    }
-
-    static func checked(_ copy: DetailCopy, info: ProductInfo, photos: [CGImage]) async throws -> DetailCopy {
-        var copy = copy
-        // 먼저 밋밋한 문구를 다듬고, 다듬은 문구까지 사실과 대조한다.
-        let better = await polish(copy.lines, info: info, photos: photos)
-        copy.rewrite { polished.contains($0) ? better[$1.trimmed] ?? $1 : $1 }
-        let (fixes, note) = await fixes(copy.lines.map(\.text), info: info, photos: photos)
-        try Task.checkCancellation()
-        copy.rewrite { withoutForeign(withoutGaps(withoutLimit(fixes[$1.trimmed] ?? $1, info: info)), info: info) }
-        if copy.headline.isEmpty { copy.headline = copy.productName }
-        copy.highlights?.removeAll(where: \.isEmpty)
-        // 다듬다가 같은 말이 겹친 항목은 하나만 남긴다. 사진 설명은 사진과 짝이므로 그대로 둔다.
-        for i in copy.sections.indices where !DetailPage.photoLists.contains(copy.sections[i].layout) {
-            var seen = Set<String>()
-            copy.sections[i].items = copy.sections[i].items.filter { !$0.isEmpty && seen.insert($0).inserted }
-        }
-        // 고치다가 본문이 제목과 같아지면 한 번만 보여 준다.
-        for i in copy.sections.indices where copy.sections[i].body.trimmed == copy.sections[i].title.trimmed { copy.sections[i].body = "" }
-        // 표에는 값만 적는다. "흰색으로 보여요"처럼 사진을 보고 짐작한 말은 뺀다.
-        copy.specs.removeAll { $0.value.isEmpty || $0.label.isEmpty || $0.value.contains(#/보여요|보입니다|보이는|보임/#) }
-        copy.faqs.removeAll { $0.question.isEmpty || $0.answer.isEmpty }
-        copy.checkItems = note + unsupportedClaims(in: text(of: copy), info: info) + copy.checkItems
-        return copy
-    }
-
-    /// 한국어 문구에 가끔 섞여 나오는 일본어와 한자.
-    static func hasForeign(_ text: String) -> Bool { text.contains(#/[\u{3040}-\u{30FF}\u{4E00}-\u{9FFF}]/#) }
-
-    /// 두 번 고쳐도 남은 일본어와 한자는 지운다. 판매자가 적은 것은 그대로 둔다.
-    private static func withoutForeign(_ text: String, info: ProductInfo) -> String {
-        hasForeign(text) && !hasForeign(info.allText) ? text.replacing(#/[\u{3040}-\u{30FF}\u{4E00}-\u{9FFF}]+/#, with: "").trimmed : text
-    }
-
-    /// 판매자가 적지 않은 숫자와 위험한 표현을 찾아 확인할 내용으로 알려 준다.
-    static func unsupportedClaims(in text: String, info: ProductInfo) -> [String] {
-        let source = info.allText
-        let plain = source.replacingOccurrences(of: ",", with: "")
-        var items: [String] = []
-        let numbers = text.matches(of: #/[0-9][0-9,.]*/#).map { String($0.output).trimmingCharacters(in: CharacterSet(charactersIn: ",.")) }
-        var known = Set(plain.matches(of: #/[0-9]+(\.[0-9]+)?/#).map { String($0.output.0) })
-        // "5만원"과 "50,000원"은 같은 값이다.
-        for m in plain.matches(of: #/([0-9]+)만/#) { if let n = Int(m.output.1) { known.insert(String(n * 10000)) } }
-        for n in known { if let v = Int(n), v >= 10000, v % 10000 == 0 { known.insert(String(v / 10000)) } }
-        let unknown = NSOrderedSet(array: numbers.filter { !known.contains($0.replacingOccurrences(of: ",", with: "")) })
-        if unknown.count > 0 {
-            items.append("적지 않은 숫자가 문구에 있어요: \(unknown.map { "\($0)" }.joined(separator: ", ")). 맞는지 확인해 주세요.")
-        }
-        // 배송비와 무료배송 기준이 아닌 금액은 상품 가격일 수 있다.
-        func amounts(_ text: String) -> [(String, Int)] {
-            text.replacingOccurrences(of: ",", with: "").matches(of: #/([0-9]+)(만|천)?\s*원/#).compactMap { m in
-                Int(m.output.1).map { (String(m.output.0), $0 * (m.output.2 == "만" ? 10000 : m.output.2 == "천" ? 1000 : 1)) }
-            }
-        }
-        let fees = Set(amounts(info.shipping).map(\.1)), prices = NSOrderedSet(array: amounts(text).filter { !fees.contains($0.1) }.map(\.0))
-        if prices.count > 0 { items.append("상품 가격으로 보이는 금액이 문구에 있어요: \(prices.map { "\($0)" }.joined(separator: ", ")). 필요 없으면 지워 주세요.") }
-        if hasForeign(text), !hasForeign(source) { items.append("문구에 일본어나 한자가 섞여 있어요. 한글로 고쳐 주세요.") }
-        let risky = ["1위", "최저가", "최고급", "인증", "특허", "무료배송", "무료 배송", "할인", "한정", "후기", "만족도", "국민", "인기", "베스트셀러", "친환경", "무독성",
-                     "항균", "방수", "식기세척기", "전자레인지", "수제", "핸드메이드", "국내산", "국산", "정품", "의료", "치료", "효능", "보온", "보냉"]
-        let found = risky.filter { text.contains($0) && !source.contains($0) }
-        if !found.isEmpty {
-            items.append("적지 않은 내용이 문구에 있어요: \(found.joined(separator: ", ")). 사실이 아니면 지워 주세요.")
-        }
-        return items
+    /// 고칠 문구와, 판매자에게 알릴 말. 확인하지 못해도 이어서 만든다.
+    static func fixes(_ texts: [String], info: ProductInfo, photos: [CGImage]) async -> ([String: String], [String]) {
+        do {
+            let fixes = try await verify(texts, info: info, photos: photos)
+            return (fixes, fixes.isEmpty ? [] : ["적은 정보로 확인할 수 없는 문구 \(fixes.count)개를 찾아 고쳤어요."])
+        } catch { return ([:], ["문구의 사실 확인을 마치지 못했어요. 올리기 전에 직접 확인해 주세요. (\(error.localizedDescription))"]) }
     }
 }

@@ -4,6 +4,44 @@
 <g transform="translate(20,50)">
 <rect x="0" y="0" width="1180" height="780" rx="12" fill="#f6f7f9" stroke="#c9ced8" />
 <rect x="0" y="0" width="330" height="780" rx="12" fill="#fff" stroke="#e1e4ea" />
+<rect x="1" y="560" width="328" height="86" fill="#fff"/>
+<line x1="0" y1="560" x2="330" y2="560" stroke="#dcdfe6"/>
+<text x="20" y="582" font-size="13" fill="#1d2433" font-weight="700" text-anchor="start">AI 토큰 잔여량</text>
+<text x="310" y="582" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">오전 10:13 확인 ↻</text>
+<text x="20" y="604" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">코덱스</text>
+<text x="92" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">30일</text>
+<rect x="128" y="597" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<text x="252" y="604" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">다 씀</text>
+<text x="310" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">1월 15일</text>
+<text x="20" y="624" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">클로드</text>
+<text x="92" y="624" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">5시간</text>
+<rect x="128" y="617" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<rect x="128" y="617" width="68" height="6" rx="3" fill="#2e9e5b"/>
+<text x="252" y="624" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">78%</text>
+<text x="310" y="624" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">오후 1:30</text>
+<text x="20" y="644" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start"></text>
+<text x="92" y="644" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">1주일</text>
+<rect x="128" y="637" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<rect x="128" y="637" width="44" height="6" rx="3" fill="#2e9e5b"/>
+<text x="252" y="644" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">50%</text>
+<text x="310" y="644" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">12월 31일</text>
+<text x="20" y="664" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">안티그래비티</text>
+<text x="92" y="664" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">1주일</text>
+<rect x="128" y="657" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<text x="252" y="664" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">다 씀</text>
+<text x="310" y="664" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">1월 3일</text>
+<text x="20" y="682" font-size="10" fill="#6b7385" font-weight="500" text-anchor="start">막대는 남은 양, 오른쪽은 다시 채워지는 때예요.</text>
+<line x1="20" y1="692" x2="310" y2="692" stroke="#dcdfe6"/>
+<text x="20" y="708" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">이 맥에서 만드는 AI (사용 제한 없음)</text>
+<text x="20" y="726" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">이미지</text>
+<text x="72" y="726" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">FLUX.2</text>
+<text x="310" y="726" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 12장</text>
+<text x="20" y="744" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">동영상</text>
+<text x="72" y="744" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">LTX-Video</text>
+<text x="310" y="744" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9장면</text>
+<text x="20" y="762" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">음성</text>
+<text x="72" y="762" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Supertonic</text>
+<text x="310" y="762" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9문장</text>
 <text x="20" y="40" font-size="16" fill="#1d2433" font-weight="700" text-anchor="start">상품 사진</text>
 <text x="310" y="40" font-size="12" fill="#6b7385" font-weight="500" text-anchor="end">2 / 10</text>
 <rect x="20" y="54" width="90" height="90" rx="8" fill="#dfe6f5" stroke="#b9c3d8" />
@@ -37,9 +75,6 @@
 <text x="20" y="498" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">배송·교환 안내</text>
 <rect x="20" y="506" width="290" height="50" rx="6" fill="#fff" stroke="#c9ced8" />
 <text x="28" y="525" font-size="12" fill="#a3a9b6" font-weight="500" text-anchor="start">적지 않으면 상세페이지에서 빠져요</text>
-<text x="20" y="588" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">ⓘ AI로 만들 때 사진과 정보, 참고영상 장면이 OpenAI(코덱스)와</text>
-<text x="34" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Google(안티그래비티)로 전송돼요. 한도가 차면</text>
-<text x="34" y="620" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Anthropic(클로드)으로도 전송돼요.</text>
 <rect x="585" y="20" width="340" height="30" rx="8" fill="#e6e9ef" stroke="none" />
 <rect x="588" y="23" width="167" height="24" rx="6" fill="#fff" stroke="none" />
 <text x="671" y="40" font-size="13" fill="#1d2433" font-weight="700" text-anchor="middle">숏폼 만들기</text>
@@ -69,7 +104,6 @@
 <rect x="488" y="564" width="106" height="38" rx="8" fill="#24508c"/>
 <text x="541" y="592" font-size="26" fill="#fff" font-weight="800" text-anchor="middle">담아내는</text>
 <text x="376" y="634" font-size="28" fill="#1d2433" font-weight="800" text-anchor="start">블루</text>
-<text x="376" y="690" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">AI로 연출한 이미지 · AI 음성</text>
 <rect x="366" y="718" width="323" height="28" rx="8" fill="#1d2433" stroke="none" />
 <text x="380" y="737" font-size="12" fill="#fff" font-weight="500" text-anchor="start">▶  ━━━━━━━━━━━━━━━</text>
 <rect x="725" y="130" width="435" height="27" rx="7" fill="#dcf3e2" stroke="none" />
@@ -117,10 +151,50 @@
 <text x="810.0" y="751.0" font-size="13" fill="#1d2433" font-weight="500" text-anchor="middle">고친 문구로 다시 만들기</text>
 <rect x="905" y="732" width="84" height="28" rx="6" fill="#e6e9ef" stroke="none" />
 <text x="947.0" y="751.0" font-size="13" fill="#1d2433" font-weight="500" text-anchor="middle">폴더 열기</text>
+<rect x="999" y="732" width="112" height="28" rx="6" fill="#e6e9ef" stroke="none" />
+<text x="1055.0" y="751.0" font-size="13" fill="#1d2433" font-weight="500" text-anchor="middle">캡컷에서 편집</text>
 </g>
 <g transform="translate(1240,50)">
 <rect x="0" y="0" width="1180" height="780" rx="12" fill="#f6f7f9" stroke="#c9ced8" />
 <rect x="0" y="0" width="330" height="780" rx="12" fill="#fff" stroke="#e1e4ea" />
+<rect x="1" y="560" width="328" height="86" fill="#fff"/>
+<line x1="0" y1="560" x2="330" y2="560" stroke="#dcdfe6"/>
+<text x="20" y="582" font-size="13" fill="#1d2433" font-weight="700" text-anchor="start">AI 토큰 잔여량</text>
+<text x="310" y="582" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">오전 10:13 확인 ↻</text>
+<text x="20" y="604" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">코덱스</text>
+<text x="92" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">30일</text>
+<rect x="128" y="597" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<text x="252" y="604" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">다 씀</text>
+<text x="310" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">1월 15일</text>
+<text x="20" y="624" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">클로드</text>
+<text x="92" y="624" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">5시간</text>
+<rect x="128" y="617" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<rect x="128" y="617" width="68" height="6" rx="3" fill="#2e9e5b"/>
+<text x="252" y="624" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">78%</text>
+<text x="310" y="624" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">오후 1:30</text>
+<text x="20" y="644" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start"></text>
+<text x="92" y="644" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">1주일</text>
+<rect x="128" y="637" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<rect x="128" y="637" width="44" height="6" rx="3" fill="#2e9e5b"/>
+<text x="252" y="644" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">50%</text>
+<text x="310" y="644" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">12월 31일</text>
+<text x="20" y="664" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">안티그래비티</text>
+<text x="92" y="664" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">1주일</text>
+<rect x="128" y="657" width="88" height="6" rx="3" fill="#e1e4ea"/>
+<text x="252" y="664" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">다 씀</text>
+<text x="310" y="664" font-size="11" fill="#6b7385" font-weight="500" text-anchor="end">1월 3일</text>
+<text x="20" y="682" font-size="10" fill="#6b7385" font-weight="500" text-anchor="start">막대는 남은 양, 오른쪽은 다시 채워지는 때예요.</text>
+<line x1="20" y1="692" x2="310" y2="692" stroke="#dcdfe6"/>
+<text x="20" y="708" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">이 맥에서 만드는 AI (사용 제한 없음)</text>
+<text x="20" y="726" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">이미지</text>
+<text x="72" y="726" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">FLUX.2</text>
+<text x="310" y="726" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 12장</text>
+<text x="20" y="744" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">동영상</text>
+<text x="72" y="744" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">LTX-Video</text>
+<text x="310" y="744" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9장면</text>
+<text x="20" y="762" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">음성</text>
+<text x="72" y="762" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Supertonic</text>
+<text x="310" y="762" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9문장</text>
 <text x="20" y="40" font-size="16" fill="#1d2433" font-weight="700" text-anchor="start">상품 사진</text>
 <text x="310" y="40" font-size="12" fill="#6b7385" font-weight="500" text-anchor="end">2 / 10</text>
 <rect x="20" y="54" width="90" height="90" rx="8" fill="#dfe6f5" stroke="#b9c3d8" />
@@ -154,9 +228,6 @@
 <text x="20" y="498" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">배송·교환 안내</text>
 <rect x="20" y="506" width="290" height="50" rx="6" fill="#fff" stroke="#c9ced8" />
 <text x="28" y="525" font-size="12" fill="#a3a9b6" font-weight="500" text-anchor="start">적지 않으면 상세페이지에서 빠져요</text>
-<text x="20" y="588" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">ⓘ AI로 만들 때 사진과 정보, 참고영상 장면이 OpenAI(코덱스)와</text>
-<text x="34" y="604" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Google(안티그래비티)로 전송돼요. 한도가 차면</text>
-<text x="34" y="620" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Anthropic(클로드)으로도 전송돼요.</text>
 <rect x="585" y="20" width="340" height="30" rx="8" fill="#e6e9ef" stroke="none" />
 <rect x="755" y="23" width="167" height="24" rx="6" fill="#fff" stroke="none" />
 <text x="671" y="40" font-size="13" fill="#1d2433" font-weight="500" text-anchor="middle">숏폼 만들기</text>

@@ -40,13 +40,9 @@ extension ShortsRenderer {
         return picture(NSAttributedString(string: text, attributes: attributes(look, size: s, color: fill.textColor)), pad: CGSize(width: s * 0.5, height: s * 0.2), fill: fill, radius: look.radius)
     }
 
-    static func plain(_ text: String, look: Look, width: CGFloat, size: CGFloat, color: RGB, simple: Bool = false, shadow: Bool = false) -> CGImage {
+    static func plain(_ text: String, look: Look, width: CGFloat, size: CGFloat, color: RGB, shadow: Bool = false) -> CGImage {
         var s = size
-        func make() -> NSAttributedString {
-            var a = attributes(look, size: s, color: color, shadow: shadow)
-            if simple { a[.font] = NSFont.systemFont(ofSize: s, weight: .medium) }
-            return NSAttributedString(string: text, attributes: a)
-        }
+        func make() -> NSAttributedString { NSAttributedString(string: text, attributes: attributes(look, size: s, color: color, shadow: shadow)) }
         while s > 20, make().size().width > width { s *= 0.94 }
         return picture(make(), pad: CGSize(width: 4, height: 2))
     }

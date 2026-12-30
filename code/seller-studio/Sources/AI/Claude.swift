@@ -34,7 +34,7 @@ extension Assistant {
     /// 터미널을 열어 클로드 로그인을 시작한다. 로그인은 판매자가 브라우저에서 직접 한다.
     static func openLogin() {
         guard let exe = claudeProgram else { return }
-        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SellerStudio"), file = folder.appendingPathComponent("claude-login.command")
+        let folder = AppFolder.root, file = folder.appendingPathComponent("claude-login.command")
         let path = exe.path.replacingOccurrences(of: "'", with: "'\\''")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? "#!/bin/zsh\n'\(path)' auth login --claudeai && echo '로그인했어요. 셀러 스튜디오로 돌아가 [다시 시도]를 눌러 주세요.'\n".write(to: file, atomically: true, encoding: .utf8)

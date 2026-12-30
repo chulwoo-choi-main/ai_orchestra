@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-struct ShortsCopy: Codable {
+struct ShortsCopy: Codable, Sendable {
     /// 상품마다 달라지는 모양과 움직임.
     struct Design: Codable {
         var concept: String

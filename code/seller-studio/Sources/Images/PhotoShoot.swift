@@ -21,25 +21,27 @@ enum PhotoShoot {
         guard !photos.isEmpty, !mixes.isEmpty else { throw AppError("제품 사진과 필터를 먼저 골라 주세요.") }
         let title = info.name.trimmed.isEmpty ? "제품 이미지" : info.name.trimmed
         step("상품의 모습을 살펴보고 필터에 맞는 장면을 정하고 있어요")
-        let shots: [Shot], made: Studio.Drawn, planning = "상품 살펴보기와 장면 정하기", drawing = "이미지 \(mixes.count)장 그리기와 검사"
+        let shots: [Shot], made: Studio.Drawn, mixed: Bool, planning = "상품 살펴보기와 장면 정하기", drawing = "이미지 \(mixes.count)장 그리기와 검사"
         if ImageEngine.isInstalled {
             // 모델을 켜는 동안 상품 모습을 읽고 장면을 정한다.
-            (shots, made) = try await ImageEngine.open(photos: photos) { painter in
+            (shots, made, mixed) = try await ImageEngine.open(photos: photos) { painter in
                 let (shots, look) = try await WorkLog.step(planning) {
                     async let looking = CopyWriter.look(photos: photos, info: info)
                     async let writing = scenes(mixes, info: info, photos: photos)
                     return (Self.shots(mixes, try await writing), await looking)
                 }
-                return (shots, try await WorkLog.step(drawing) { try await ShotPainter.paint(shots, spares: [], product: look?.text, name: title, look: look, photos: photos, painter: painter, step: step) })
+                return (shots, try await WorkLog.step(drawing) { try await ShotPainter.paint(shots, spares: [], product: look?.text, name: title, look: look, photos: photos, painter: painter, step: step) }, look?.isApart == true)
             }
         } else {
             shots = Self.shots(mixes, try await WorkLog.step(planning) { try await scenes(mixes, info: info, photos: photos) })
+            mixed = false
             made = try await WorkLog.step(drawing) { try await Studio.order(shots, concept: "", name: title, photos: photos, step: step) }
         }
         try Task.checkCancellation()
         let images = shots.enumerated().compactMap { i, shot in made.images[shot.key].map { ShootImage(image: $0, name: mixes[i].name) } }
-        guard !images.isEmpty else { throw AppError("쓸 수 있는 제품 이미지를 만들지 못했어요. \(made.reasons.first { !$0.isEmpty }.map { "까닭: \($0) " } ?? "")상품이 크고 또렷하게 나온 사진으로 다시 시도해 주세요.") }
+        guard !images.isEmpty else { throw AppError("쓸 수 있는 제품 이미지를 만들지 못했어요. \(made.reasons.first { !$0.isEmpty }.map { "까닭: \($0) " } ?? "")\(mixed ? "한 가지 상품의 사진만 올려" : "상품이 크고 또렷하게 나온 사진으로") 다시 시도해 주세요.") }
         var notes: [String] = []
+        if mixed { notes.append("올린 사진에 서로 다른 상품이 있어서 섞이지 않게 하나씩 나눠 만들었어요. 한 가지만 필요하면 그 상품의 사진만 올려 주세요.") }
         if images.count < shots.count { notes.append("\(shots.count)장 중 \(shots.count - images.count)장은 상품이 실제와 달라 보여 뺐어요.") }
         if made.guessed || photos.count == 1 { notes.append("사진에 안 보이는 부분은 AI가 짐작해 그렸을 수 있어요. 실제 상품과 같은지 확인해 주세요.") }
         return Result(images: images, notes: notes, folder: try save(images, title: title, root: root))

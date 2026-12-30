@@ -44,14 +44,6 @@ extension Studio {
         }
     }
 
-    static func size(_ shot: Shot) -> (Int, Int) {
-        // 크기를 키우면 시간이 그만큼 늘어난다. 페이지에 작게 놓이는 사진은 작게 만든다.
-        let ratio = shot.ratio
-        if shot.solo { return (Settings.shootSize, Settings.shootSize) }
-        if shot.small { return ratio < 0.7 ? (512, 816) : ratio < 0.9 ? (560, 704) : (544, 544) }
-        return ratio < 0.6 ? (640, 1136) : ratio < 0.7 ? (608, 912) : ratio < 0.9 ? (640, 800) : ratio > 1.1 ? (800, 640) : (704, 704)
-    }
-
     static func prompt(_ shot: Shot, concept: String, name: String) -> String {
         let ratio = shot.ratio
         let shape = ratio < 0.6 ? "세로 9:16" : ratio < 0.7 ? "세로로 긴 2:3" : ratio < 0.9 ? "세로 4:5" : ratio > 1.1 ? "가로 5:4" : "정사각형 1:1"
@@ -65,12 +57,8 @@ extension Studio {
         \(shape) 비율. \(shot.space)
         """
     }
-}
 
-extension Studio {
     private struct Reply: Decodable { var conversation_id: String; var status: String }
-
-    // MARK: 이미지 엔진이 없을 때 쓰는 안티그래비티
 
     /// 안티그래비티로 이미지 1장을 만든다.
     static func generate(_ request: String, references: [Data]) async throws -> CGImage? {

@@ -52,9 +52,10 @@ def unpack(t):
         return (q * scale[..., None]).reshape(t.data.shape[0], -1)
     if t.tensor_type.name != "Q4_K":
         return torch.from_numpy(dequantize(t.data, t.tensor_type).copy()).to(DEVICE, torch.float32)
-    raw = torch.from_numpy(np.array(t.data).reshape(-1, 144)).to(DEVICE)
+    data = np.array(t.data).reshape(-1, 144)
+    raw = torch.from_numpy(data).to(DEVICE)
     n = raw.shape[0]
-    size = torch.from_numpy(np.array(t.data).reshape(-1, 144)[:, :4].copy().view(np.float16).astype(np.float32)).to(DEVICE)
+    size = torch.from_numpy(data[:, :4].copy().view(np.float16).astype(np.float32)).to(DEVICE)
     a, b, c = raw[:, 4:8], raw[:, 8:12], raw[:, 12:16]
     scale = torch.cat([a & 63, (c & 15) | ((a >> 2) & 48)], -1).float() * size[:, :1]
     low = torch.cat([b & 63, (c >> 4) | ((b >> 2) & 48)], -1).float() * size[:, 1:]

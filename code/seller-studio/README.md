@@ -4,7 +4,7 @@
 
 ## 실행
 
-`dist/셀러 스튜디오.app`을 더블클릭한다. 결과는 Orchestra의 `results/숏폼`, `results/상세페이지`, `results/제품 이미지`에 나뉘어 저장된다. 검사에서 떨어진 이미지는 까닭과 함께 `results/failedImage`에 모이고, 다음에 장면을 정할 때 참고한다. `results/`는 Git에 올라가지 않는다.
+`dist/셀러 스튜디오.app`을 더블클릭한다. 결과는 Orchestra의 `results/숏폼`, `results/상세페이지`, `results/제품 이미지`에 나뉘어 저장된다. 캡컷용 파일은 `results/캡컷`에 저장된다. 검사에서 떨어진 이미지는 까닭과 함께 `results/failedImage`에 모이고, 다음에 장면을 정할 때 참고한다. `results/`는 Git에 올라가지 않는다.
 
 코덱스(`codex`), 클로드(`claude` 또는 클로드 앱), 안티그래비티(`agy`) 중 하나 이상이 설치되고 로그인되어 있어야 한다. 앞의 AI가 한도에 걸리면 다음 AI가 이어받는다. 모두 쓸 수 없으면 [AI 없이 만들기]만 쓸 수 있다.
 
@@ -24,7 +24,9 @@
 
 설치 위치는 `~/Library/Application Support/SellerStudio/image`이다.
 
-숏폼 장면은 이 맥에서 LTX-Video 2B로 움직이게 한다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 10GB). 설치하지 않으면 멈춘 사진으로 만든다. 라이선스에 따라 영상과 업로드 문구에 AI로 만든 영상이라고 표시한다.
+숏폼 장면은 이 맥에서 LTX-Video 2B로 움직이게 한다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 10GB). 설치하지 않으면 멈춘 사진으로 만든다. 라이선스에 따라 업로드 문구에 AI로 만든 영상이라고 표시한다. 영상 화면에는 표시하지 않으므로 올릴 때 이 문구를 지우지 않는다.
+
+숏폼 결과에서 [캡컷에서 편집]을 누르면 글씨 없는 장면 영상, 음성, 배경음악, 자막을 `results/캡컷`에 숏폼과 같은 이름의 폴더로 저장하고 캡컷을 연다. 여는 앱은 `settings.env`의 `CAPCUT_ID`로 정한다.
 
 숏폼을 빨리 만들려면 [빠르게 만들기]를 켠다. 새 이미지 수(`FAST_IMAGES`)는 `settings.env`에 있다.
 
@@ -62,17 +64,23 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 
 | 폴더 | 하는 일 | 파일 |
 | --- | --- | --- |
-| `App` | 앱 시작, 상태, 결과물 만들기 순서, 화면 없이 실행하는 `--cli` | `main`, `AppModel`, `ProductFinder`(상품 찾기 상태), `Maker`, `WorkLog`(단계마다 시작하고 끝난 때), `CommandLineTool` |
-| `Views` | 화면 | `ContentView`(왼쪽 정보), `ShortsTab`, `VoicePicker`(목소리 고르기), `DetailTab`, `ProductImageTab`(상품 찾기와 제품 이미지), `ReferenceBar`(참고영상 칸), `CleanPanel`(이물질 지우기와 원본 비교), `PrepPanel`(연출 이미지, 비교, 구성), `ResultViews`(결과 미리보기), `CommonViews` |
-| `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `DesignHistory`, `Voice`(목소리 목록), `ShootFilter`(제품 이미지 필터) |
-| `AI` | AI 부르기 | `Assistant`(차례와 이어받기), `Codex`, `Claude`, `Antigravity` |
-| `Market` | 비슷한 상품과 유튜브 영상 비교, 판매 중인 상품 찾기 | `Studio`, `MarketStore`(비교 결과를 저장해 다시 쓰기), `ProductSearch`(상품 찾기), `ShopPage`(상품 페이지에서 이름, 가격, 이미지 읽기와 robots.txt 확인) |
-| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답을 받아 다듬기), `FactCheck`(적지 않은 사실 찾기), `Polish`(말투 다듬기), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기), `PhotoUse`(등록한 사진을 빠짐없이 넣기) |
-| `Images` | 이미지 | `PhotoCleaner`(등록한 사진에서 이물질과 워터마크 지우기), `Illustrator`(전체 순서), `PhotoShoot`(필터로 제품 이미지 만들기), `ShotPainter`(그리기, 검사, 다시 그리기), `ScenePlan`(장면 미리 검토), `ImageEngine`(이 맥의 모델), `ImageCheck`(검사), `FailedImages`(떨어진 이미지 기록), `AntigravityImages`(모델이 없을 때) |
+| `App` | 앱 시작, 상태, 만드는 순서 | `main`, `AppModel`(화면이 보여 주는 상태만), `MakingRun`(만들기 한 번의 진행, 시간, 멈춤과 실패), `WorkLog`(단계마다 시작하고 끝난 때), `Maker`(파일로 저장하기), `ProductFinder`(상품 찾기 상태), `UsageBoard`(남은 사용량 상태) |
+| | 버튼을 눌렀을 때 하는 일 | `PhotoActions`(사진), `CleanActions`(이물질), `ReferenceActions`(참고영상), `MakeShorts`, `MakeDetail`, `MakeShoot`(제품 이미지), `CapCut`(캡컷에서 편집), `MakeCopy`(숏폼과 상세페이지가 함께 쓰는 순서) |
+| | 화면 없이 실행하는 `--cli` | `CommandLineTool`(명령 목록), `Arguments`(적은 값 읽기), `CommandJobs`(숏폼과 상세페이지 만들기), `CommandTrials`(기능 하나만 해 보기) |
+| `Views` | 화면 | `ContentView`(전체 배치), `Sidebar`(왼쪽 정보), `PhotoThumbnail`, `UsagePanel`(AI 토큰 잔여량), `CleanPanel`(이물질 지우기와 원본 비교), `ShortsTab`·`DetailTab`(설정과 버튼), `ShortsResult`·`DetailResult`(결과와 문구 고치기), `VoicePicker`(목소리 고르기), `ReferenceBar`(참고영상 칸), `PrepPanel`(연출 이미지, 비교), `ResultViews`(영상과 페이지 미리보기), `ProgressViews`(진행 상황과 걸린 시간), `CommonViews`(함께 쓰는 부품) |
+| `Views/ProductImage` | 제품 이미지 만들기 탭 | `ProductImageTab`(전체 배치), `FindSection`(상품 찾기), `UploadSection`(사진), `FilterSection`(필터), `ShootResults`(결과), `SaveViews`(다운로드 버튼) |
+| `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `Shot`(만들 이미지 하나), `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `DesignHistory`, `Voice`(목소리 목록), `ShootFilter`(제품 이미지 필터) |
+| `AI` | AI 부르기 | `Assistant`(차례와 이어받기), `Codex`, `Claude`, `Antigravity`, `LocalAI`(이 맥의 AI가 오늘 만든 수), `Usage`(남은 사용량)와 AI마다 읽는 법 `CodexUsage`, `ClaudeUsage`, `AntigravityUsage` |
+| `Market` | 비슷한 상품과 유튜브 영상 비교, 판매 중인 상품 찾기 | `Studio`(비교), `WebSearch`(웹 검색), `MarketStore`(비교 결과를 저장해 다시 쓰기), `ProductSearch`(상품 찾기), `ShopPage`(상품 페이지 열기), `ShopPageReader`(이름, 가격, 이미지 주소 읽기), `ShopImage`(이미지 받기), `Robots`(robots.txt 확인) |
+| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답 받기), `DetailTidy`(상세페이지 답 다듬기), `CopyCheck`(다듬기와 사실 확인의 순서), `Polish`·`PolishPrompt`(말투 다듬기), `FactCheck`(사실 대조), `ClaimScan`(적지 않은 숫자와 표현 찾기), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기), `PhotoUse`(등록한 사진을 빠짐없이 넣기) |
+| `Images` | 이미지 만들기 | `Illustrator`(전체 순서), `PhotoShoot`(필터로 제품 이미지 만들기), `ScenePlan`(장면 미리 검토), `ShotPainter`(그리기와 검사 순서), `ShotDrawing`(장면 하나 그리기), `ShotFallback`(그리지 않고 채우기), `ImageCheck`(검사), `FailedImages`(떨어진 이미지 기록), `ImageEngine`(이 맥의 모델), `ImagePrompt`(모델에 보내는 말), `ImagePhotos`(모델에 넣을 사진 자르기), `AntigravityImages`(모델이 없을 때) |
+| | 이물질과 워터마크 지우기 | `PhotoCleaner`(순서), `CleanFind`(찾기), `CleanErase`(지우기), `CleanCheck`(확인), `CleanStore`(저장) |
 | `Reference` | 숏폼 참고영상 | `ReferenceVideo`(장면이 바뀌는 때 찾기, 화면 뽑기), `ReferenceOutline`(장면마다 구성 읽기) |
-| `Shorts` | 숏폼 영상 | `ShortsRenderer`(시작점), `ShortsScene`(장면 준비), `Footage`(장면에 보일 사진과 동영상을 이어 주기), `Motion`(사진을 동영상으로 만들고 검사하기), `Smoother`(동영상을 매끄럽게), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `Audio`, `VoicePreview`(미리 듣기) |
-| `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailSections`(구역별 HTML), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
-| `Support` | 함께 쓰는 도구 | `Settings`, `Tool`(외부 프로그램 실행), `Output`(저장 이름), `Downloads`(다운로드 폴더에 저장), `ImageTools`, `RGB`, `AppError`, `CommandLog`(`--cli`로 시험할 때 남기는 기록) |
+| `Shorts` | 영상 만들기 | `ShortsRenderer`(시작점), `Reel`(장면 순서와 길이), `ReelMotion`(장면에 동영상 넣기), `SceneBuilder`(장면 구성마다 사진과 글자 놓기), `SceneTypes`(자료형), `Footage`(사진과 동영상을 이어 주기), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `EditParts`(편집 앱용으로 나누어 저장) |
+| | 사진을 동영상으로 | `Motion`(순서), `MotionBatch`(엔진에 맡기기), `MotionCheck`(검사), `MotionText`(움직임 설명), `Smoother`(매끄럽게) |
+| | 소리 | `Audio`(섞기와 저장), `VoiceRecorder`(광고 음성), `Music`(배경음악), `VoicePreview`(미리 듣기) |
+| `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailPlan`(이야기 순서와 모양 뽑기), `DetailSections`(사진이 있는 구역), `DetailTextSections`(글만 있는 구역), `DetailParts`(제목, 본문, 사진), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
+| `Support` | 함께 쓰는 도구 | `Settings`, `Tool`(외부 프로그램 실행), `Output`(저장 이름), `Downloads`(다운로드 폴더에 저장), `AppFolder`(앱이 기억하는 파일의 자리), `ImageTools`(열기, 크기, 저장), `ImageCrop`(상품에 맞춰 자르기), `ImageMeasure`(밝기와 색 재기), `ImageColor`(색 맞추기), `Box`(사진 속 자리), `RGB`, `Clock`(시간 쓰기), `AppError`, `CommandLog`(`--cli`로 시험할 때 남기는 기록) |
 
 자주 하는 일은 이 파일에서 고친다.
 
@@ -81,18 +89,20 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 숏폼 문구와 장면을 정하는 지시문 | `Writing/ShortsPrompt`, 구성안은 `Writing/Storyboard` |
 | 상세페이지의 이야기 순서와 무작위로 뽑는 모양 | `Detail/DetailPlan`, 모양을 그리는 곳은 `Detail/DetailStyle` |
 | 상세페이지 문구를 정하는 지시문 | `Writing/DetailPrompt` |
-| 상세페이지에 새 구역 모양 넣기 | `Detail/DetailPage`(이름), `Detail/DetailSections`(HTML), `Detail/DetailStyle`(CSS), `Writing/DetailPrompt`(쓰는 때) |
+| 상세페이지에 새 구역 모양 넣기 | `Detail/DetailPage`(이름), `Detail/DetailSections`나 `Detail/DetailTextSections`(HTML), `Detail/DetailStyle`(CSS), `Writing/DetailPrompt`(쓰는 때) |
 | 등록한 사진을 나누는 규칙, 한 장면에 이을 사진 수 | `Writing/PhotoUse` |
-| 장면이 움직이는 모습, 동영상 검사 기준 | 움직임은 `Writing/ShortsPrompt`의 motions, 검사와 길이, 사람이 있는 장면의 움직임(`motionText`)은 `Shorts/Motion` |
+| 장면이 움직이는 모습, 동영상 검사 기준 | 움직임은 `Writing/ShortsPrompt`의 motions, 사람이 있는 장면의 움직임은 `Shorts/MotionText`, 검사는 `Shorts/MotionCheck`, 길이는 `Shorts/Motion` |
 | 동영상 화질과 속도 | `settings.env`의 `VIDEO_PIXELS`, `VIDEO_STEPS` |
 | 비교 결과를 다시 쓰는 날수 | `settings.env`의 `MARKET_KEEP_DAYS` |
-| 사진에서 지울 것과 지우지 않을 것, 확인 기준 | `Images/PhotoCleaner` |
+| 사진에서 지울 것과 지우지 않을 것, 확인 기준 | `Images/CleanFind`, `Images/CleanCheck` |
+| 캡컷에 넘기는 파일 | `Shorts/EditParts`(나누어 저장), `App/CapCut`(캡컷 열기) |
+| 숏폼에 새 장면 구성 넣기 | `Shorts/SceneBuilder`(배치), `Shorts/ShortsRenderer`(이름과 사진 비율), `Writing/ShortsPrompt`(쓰는 때) |
 | 이미지 검사 기준 | `Images/ImageCheck`, 통과 점수는 `settings.env` |
 | 다시 그리는 횟수와 순서 | `Images/ShotPainter`, 한 번에 다시 그리는 장수는 `settings.env`의 `REDRAWS` |
 | 화면에 나오는 단계의 이름, 새 단계 넣기 | 그 일을 하는 곳을 `WorkLog.step("이름") { … }`으로 감싼다 |
 | 제품 이미지 필터 넣기, 이름과 장면 바꾸기 | `Model/ShootFilter` (넣으면 화면에도 저절로 나온다) |
 | 제품 이미지의 최대 장수와 크기 | `settings.env`의 `SHOOT_MAX`, `SHOOT_SIZE` |
 | 링크만 보여 줄 쇼핑몰, 상품마다 보여 줄 이미지 수 | `settings.env`의 `LINK_ONLY_SHOPS`, `SHOP_IMAGES` |
-| 옅은 색 상품의 색 맞추기 | `Support/ImageTools`의 `matched` |
+| 옅은 색 상품의 색 맞추기 | `Support/ImageColor`의 `matched` |
 
 앱 밖에서 도는 엔진은 `tools/image.py`(이미지), `tools/video.py`(동영상), `tools/voice.py`(음성)다. 설정은 앱이 환경 변수로 넘긴다.

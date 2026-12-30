@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-struct DetailCopy: Codable {
+struct DetailCopy: Codable, Sendable {
     struct Spec: Codable { var label: String; var value: String }
     struct FAQ: Codable { var question: String; var answer: String }
     /// 상품마다 달라지는 모양.

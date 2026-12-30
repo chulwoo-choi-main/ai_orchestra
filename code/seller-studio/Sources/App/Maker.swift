@@ -3,7 +3,7 @@ import Foundation
 
 /// 화면과 명령줄이 함께 쓰는 제작 과정. 실패하거나 취소하면 만들던 폴더를 지운다.
 enum Maker {
-    /// 올릴 글 끝에 붙이는 AI 안내. 음성 모델의 라이선스는 AI가 만든 음성임을 알리도록 정한다.
+    /// 올릴 글 끝에 붙이는 AI 안내. 영상 안에는 표시하지 않으므로, 음성과 동영상 모델의 라이선스가 정한 표시는 이 글이 맡는다.
     static func notice(_ copy: ShortsCopy, images: [String: Asset], voice: Bool, moved: Bool) -> String {
         let staged = copy.shots.contains { images[$0.key]?.staged == true }
         let voiced = voice && copy.scenes.contains { !$0.narration.trimmed.isEmpty }
@@ -14,7 +14,7 @@ enum Maker {
     }
 
     static func shorts(copy: ShortsCopy, info: ProductInfo, images: [String: Asset], market: MarketReport?, voice: Voice?, music: Bool, motion: Bool, root: URL = Output.root,
-                       step: @escaping @Sendable (String) -> Void, progress: @escaping @Sendable (Double) -> Void) async throws -> (folder: URL, notice: String, notes: [String]) {
+                       step: @escaping @Sendable (String) -> Void, progress: @escaping @Sendable (Double) -> Void) async throws -> (folder: URL, notice: String, notes: [String], parts: EditParts) {
         let folder = try Output.newFolder(name: copy.productName, kind: "숏폼", root: root)
         do {
             let assets = copy.shots.compactMap { images[$0.key] }
@@ -32,7 +32,7 @@ enum Maker {
                 try "숏폼 구성\n\n\(strategy.joined(separator: "\n"))\n".write(to: folder.appendingPathComponent("숏폼 구성.txt"), atomically: true, encoding: .utf8)
             }
             try saveMaterials(assets, market, in: folder)
-            return (folder, notice, made.notes)
+            return (folder, notice, made.notes, made.parts)
         } catch {
             try? FileManager.default.removeItem(at: folder)
             throw error

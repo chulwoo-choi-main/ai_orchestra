@@ -53,11 +53,11 @@ struct Footage {
 private extension CGImage {
     /// 상품이 잘리지 않게 비율을 맞춘다. 자를 수 없으면 같은 사진을 흐리게 깐 바탕의 가운데에 놓는다.
     func filling(_ ratio: CGFloat) -> CGImage {
-        let cut = cropping(to: ShortsRenderer.productCrop(self, preferred: ratio, closest: 1)) ?? self
+        let cut = productCropped(ratio)
         let own = CGFloat(cut.width) / CGFloat(cut.height)
         if abs(own - ratio) < 0.03 { return cut }
         let w = CGFloat(own > ratio ? cut.width : Int(CGFloat(cut.height) * ratio)), h = (w / ratio).rounded()
-        guard let ctx = CGContext(data: nil, width: Int(w), height: Int(h), bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return cut }
+        guard let ctx = makeContext(Int(w), Int(h)) else { return cut }
         ctx.interpolationQuality = .high
         func draw(_ image: CGImage, _ scale: CGFloat) {
             let size = CGSize(width: CGFloat(cut.width) * scale, height: CGFloat(cut.height) * scale)

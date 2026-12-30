@@ -10,7 +10,14 @@ final class DetailRenderer: NSObject, WKNavigationDelegate {
     func render(html: String, width: Int, to folder: URL) async throws {
         let page = Output.file("html", in: folder)
         try html.write(to: page, atomically: true, encoding: .utf8)
+        let (data, heights) = try await pdf(of: page, width: width, in: folder), whole = try picture(data, width: width, height: heights.reduce(0, +))
+        // JPG는 한 변이 65,535픽셀을 넘을 수 없다. 아주 긴 페이지는 이은 이미지만 줄이고, 나눈 이미지는 그대로 둔다.
+        try save(whole.height > 65_000 ? whole.fitted(maxSide: 65_000) ?? whole : whole, to: Output.file("jpg", in: folder))
+        try slice(whole, heights: heights, to: folder.appendingPathComponent("나눠 올리기"))
+    }
 
+    /// 페이지를 열어 PDF로 바꾸고, 구역마다 높이를 잰다. 화면에 보이지 않는 긴 페이지도 빠짐없이 담긴다.
+    private func pdf(of page: URL, width: Int, in folder: URL) async throws -> (data: Data, heights: [Int]) {
         let web = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 1200))
         web.navigationDelegate = self
         try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
@@ -26,10 +33,12 @@ final class DetailRenderer: NSObject, WKNavigationDelegate {
         let total = heights.reduce(0, +)
         web.frame.size.height = CGFloat(total)
 
-        // 화면에 보이지 않는 긴 페이지도 빠짐없이 담기도록 PDF를 거쳐 이미지로 바꾼다.
         let config = WKPDFConfiguration()
         config.rect = CGRect(x: 0, y: 0, width: width, height: total)
-        let data = try await web.pdf(configuration: config)
+        return (try await web.pdf(configuration: config), heights)
+    }
+
+    private func picture(_ data: Data, width: Int, height total: Int) throws -> CGImage {
         guard let provider = CGDataProvider(data: data as CFData), let pdf = CGPDFDocument(provider), pdf.numberOfPages > 0 else {
             throw AppError("상세페이지를 이미지로 바꾸지 못했어요.")
         }
@@ -50,23 +59,23 @@ final class DetailRenderer: NSObject, WKNavigationDelegate {
             ctx.restoreGState()
         }
         guard let whole = ctx.makeImage() else { throw AppError("상세페이지를 이미지로 바꾸지 못했어요.") }
-        // JPG는 한 변이 65,535픽셀을 넘을 수 없다. 아주 긴 페이지는 이은 이미지만 줄이고, 나눈 이미지는 그대로 둔다.
-        try save(total > 65_000 ? whole.fitted(maxSide: 65_000) ?? whole : whole, to: Output.file("jpg", in: folder))
+        return whole
+    }
 
-        let slices = folder.appendingPathComponent("나눠 올리기")
-        try FileManager.default.createDirectory(at: slices, withIntermediateDirectories: true)
+    private func slice(_ whole: CGImage, heights: [Int], to folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var y = 0
         for (i, height) in heights.enumerated() {
             try Task.checkCancellation()
-            if let part = whole.cropping(to: CGRect(x: 0, y: y, width: width, height: height)) {
-                try save(part, to: slices.appendingPathComponent(String(format: "%02d.jpg", i + 1)))
+            if let part = whole.cropping(to: CGRect(x: 0, y: y, width: whole.width, height: height)) {
+                try save(part, to: folder.appendingPathComponent(String(format: "%02d.jpg", i + 1)))
             }
             y += height
         }
     }
 
     /// 쇼핑몰 제한을 넘지 않도록 10MB 아래로 저장한다.
-    func save(_ image: CGImage, to url: URL) throws {
+    private func save(_ image: CGImage, to url: URL) throws {
         for quality in [0.92, 0.85, 0.75, 0.6, 0.45] {
             guard let data = image.jpeg(quality: quality) else { break }
             if data.count < 9_500_000 || quality == 0.45 { return try data.write(to: url) }

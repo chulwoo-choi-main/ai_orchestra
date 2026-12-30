@@ -18,6 +18,39 @@ enum Tool {
         return try await body(dir)
     }
 
+    private static var environment: [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        env["PATH"] = "\(NSHomeDirectory())/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        // 다른 클로드 작업에서 이 앱을 실행해도 그 작업의 로그인 정보를 쓰지 않는다.
+        for key in env.keys where key.hasPrefix("CLAUDE") || key.hasPrefix("ANTHROPIC") { env[key] = nil }
+        env.merge(Settings.engineEnvironment) { $1 }
+        return env
+    }
+
+    /// 한 줄씩 묻고 답하는 프로그램에 말을 보내고, `wanted`에 맞는 답 한 줄이 오면 끝낸다. 입력을 닫으면 답하기 전에 끝나는 프로그램(코덱스)에 쓴다.
+    static func converse(_ exe: URL, _ args: [String], in dir: URL, lines: [String], timeout: TimeInterval, name: String, wanted: (String) -> Bool) async throws -> String {
+        let out = dir.appendingPathComponent(".talk.txt"), process = Process(), input = Pipe()
+        FileManager.default.createFile(atPath: out.path, contents: nil)
+        (process.executableURL, process.arguments, process.currentDirectoryURL, process.environment) = (exe, args, dir, environment)
+        (process.standardInput, process.standardOutput, process.standardError) = (input, try FileHandle(forWritingTo: out), FileHandle.nullDevice)
+        // 프로그램이 먼저 끝나도 앱까지 꺼지지 않게 한다.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+        try process.run()
+        defer { if process.isRunning { process.terminate() } }
+        try input.fileHandleForWriting.write(contentsOf: Data((lines.joined(separator: "\n") + "\n").utf8))
+        let start = Date()
+        while Date().timeIntervalSince(start) < timeout {
+            try Task.checkCancellation()
+            let running = process.isRunning
+            // 마지막 줄은 아직 쓰는 중일 수 있다.
+            let said = ((try? String(contentsOf: out, encoding: .utf8)) ?? "").components(separatedBy: "\n").dropLast()
+            if let answer = said.first(where: wanted) { return answer }
+            if !running { throw AppError("\(name)가 답하지 않고 끝났어요.") }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        throw AppError("\(name)의 답이 너무 늦어요. 잠시 뒤 다시 시도해 주세요.")
+    }
+
     static func run(_ exe: URL, _ args: [String], in dir: URL, input: String = "", timeout: TimeInterval, name: String) async throws -> Result {
         // 입출력은 파일로 주고받는다. 파이프가 가득 차서 멈추는 일을 막는다.
         let files = ["in", "out", "err"].map { dir.appendingPathComponent(".\($0).txt") }
@@ -27,12 +60,7 @@ enum Tool {
         process.executableURL = exe
         process.arguments = args
         process.currentDirectoryURL = dir
-        var env = ProcessInfo.processInfo.environment
-        env["PATH"] = "\(NSHomeDirectory())/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        // 다른 클로드 작업에서 이 앱을 실행해도 그 작업의 로그인 정보를 쓰지 않는다.
-        for key in env.keys where key.hasPrefix("CLAUDE") || key.hasPrefix("ANTHROPIC") { env[key] = nil }
-        env.merge(Settings.engineEnvironment) { $1 }
-        process.environment = env
+        process.environment = environment
         process.standardInput = try FileHandle(forReadingFrom: files[0])
         process.standardOutput = try FileHandle(forWritingTo: files[1])
         process.standardError = try FileHandle(forWritingTo: files[2])
