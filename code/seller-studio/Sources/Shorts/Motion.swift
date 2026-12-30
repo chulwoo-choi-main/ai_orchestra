@@ -3,9 +3,14 @@ import Vision
 
 /// 숏폼 장면의 사진을 동영상으로 만든다(LTX-Video 2B). 사진이 두 장이면 첫 사진에서 다음 사진으로 변한다.
 enum Motion {
-    /// 만들 동영상 하나. 약 4초다. `people`은 첫 사진에 사람이나 손이 보이는지다.
+    /// 만들 동영상 하나. `seconds`는 화면에 보일 길이라, 보이지 않을 그림은 만들지 않는다. 가장 길면 약 4초다. `people`은 첫 사진에 사람이나 손이 보이는지다.
     /// `holds`는 끝도 처음 사진으로 묶을지다. 사람이 있거나 따로 시킨 움직임이 없을 때 켜서, 손이 일그러지거나 상품이 돌거나 얼룩이 생기지 않게 한다.
-    struct Clip { let images: [CGImage]; let text: String; let key: String; var people = false; var holds = false }
+    struct Clip { let images: [CGImage]; let text: String; let key: String; var people = false; var holds = false; var seconds = Motion.seconds
+        /// 모델은 8의 배수에 1을 더한 장수만 만든다. 너무 짧으면 움직임이 급해져서 2초쯤은 만든다.
+        fileprivate var frames: Int { min(Motion.frames, max(25, Int((seconds * Double(Motion.fps) / 8).rounded(.up)) * 8 + 1)) }
+        /// 만들어지는 동영상의 길이(초).
+        var length: Double { Double(frames) / Double(Motion.fps) }
+    }
     /// `clips`는 부탁한 순서대로이고, 쓰지 못한 것은 nil이다.
     struct Made { var clips: [[URL]?]; var checked = true }
 
@@ -56,7 +61,7 @@ enum Motion {
 
     static func make(_ clips: [Clip], product: String, step: @escaping @Sendable (String) -> Void) async throws -> Made {
         var made = Made(clips: [])
-        for clip in clips { made.clips.append(await kept[clip.key]) }
+        for clip in clips { made.clips.append(await kept["\(clip.key)\(clip.frames)"]) }
         let waiting = clips.indices.filter { made.clips[$0] == nil }
         guard !waiting.isEmpty else { return made }
         guard let script = Bundle.main.url(forResource: "video", withExtension: "py") else { throw AppError("앱 안에 동영상 도구가 없어요.") }
@@ -74,16 +79,30 @@ enum Motion {
                 try image.jpeg(quality: 0.95)?.write(to: file)
                 return file.path
             }
-            jobs.append(Job(prompt: clip.text, images: clip.holds && files.count == 1 ? files + files : files, width: size.width, height: size.height, frames: frames, fps: fps, seed: Int.random(in: 1...999_999), out: root.appendingPathComponent("\(n)").path))
+            jobs.append(Job(prompt: clip.text, images: clip.holds && files.count == 1 ? files + files : files, width: size.width, height: size.height, frames: clip.frames, fps: fps, seed: Int.random(in: 1...999_999), out: root.appendingPathComponent("\(n)").path))
         }
         let list = root.appendingPathComponent("jobs.json"), folders = jobs.map { URL(fileURLWithPath: $0.out) }
         try JSONEncoder().encode(jobs).write(to: list)
         func ready(_ name: String) -> [URL] { folders.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path) } }
 
+        // 다 만든 장면부터 사이 그림을 채운다. 다음 장면을 만드는 동안 끝나므로 기다리는 시간이 줄어든다.
+        let shots = folders.enumerated().map { n, folder in (0..<jobs[n].frames).map { folder.appendingPathComponent(String(format: "%04d.jpg", $0)) } }
+        let filling = Task {
+            var smooth: [Int: [URL]] = [:], left = Set(folders.indices)
+            while !left.isEmpty, !Task.isCancelled {
+                for n in left.sorted() {
+                    if FileManager.default.fileExists(atPath: folders[n].appendingPathComponent("done").path) { smooth[n] = await Smoother.fill(shots[n], into: folders[n]) } else if !FileManager.default.fileExists(atPath: folders[n].appendingPathComponent("fail").path) { continue }
+                    left.remove(n)
+                }
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            return smooth
+        }
+        defer { filling.cancel() }
         // 다 만들 때까지 몇 장면째인지 알려 준다.
         let watch = Task {
             while !Task.isCancelled {
-                step("장면을 동영상으로 만들고 있어요 (\(min(jobs.count, ready("done").count + ready("fail").count + 1))/\(jobs.count))\n한 장면에 30초쯤 걸려요")
+                step("장면을 동영상으로 만들고 있어요 (\(min(jobs.count, ready("done").count + ready("fail").count + 1))/\(jobs.count))\n한 장면에 15초쯤 걸려요")
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -96,22 +115,26 @@ enum Motion {
 
         var done = folders.indices.filter { FileManager.default.fileExists(atPath: folders[$0].appendingPathComponent("done").path) }
         var files: [Int: [URL]] = [:]
-        for n in done { files[n] = (0..<frames).map { folders[n].appendingPathComponent(String(format: "%04d.jpg", $0)) } }
+        for n in done { files[n] = shots[n] }
         // 손이 없던 사진에 손이 생기면 대개 뭉개져 있다. 맥이 바로 찾아서 뺀다.
         done.removeAll { n in
             let clip = clips[waiting[n]]
             guard clip.images.count == 1, !clip.people, let shot = files[n]!.first.flatMap(CGImage.load), people(shot).hands == 0 else { return false }
-            let grown = [12, 20, 28, 36, 48].contains { CGImage.load(files[n]![$0]).map { people($0).hands > 0 } ?? false }
+            let grown = [0.25, 0.42, 0.58, 0.75, 1].contains { CGImage.load(files[n]![Int(Double(files[n]!.count - 1) * $0)]).map { people($0).hands > 0 } ?? false }
             if grown { CommandLog.note("[동영상 탈락] \(waiting[n] + 1)번째: 사진에 없던 손이 생김") }
             return grown
         }
         step("동영상 속 상품이 실제와 같은지 확인하고 있어요")
         let bad = try await wrong(done.map { ($0, files[$0]!, clips[waiting[$0]].images.count > 1) }, product: product)
+        // 만들다 멈춘 장면은 끝나지 않으므로 채우기를 멈추고, 못 채운 것만 마저 채운다.
+        if done.count < folders.count { filling.cancel() }
+        let filled = await filling.value
         for n in done where bad?[n] == nil {
-            let smooth = await Smoother.fill(files[n]!, into: folders[n])
+            var smooth = filled[n] ?? []
+            if smooth.count <= files[n]!.count { smooth = await Smoother.fill(files[n]!, into: folders[n]) }
             try Task.checkCancellation()
             made.clips[waiting[n]] = smooth
-            await MainActor.run { kept[clips[waiting[n]].key] = smooth }
+            await MainActor.run { kept["\(clips[waiting[n]].key)\(clips[waiting[n]].frames)"] = smooth }
             keep = true
         }
         made.checked = bad != nil

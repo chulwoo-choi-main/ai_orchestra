@@ -180,11 +180,11 @@ enum CommandLineTool {
         }
 
         /// 문구와 이미지를 만든다. 저장한 문구를 쓰면 사실 확인은 건너뛴다.
-        func make<Copy: SellingCopy & Codable>(_ write: @escaping @Sendable () async throws -> Copy, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
+        func make<Copy: SellingCopy & Codable>(_ write: @escaping @Sendable () async throws -> Copy, ready: @escaping @Sendable (Copy) async -> Void = { _ in }, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
             let saved = saved
             let write: @Sendable () async throws -> Copy = { if let saved { try JSONDecoder().decode(Copy.self, from: saved) } else { try await write() } }
             var made: (Copy, [String: Asset])
-            if args.has("--full") { made = try await Studio.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep] in _ = try await prep.value }, write: write) } else {
+            if args.has("--full") { made = try await Studio.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep] in _ = try await prep.value }, ready: ready, write: write) } else {
                 var copy = try await write()
                 if saved == nil || args.has("--check"), !basic { copy = try await copy.checked(info: info, photos: photos) }
                 let staged = args.values("--staged").compactMap { Photo.load(URL(fileURLWithPath: $0)).map { Asset(image: $0.image, staged: true) } }
@@ -205,7 +205,7 @@ enum CommandLineTool {
         if let outline { print("[참고영상] \(outline.mood)\n\(outline.table)") }
         let (copy, images) = try await job.make({
             basic ? CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info, market: prep.value.market, recent: recent, outline: outline, fast: args.has("--fast"))
-        }, fallback: { Studio.fallback($0, photos: job.real) })
+        }, ready: { copy in if let voice { await copy.record(voice) } }, fallback: { Studio.fallback($0, photos: job.real) })
         print("장면 \(copy.scenes.count)개, 이미지 \(images.count)/\(copy.shots.count)장\n디자인: \(copy.signature)")
         let made = try await Maker.shorts(copy: copy, info: info, images: images, market: try await prep.value.market, voice: voice, music: !args.has("--no-music"), motion: args.has("--motion") && !args.has("--fast"), root: job.root, step: { print($0) }) { _ in }
         print((made.notes + ["저장: \(made.folder.path)"]).joined(separator: "\n"))

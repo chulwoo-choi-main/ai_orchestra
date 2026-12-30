@@ -94,10 +94,13 @@ enum ShortsRenderer {
         func clips(_ i: Int, joined: Bool) -> [Motion.Clip] {
             guard let photos = scenes[i].footage?.photos else { return [] }
             let filled = (copy.scenes[i].photos ?? []).isEmpty && images[ShortsCopy.key(i, 0)]?.staged == false
-            return (joined ? (0..<photos.count - 1).map { [$0, $0 + 1] } : photos.indices.map { [$0] }).map { steps in
+            let lists = joined ? (0..<photos.count - 1).map { [$0, $0 + 1] } : photos.indices.map { [$0] }
+            // 사진이 여러 장이면 다음 사진과 겹치는 만큼 더 필요하다.
+            let seconds = (scenes[i].duration + transition) / Double(lists.count) + (joined || lists.count == 1 ? 0 : Footage.blend)
+            return lists.map { steps in
                 let people = Motion.people(photos[steps[0]]).any
                 let (text, holds) = copy.scenes[i].motionText(steps, filled: filled, people: people), ids = steps.compactMap { images[ShortsCopy.key(i, $0)]?.id.uuidString }
-                return Motion.Clip(images: steps.map { photos[$0] }, text: text, key: "\(ids)\(scenes[i].footage!.size)\(text)", people: people, holds: holds)
+                return Motion.Clip(images: steps.map { photos[$0] }, text: text, key: "\(ids)\(scenes[i].footage!.size)\(text)", people: people, holds: holds, seconds: seconds)
             }
         }
         /// 동영상을 만들어 장면에 넣고, 넣지 못한 장면을 돌려준다.
@@ -114,6 +117,7 @@ enum ShortsRenderer {
                 if done == 0 || want.joined && done < list.count { failed.append(want.scene); continue }
                 if done < list.count { partly += 1 }
                 scenes[want.scene].footage?.clips = own.map { $0 ?? [] }
+                scenes[want.scene].footage?.lengths = list.map(\.length)
                 scenes[want.scene].footage?.joined = want.joined
                 scenes[want.scene].footage?.calm = !want.joined && list.allSatisfy(\.holds)
             }

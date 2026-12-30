@@ -226,13 +226,13 @@ final class AppModel: ObservableObject {
 
     /// 문구를 쓰고 이미지를 정한다. 연출 이미지를 껐으면 등록한 사진을 쓴다. 비교(`comparing`)가 끝나기를 기다리는 동안 이미지를 미리 그린다. `notes`는 사진을 지운 일을 알리는 말.
     private func written<Copy: SellingCopy>(photos: [CGImage], info: ProductInfo, after comparing: Task<Prep, Error>, notes: [String], fast: Bool = false, step: @escaping @MainActor (String) -> Void,
-                                            write: @escaping @Sendable () async throws -> Copy, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
+                                            ready: @escaping @Sendable (Copy) async -> Void = { _ in }, write: @escaping @Sendable () async throws -> Copy, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
         var copy: Copy, images: [String: Asset]
         if enhance {
             (copy, images) = try await Studio.create(info: info, photos: photos, fast: fast, step: { text in Task { @MainActor in step(text) } }, after: {
                 // 취소하면 비교가 끝나기를 기다리지 않고 함께 멈춘다.
                 _ = try await withTaskCancellationHandler { try await comparing.value } onCancel: { comparing.cancel() }
-            }, write: write)
+            }, ready: ready, write: write)
         } else {
             step("이 상품만의 디자인과 문구를 정하고 있어요")
             copy = try await WorkLog.step("디자인과 문구", write)
@@ -277,7 +277,7 @@ final class AppModel: ObservableObject {
                     try Task.checkCancellation()
                     let pictures = photos.map(picture), recent = outline == nil ? DesignHistory.shorts.recent : []
                     let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: comparing.value.market, recent: recent, outline: outline, fast: fast) }
-                    (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, write: write) { Studio.fallback($0, photos: real()) }
+                    (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, ready: { copy in if let voice { await copy.record(voice) } }, write: write) { Studio.fallback($0, photos: real()) }
                     market = try await comparing.value.market
                 case .basic:
                     copy = CopyWriter.basicShorts(photos: photos.map(picture), info: info)

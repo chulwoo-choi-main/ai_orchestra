@@ -5,6 +5,7 @@
 다 만들면 저장 폴더에 0000.jpg, 0001.jpg …와 done을 남긴다. 만들지 못하면 fail을 남긴다.
 """
 import gc
+import hashlib
 import json
 import os
 import sys
@@ -13,8 +14,11 @@ from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 
+import numpy as np
 import torch
+import torch.nn.functional as F
 from diffusers import AutoencoderKLLTXVideo, FlowMatchEulerDiscreteScheduler, LTXConditionPipeline, LTXVideoTransformer3DModel
+from diffusers.models.autoencoders.autoencoder_kl_ltx import LTXVideoCausalConv3d
 from diffusers.pipelines.ltx.pipeline_ltx_condition import LTXVideoCondition
 from gguf import GGUFReader
 from gguf.quants import dequantize
@@ -27,6 +31,53 @@ FULL = [1000, 993.75, 987.5, 981.25, 975, 909.4, 725]
 KEEP = {4: [0, 3, 5, 6], 5: [0, 2, 3, 5, 6], 6: [0, 2, 3, 4, 5, 6], 7: range(7)}
 STEPS = [FULL[i] for i in KEEP[int(os.environ.get("VIDEO_STEPS", "4"))]]
 WORDS = 128
+# 읽은 설명을 저장해 두는 최대 수. 하나에 1MB쯤이다.
+KEPT = 200
+# M1과 M2는 bfloat16을 흉내 내서 계산하므로 느리다. float16은 결과가 거의 같고 한 단계가 40%쯤 빠르다.
+KIND = torch.float16
+
+
+def unpack(t):
+    """줄여 저장한 값(Q4_K, Q6_K)을 GPU에서 푼다. CPU에서 풀면 설명을 읽는 시간의 대부분이 여기에 든다."""
+    if t.tensor_type.name == "Q6_K":
+        data = np.array(t.data).reshape(-1, 210)
+        size = torch.from_numpy(data[:, 208:].copy().view(np.float16).astype(np.float32)).to(DEVICE)
+        scale = torch.from_numpy(data[:, 192:208].copy().view(np.int8).astype(np.float32)).to(DEVICE) * size
+        raw = torch.from_numpy(data[:, :192]).to(DEVICE)
+        n = raw.shape[0]
+        low, high = raw[:, :128].reshape(n, 2, 64), raw[:, 128:].reshape(n, 2, 32)
+        low = torch.cat([low & 15, low >> 4], -1).reshape(n, 256)
+        high = torch.stack([(high >> k) & 3 for k in (0, 2, 4, 6)], 2).reshape(n, 256)
+        q = (low | (high << 4)).float().reshape(n, 16, 16) - 32
+        return (q * scale[..., None]).reshape(t.data.shape[0], -1)
+    if t.tensor_type.name != "Q4_K":
+        return torch.from_numpy(dequantize(t.data, t.tensor_type).copy()).to(DEVICE, torch.float32)
+    raw = torch.from_numpy(np.array(t.data).reshape(-1, 144)).to(DEVICE)
+    n = raw.shape[0]
+    size = torch.from_numpy(np.array(t.data).reshape(-1, 144)[:, :4].copy().view(np.float16).astype(np.float32)).to(DEVICE)
+    a, b, c = raw[:, 4:8], raw[:, 8:12], raw[:, 12:16]
+    scale = torch.cat([a & 63, (c & 15) | ((a >> 2) & 48)], -1).float() * size[:, :1]
+    low = torch.cat([b & 63, (c >> 4) | ((b >> 2) & 48)], -1).float() * size[:, 1:]
+    q = raw[:, 16:].reshape(n, 4, 1, 32)
+    q = torch.cat([q & 15, q >> 4], 2).reshape(n, 8, 32).float()
+    return (q * scale[..., None] - low[..., None]).reshape(t.data.shape[0], -1)
+
+
+def flat_conv(self, x):
+    """세로·가로·시간을 한꺼번에 훑는 계산을 시간별 2차원 계산 세 번으로 나눈다. 결과는 같고 맥에서 두 배쯤 빠르다."""
+    conv = self.conv
+    before = (2, 0) if self.is_causal else (1, 1)
+    if self.kernel_size != (3, 3, 3) or set(conv.stride) != {1} or set(conv.dilation) != {1} or conv.groups != 1 or conv.padding_mode != "zeros" or x.shape[0] != 1:
+        return CONV(self, x)
+    x = torch.cat([x[:, :, :1]] * before[0] + [x] + [x[:, :, -1:]] * before[1], 2)[0].transpose(0, 1)
+    w = conv.weight
+    y = F.conv2d(x[:-2], w[:, :, 0], conv.bias, padding=1)
+    y += F.conv2d(x[1:-1], w[:, :, 1], padding=1)
+    y += F.conv2d(x[2:], w[:, :, 2], padding=1)
+    return y.transpose(0, 1)[None]
+
+
+CONV, LTXVideoCausalConv3d.forward = LTXVideoCausalConv3d.forward, flat_conv
 
 
 def encode(texts, tokenizer, file):
@@ -34,8 +85,7 @@ def encode(texts, tokenizer, file):
     reader = {t.name: t for t in GGUFReader(file).tensors}
 
     def load(name):
-        t = reader[name]
-        return torch.from_numpy(dequantize(t.data, t.tensor_type).copy()).to(DEVICE, torch.float32)
+        return unpack(reader[name])
 
     def norm(x, weight):
         return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6) * weight
@@ -72,6 +122,33 @@ def clear():
     torch.mps.empty_cache()
 
 
+def read(prompts, tokenizer, path):
+    """전에 읽은 설명은 저장한 값을 다시 쓴다. 손을 멈춰 두는 장면처럼 같은 설명이 자주 나오고, 모두 저장돼 있으면 큰 언어 모델을 읽지 않는다."""
+    kept = path.parent / "kept"
+    kept.mkdir(exist_ok=True)
+    files = {p: kept / (hashlib.sha256(f"{path.name}|{path.stat().st_size}|{WORDS}|{p}".encode()).hexdigest()[:32] + ".pt") for p in prompts}
+
+    def load(p):
+        try:
+            made = torch.load(files[p], weights_only=True)
+            files[p].touch()
+            return made
+        except Exception:  # 없거나 저장하다 만 파일은 다시 읽는다.
+            return None
+
+    known = {p: load(p) for p in files}
+    new = [p for p in files if known[p] is None]
+    if new:
+        for p, text, mask in zip(new, *encode(new, tokenizer, path)):
+            known[p] = (text.to(torch.float16, copy=True).cpu(), mask.clone().cpu())
+            part = files[p].with_suffix(f".{os.getpid()}")
+            torch.save(known[p], part)
+            part.rename(files[p])
+        for old in sorted(kept.glob("*.pt"), key=lambda f: f.stat().st_mtime)[:-KEPT]:
+            old.unlink(missing_ok=True)
+    return torch.stack([known[p][0] for p in prompts]), torch.stack([known[p][1] for p in prompts])
+
+
 def main():
     root, jobs = Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
     start = time.time()
@@ -82,12 +159,11 @@ def main():
     weights = str(next((root / "model").glob("*.safetensors")))
     with torch.no_grad():
         tokenizer = T5TokenizerFast.from_pretrained(root / "model/tokenizer")
-        texts, masks = encode([job["prompt"] for job in jobs], tokenizer, next((root / "text").glob("*.gguf")))
+        texts, masks = read([job["prompt"] for job in jobs], tokenizer, next((root / "text").glob("*.gguf")))
     clear()
     log("설명 읽음")
-    kind = torch.bfloat16
-    transformer = LTXVideoTransformer3DModel.from_single_file(weights, config=str(root / "config"), subfolder="transformer", torch_dtype=kind)
-    vae = AutoencoderKLLTXVideo.from_single_file(weights, config=str(root / "config"), subfolder="vae", torch_dtype=kind)
+    transformer = LTXVideoTransformer3DModel.from_single_file(weights, config=str(root / "config"), subfolder="transformer", torch_dtype=KIND)
+    vae = AutoencoderKLLTXVideo.from_single_file(weights, config=str(root / "config"), subfolder="vae", torch_dtype=KIND)
     scheduler = FlowMatchEulerDiscreteScheduler.from_pretrained(root / "config/scheduler")
     pipe = LTXConditionPipeline(scheduler=scheduler, vae=vae, text_encoder=None, tokenizer=None, transformer=transformer).to(DEVICE)
     vae.enable_tiling()
@@ -106,7 +182,7 @@ def main():
             ends = [0] if len(pictures) == 1 else [0, job["frames"] - 1]
             frames = pipe(
                 conditions=[LTXVideoCondition(image=p, frame_index=n) for p, n in zip(pictures, ends)],
-                prompt_embeds=texts[i:i + 1].to(DEVICE, kind), prompt_attention_mask=masks[i:i + 1].to(DEVICE),
+                prompt_embeds=texts[i:i + 1].to(DEVICE, KIND), prompt_attention_mask=masks[i:i + 1].to(DEVICE),
                 width=size[0], height=size[1], num_frames=job["frames"], frame_rate=job["fps"], timesteps=STEPS, num_inference_steps=len(STEPS),
                 guidance_scale=1.0, decode_timestep=0.05, decode_noise_scale=0.025, image_cond_noise_scale=0.0,
                 generator=torch.Generator("cpu").manual_seed(job["seed"]),

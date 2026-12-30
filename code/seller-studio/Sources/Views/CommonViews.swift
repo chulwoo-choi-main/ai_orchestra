@@ -158,6 +158,6 @@ struct EnhanceToggle: View {
     @ObservedObject var model: AppModel
     var body: some View {
         Toggle("비교·연출 이미지", isOn: $model.enhance)
-            .help("쿠팡, 스마트스토어 등의 비슷한 상품과 비교하고 설명에 맞는 이미지를 새로 만들어요. 비교를 포함해 상세페이지는 보통 4~6분, 동영상을 넣은 숏폼은 10분쯤 걸려요.")
+            .help("쿠팡, 스마트스토어 등의 비슷한 상품과 비교하고 설명에 맞는 이미지를 새로 만들어요. 비교를 포함해 상세페이지는 보통 4~6분, 동영상을 넣은 숏폼은 6~8분쯤 걸려요.")
     }
 }

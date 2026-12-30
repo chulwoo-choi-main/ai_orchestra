@@ -115,13 +115,15 @@ struct ShotPainter {
                 if i == 0 || !useReal(i) { drop(i) }
                 continue
             }
-            // 떨어진 장면은 등록한 사진으로 바로 채운다. 사진마다 한 번만 더 쓰고, 다 썼거나 사진으로 대신할 수 없는 첫 장면은 한 번, 먹거나 쓰는 모습은 두 번까지 다시 그린다.
+            // 떨어진 장면은 등록한 사진으로 바로 채운다. 사진마다 한 번만 더 쓰고, 다 썼거나 사진으로 대신할 수 없는 첫 장면은 한 번, 먹거나 쓰는 모습은 하나도 못 건졌을 때만 두 번까지 다시 그린다.
             // 그래도 안 되면 미리 그려 둔 이미지를 쓰고, 그것도 안 맞으면 글로 채운다.
             if tries[i] == 1, i > 0, shots[i].action == nil, useReal(i) { continue }
             // 설명이 붙은 작은 사진은 한 장 빠져도 구역이 남으므로, 다시 그릴 몫을 첫 장면과 큰 사진에 남긴다.
             let free = i == 0 || shots[i].solo || (shots[i].action != nil && !shots[i].captioned)
+            // 세 번째까지 그려도 대개 떨어지고 1분 넘게 걸린다. 쓰는 모습이 다른 장면에 이미 나왔으면 두 번에서 멈춘다.
+            let shown = shots.indices.contains { $0 != i && shots[$0].action != nil && states[$0] == .done && !result.real.contains(shots[$0].key) }
             let more = free || redrawn < Settings.redraws - (shots[i].captioned ? 1 : 0)
-            if more, tries[i] < (shots[i].action == nil ? 2 : 3) { tries[i] += 1; redrawn += free ? 0 : 1; try await draw(i, in: &group, fix: review.fixes[n] ?? "") } else if tries[i] < 9 {
+            if more, tries[i] < (shots[i].action == nil || shown ? 2 : 3) { tries[i] += 1; redrawn += free ? 0 : 1; try await draw(i, in: &group, fix: review.fixes[n] ?? "") } else if tries[i] < 9 {
                 tries[i] = 9
                 if !useSpare(i, in: &group) { drop(i) }
             } else { drop(i) }

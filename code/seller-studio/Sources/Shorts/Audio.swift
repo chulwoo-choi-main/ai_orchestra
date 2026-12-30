@@ -10,6 +10,34 @@ enum Audio {
     /// 고른 목소리와 빠르기로 한국어를 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
     /// 맥 기본 음성은 약관에서 상업적 이용을 허용하지 않으므로 대신 쓰지 않는다.
     static func speak(_ lines: [String], voice: Voice) async throws -> [[Float]] {
+        if let sounds = await early.take(lines, voice) { return sounds }
+        return try await record(lines, voice: voice)
+    }
+
+    /// 이미지를 그리는 동안 미리 녹음해 둔다. 음성은 CPU로, 이미지는 GPU로 만들어서 함께 해도 서로 거의 늦추지 않는다.
+    static func prepare(_ lines: [String], voice: Voice) async { await early.start(lines, voice) }
+
+    private static let early = Early()
+    private actor Early {
+        private var key: [String] = [], task: Task<[[Float]], Error>?
+        private static func key(_ lines: [String], _ voice: Voice) -> [String] { lines + [voice.id, "\(voice.speed)"] }
+
+        func start(_ lines: [String], _ voice: Voice) {
+            task?.cancel()
+            key = Self.key(lines, voice)
+            task = Task { try await Audio.record(lines, voice: voice) }
+        }
+
+        /// 같은 문구와 목소리로 미리 녹음한 것이 있으면 한 번 내준다. 실패했거나 문구가 바뀌었으면 nil이라 새로 녹음한다.
+        func take(_ lines: [String], _ voice: Voice) async -> [[Float]]? {
+            guard let made = task else { return nil }
+            task = nil
+            guard key == Self.key(lines, voice) else { made.cancel(); return nil }
+            return await withTaskCancellationHandler { try? await made.value } onCancel: { made.cancel() }
+        }
+    }
+
+    private static func record(_ lines: [String], voice: Voice) async throws -> [[Float]] {
         guard lines.contains(where: { !$0.trimmed.isEmpty }) else { return lines.map { _ in [] } }
         let python = engine.appendingPathComponent("env/bin/python"), model = engine.appendingPathComponent("model")
         guard let script = Bundle.main.url(forResource: "voice", withExtension: "py"),
@@ -125,4 +153,9 @@ enum Audio {
         if peak > 0.95 { for i in 0..<count { out[i] *= 0.95 / peak } }
         return out
     }
+}
+
+extension ShortsCopy {
+    /// 이 대본의 광고 음성을 미리 녹음한다.
+    func record(_ voice: Voice) async { await Audio.prepare(scenes.map(\.narration), voice: voice) }
 }
