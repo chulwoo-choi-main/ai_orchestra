@@ -41,7 +41,7 @@ enum Maker {
 
     @MainActor
     static func detail(copy: DetailCopy, info: ProductInfo, images: [String: Asset], market: MarketReport?, width: Int, root: URL = Output.root) async throws -> URL {
-        let folder = try Output.newFolder(name: copy.productName, kind: "상세페이지", root: root)
+        let folder = try Output.newFolder(name: copy.productName, kind: Output.detail, root: root)
         do {
             try await WorkLog.step("상세페이지 만들기") { try await DetailRenderer().render(html: DetailPage.html(copy: copy, info: info, images: images, width: width), width: width, to: folder) }
             try saveMaterials(copy.shots.compactMap { images[$0.key] }, market, in: folder)

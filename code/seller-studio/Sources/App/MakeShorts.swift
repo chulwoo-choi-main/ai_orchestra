@@ -6,7 +6,7 @@ extension AppModel {
 
     func makeShorts(_ source: Source) {
         guard !photos.isEmpty, !isBusy else { return }
-        let order = ShortsOrder(photos: photos, info: info, voice: voice ? speaker : nil, music: music, motion: motion && !fast && source != .basic, fast: fast, reference: reference)
+        let order = ShortsOrder(photos: photos, info: info, voice: voice ? speaker : nil, music: music, motion: motion && source != .basic, fast: fast, reference: reference)
         start(\.shortsRun, hasResult: { self.shortsFolder != nil }) { [self] step in
             var draft = try await shortsDraft(source, order, step)
             try Task.checkCancellation()
@@ -44,7 +44,7 @@ extension AppModel {
         let outline = try await reading
         try Task.checkCancellation()
         let pictures = photos.map(picture), recent = outline == nil ? DesignHistory.shorts.recent : []
-        let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: comparing.value.market, recent: recent, outline: outline, fast: fast) }
+        let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: comparing.value.market, recent: recent, outline: outline, fast: fast, motion: order.motion) }
         let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, ready: { copy in if let voice { await copy.record(voice) } }, write: write) { Studio.fallback($0, photos: real(photos)) }
         return Draft(copy: copy, images: images, market: try await comparing.value.market)
     }

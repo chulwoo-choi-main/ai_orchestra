@@ -4,6 +4,7 @@ extension AppModel {
     func makeDetail(_ source: Source) {
         guard !photos.isEmpty, !isBusy else { return }
         let photos = photos, info = info, width = pageWidth
+        closePast()
         start(\.detailRun, hasResult: { self.detailFolder != nil }) { [self] step in
             let draft = try await detailDraft(source, photos, info, step)
             try Task.checkCancellation()
@@ -11,6 +12,7 @@ extension AppModel {
             let folder = try await Maker.detail(copy: draft.copy, info: info, images: used(draft.images), market: draft.market, width: width)
             if source == .ai { DesignHistory.detail.add(draft.copy.signature) }
             (detailCopy, detailImages, detailFolder) = (draft.copy, draft.images, folder)
+            closeDetailCut()
         }
     }
 

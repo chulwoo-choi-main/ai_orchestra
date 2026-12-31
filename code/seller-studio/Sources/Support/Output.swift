@@ -21,15 +21,25 @@ enum Output {
         return Settings.fallbackFolder
     }
 
+    /// 상세페이지를 모아 두는 폴더.
+    static let detail = "상세페이지"
+
     /// 폴더와 같은 이름의 대표 파일. 예: 딸기_2026-12-27_22꞉33.mp4
     static func file(_ ext: String, in folder: URL) -> URL { folder.appendingPathComponent("\(folder.lastPathComponent).\(ext)") }
 
     /// 제목_날짜_시간. 파일 이름의 `:`은 Finder에서 `/`로 보이므로 모양이 같은 `꞉`(U+A789)를 쓴다.
-    private static func stamp(_ title: String) -> String {
+    private static func stamp(_ title: String) -> String { "\(title)_\(clock.string(from: Date()))" }
+    private static var clock: DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd_HH\u{A789}mm"
-        return "\(title)_\(f.string(from: Date()))"
+        return f
+    }
+
+    /// `제목_날짜_시간`이나 뒤에 번호가 붙은 폴더 이름을 제목과 만든 때로 나눈다.
+    static func parts(_ name: String) -> (title: String, date: Date)? {
+        guard let found = name.wholeMatch(of: #/(.+)_(\d{4}-\d{2}-\d{2}_\d{2}\x{A789}\d{2})(_\d+)?/#), let date = clock.date(from: String(found.2)) else { return nil }
+        return (String(found.1), date)
     }
 
     /// 파일 이름에 쓸 수 없는 글자를 뺀 `제목_날짜_시간`.

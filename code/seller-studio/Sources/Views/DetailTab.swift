@@ -18,11 +18,16 @@ struct DetailTab: View {
                 Button { model.makeDetail(.ai) } label: { Text("상세페이지 만들기").padding(.horizontal, 10) }
                     .buttonStyle(.borderedProminent).controlSize(.large).disabled(model.photos.isEmpty || model.cleaning != nil)
             }
-            .disabled(model.isWorking)
+            .disabled(model.isWorking || model.detailCut != nil)
             Divider()
-            StatusArea(run: model.detailRun, hasPhotos: !model.photos.isEmpty,
-                       guide: "[상세페이지 만들기]를 누르면 쇼핑몰에 올릴 상세페이지를 만들어요.",
-                       retry: { model.makeDetail(.ai) }, basic: { model.makeDetail(.basic) }, cancel: model.detailRun.cancel) { DetailResult(model: model) }
+            HStack { PastPagesButton(model: model); Spacer() }.disabled(model.isWorking || model.detailCut != nil)
+            if model.past != nil { DetailResult(model: model).id(model.past) } else { status }
         }
+    }
+
+    private var status: some View {
+        StatusArea(run: model.detailRun, hasPhotos: !model.photos.isEmpty,
+                   guide: "[상세페이지 만들기]를 누르면 쇼핑몰에 올릴 상세페이지를 만들어요.",
+                   retry: { model.makeDetail(.ai) }, basic: { model.makeDetail(.basic) }, cancel: model.detailRun.cancel) { DetailResult(model: model) }
     }
 }

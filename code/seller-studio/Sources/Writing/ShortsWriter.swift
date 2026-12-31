@@ -7,10 +7,10 @@ extension CopyWriter {
 
     /// 문구와 디자인, 장면마다 새로 만들 이미지를 함께 정한다. `recent`는 최근에 만든 디자인이다.
     /// `outline`이 있으면 장면 수, 순서, 길이, 화면은 참고영상을 따르고 문구만 새로 쓴다.
-    /// `fast`면 구성안을 따로 잡지 않고 문구와 한 번에 정하며, 새로 그릴 이미지를 줄인다.
-    static func shorts(photos: [CGImage], info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline? = nil, fast: Bool = false) async throws -> ShortsCopy {
+    /// `fast`면 구성안을 따로 잡지 않고 문구와 한 번에 정하며, 새로 그릴 이미지를 줄인다. `motion`은 이미지 장면을 동영상으로 만들지다.
+    static func shorts(photos: [CGImage], info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline? = nil, fast: Bool = false, motion: Bool = true) async throws -> ShortsCopy {
         let board = outline == nil && !fast ? try await storyboard(photos: photos, info: info, market: market) : nil
-        let prompt = ShortsPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent, outline: outline, board: board, fast: fast)
+        let prompt = ShortsPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent, outline: outline, board: board, fast: fast, motion: motion)
         var copy: ShortsCopy = try await ask(prompt, schema: ShortsPrompt.schema, photos: photos)
         if let outline, copy.scenes.count != outline.scenes.count { copy = try await ask(prompt, schema: ShortsPrompt.schema, photos: photos) }
         if let note = Assistant.note { copy.checkItems.append(note) }

@@ -6,8 +6,8 @@ enum ShortsPrompt {
     static let openers = ["full", "bottom", "sticker", "split"]
 
     /// `outline`과 `board`는 둘 중 하나만 온다. 참고영상이 있으면 그 구성을, 없으면 구성안을 따르게 한다.
-    static func text(photoCount: Int, info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline?, board: Storyboard?, fast: Bool = false) -> String {
-        base(photoCount, info, market, recent) + (outline.map(follow) ?? "") + (board.map(order) ?? "") + (fast ? quick(follows: outline != nil) : "")
+    static func text(photoCount: Int, info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline?, board: Storyboard?, fast: Bool = false, motion: Bool = true) -> String {
+        base(photoCount, info, market, recent) + (outline.map(follow) ?? "") + (board.map(order) ?? "") + (fast ? quick(follows: outline != nil, motion: motion) : "")
     }
 
     private static func base(_ photoCount: Int, _ info: ProductInfo, _ market: MarketReport?, _ recent: [String]) -> String {
@@ -97,17 +97,21 @@ enum ShortsPrompt {
     }
 
     /// 빨리 만들 때 새로 그릴 이미지를 줄이는 말. 참고영상을 따를 때는 장면을 바꾸지 않는다.
-    private static func quick(follows: Bool) -> String {
+    private static func quick(follows: Bool, motion: Bool) -> String {
         let scenes = follows ? "" : """
 
         - 장면은 6~8개로 합니다. visual을 써서 새로 그리는 이미지 장면은 \(Settings.fastImages)개까지입니다. 나머지는 등록한 사진과 글자 장면으로 합니다.
         - 새로 그리는 장면 가운데 하나나 둘은 action이 use나 eat인, 사람이 상품을 쓰거나 먹는 장면입니다.
         """
+        let still = motion ? "" : """
+
+        - 이미지는 움직이지 않습니다. motions는 모두 빈 배열로 둡니다.
+        """
+        guard !still.isEmpty || !scenes.isEmpty else { return "" }
         return """
 
 
-        [빠르게 만들기] 이 규칙은 위의 규칙보다 먼저입니다.
-        - 이미지는 움직이지 않습니다. motions는 모두 빈 배열로 둡니다.\(scenes)
+        [빠르게 만들기] 이 규칙은 위의 규칙보다 먼저입니다.\(still)\(scenes)
         """
     }
 

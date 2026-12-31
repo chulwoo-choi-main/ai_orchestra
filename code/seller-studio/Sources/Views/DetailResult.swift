@@ -1,37 +1,72 @@
 import SwiftUI
 
-/// 만든 상세페이지의 미리보기와 문구.
+/// 만든 상세페이지의 미리보기와 문구. 전에 만든 페이지를 열었으면 문구 대신 설명을 놓는다.
 struct DetailResult: View {
     @ObservedObject var model: AppModel
+    /// 편집하면서 지우려고 고른 영역.
+    @State private var band: Range<Int>?
+    @State private var scroll = PageScroll()
 
     var body: some View {
-        if let folder = model.detailFolder, let copy = Binding($model.detailCopy) {
+        if let folder = model.shownPage {
             HStack(alignment: .top, spacing: 20) {
-                PageView(url: Output.file("jpg", in: folder))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.25)))
-                VStack(alignment: .leading, spacing: 12) {
-                    TookText(name: "상세페이지", seconds: model.detailRun.took)
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
-                            CheckList(items: copy.wrappedValue.checkItems)
-                            StepSummary(steps: model.detailRun.steps)
-                            PrepPanel(model: model, staged: model.detailShots)
-                            DetailEditor(copy: copy)
-                        }
-                        .padding(.trailing, 12)
+                Group {
+                    if let cut = model.detailCut { PageEditor(cut: cut, band: $band, scroll: scroll) } else {
+                        PageView(url: Output.file("jpg", in: folder), scroll: scroll).overlay(alignment: .topTrailing) { editButton }
                     }
-                    Text("쇼핑몰에는 '나눠 올리기' 폴더의 이미지를 번호 순서대로 올리세요.").font(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Button("고친 문구로 다시 만들기") { model.makeDetail(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
-                        Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([Output.file("jpg", in: folder)]) }
-                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.25)))
+                Group {
+                    if let cut = model.detailCut { PageEditPanel(model: model, cut: cut, band: $band) }
+                    else if let past = model.past { PastDetails(model: model, page: past) }
+                    else if let copy = Binding($model.detailCopy) { details(folder, copy) }
                 }
                 .frame(width: 320)
             }
             .frame(maxHeight: .infinity)
         }
     }
+
+    /// 페이지가 흰색이거나 창이 뒤에 있어도 단추가 묻히지 않게 짙은 바탕을 깐다.
+    private var editButton: some View {
+        Button { band = nil; model.openDetailCut() } label: {
+            Label("편집", systemImage: "scissors").font(.body.weight(.semibold)).foregroundStyle(.white)
+                .padding(.horizontal, 16).padding(.vertical, 8).background(Color(white: 0.16), in: Capsule()).contentShape(Capsule())
+        }
+        .buttonStyle(.plain).padding(12).disabled(model.isWorking).help("필요 없는 부분을 골라 제거해요.")
+    }
+
+    private func details(_ folder: URL, _ copy: Binding<DetailCopy>) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TookText(name: "상세페이지", seconds: model.detailRun.took)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    CheckList(items: copy.wrappedValue.checkItems)
+                    StepSummary(steps: model.detailRun.steps)
+                    PrepPanel(model: model, staged: model.detailShots)
+                    DetailEditor(copy: copy)
+                }
+                .padding(.trailing, 12)
+            }
+            UploadHint()
+            if PageCut.hasBackup(folder) { Text("다시 만들면 편집에서 제거한 부분도 새로 나와요.").font(.caption).foregroundStyle(.secondary) }
+            if let problem = model.detailCutProblem { Text(problem).font(.caption).foregroundStyle(.red) }
+            HStack {
+                Button("고친 문구로 다시 만들기") { model.makeDetail(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
+                OpenFolderButton(folder: folder)
+            }
+        }
+    }
+}
+
+struct UploadHint: View {
+    var body: some View { Text("쇼핑몰에는 '나눠 올리기' 폴더의 이미지를 번호 순서대로 올리세요.").font(.caption).foregroundStyle(.secondary) }
+}
+
+struct OpenFolderButton: View {
+    let folder: URL
+    var body: some View { Button("폴더 열기") { NSWorkspace.shared.activateFileViewerSelecting([Output.file("jpg", in: folder)]) } }
 }
 
 /// 구역별 문구 고치기.

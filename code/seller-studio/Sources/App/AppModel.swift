@@ -35,9 +35,9 @@ final class AppModel: ObservableObject {
     /// 음성 안내에 쓸 목소리와 빠르기. 다음에 켤 때도 이어 쓴다.
     @Published var speaker = Voice.saved { didSet { speaker.save() } }
     @Published var music = true
-    /// 이미지 장면을 동영상으로 움직이게 한다.
-    @Published var motion = Motion.isInstalled
-    /// 숏폼을 3~4분에 만든다. 새 비교, 구성안, 동영상, 다시 그리기를 건너뛴다. 다음에 켤 때도 이어 쓴다.
+    /// 이미지 장면을 동영상으로 움직이게 한다. 다음에 켤 때도 이어 쓴다. 고른 적이 없으면 빠르게 만들 때만 꺼 둔다.
+    @Published var motion = Motion.isInstalled && (UserDefaults.standard.object(forKey: "motion") as? Bool ?? !UserDefaults.standard.bool(forKey: "fast")) { didSet { UserDefaults.standard.set(motion, forKey: "motion") } }
+    /// 숏폼을 3~4분에 만든다. 새 비교, 구성안, 다시 그리기를 건너뛴다. 동영상 장면도 켜면 그만큼 더 걸린다. 다음에 켤 때도 이어 쓴다.
     @Published var fast = UserDefaults.standard.bool(forKey: "fast") { didSet { UserDefaults.standard.set(fast, forKey: "fast") } }
     /// 구성을 따라 만들 참고영상.
     @Published var reference: ReferenceVideo?
@@ -65,6 +65,15 @@ final class AppModel: ObservableObject {
     /// 구역마다 쓴 이미지.
     @Published var detailImages: [String: Asset] = [:]
     var detailShots: [Asset] { (detailCopy?.shots ?? []).compactMap { detailImages[$0.key] }.filter(\.staged) }
+
+    /// 전에 만든 페이지를 열어 보는 중이면 그 페이지. 닫으면 이번에 만든 결과가 다시 보인다.
+    @Published var past: PastPage?
+    var shownPage: URL? { past?.folder ?? detailFolder }
+
+    /// 필요 없는 영역을 제거하는 중이면 그 페이지. 저장하기 전에는 파일이 바뀌지 않는다.
+    @Published var detailCut: PageCut?
+    @Published var detailCutProblem: String?
+    @Published var isSavingCut = false
 
     // MARK: 제품 이미지. 필터와 장수는 다음에 켤 때도 이어 쓴다.
 

@@ -15,10 +15,10 @@ struct ShortsTab: View {
                 EnhanceToggle(model: model)
                 Toggle("음성 안내", isOn: $model.voice)
                 Toggle("배경음악", isOn: $model.music)
-                Toggle("동영상 장면", isOn: .init(get: { model.motion && !model.fast }, set: { model.motion = $0 })).disabled(!Motion.isInstalled || model.fast)
-                    .help(Motion.isInstalled ? "사진을 진짜 움직이는 장면으로 만들어요. 한 장면에 15초쯤 더 걸려요." : "code/seller-studio 폴더의 install-video.sh를 실행하면 쓸 수 있어요.")
+                Toggle("동영상 장면", isOn: $model.motion).disabled(!Motion.isInstalled)
+                    .help(Motion.isInstalled ? "사진을 진짜 움직이는 장면으로 만들어요. 한 장면에 15~30초쯤 더 걸려요." : "code/seller-studio 폴더의 install-video.sh를 실행하면 쓸 수 있어요.")
                 Toggle("빠르게 만들기", isOn: $model.fast)
-                    .help("비슷한 상품을 새로 비교하지 않고, 사진이 천천히 움직이는 장면으로 만들어요. 검사에서 떨어진 이미지는 다시 그리지 않고 등록한 사진으로 채워요.")
+                    .help("비슷한 상품을 새로 비교하지 않고, 새 이미지를 적게 그려요. 검사에서 떨어진 이미지는 다시 그리지 않고 등록한 사진으로 채워요. [동영상 장면]도 켜면 그만큼 더 걸려요.")
                 Spacer()
                 Button { model.makeShorts(.ai) } label: { Text("숏폼 생성").padding(.horizontal, 10) }
                     .buttonStyle(.borderedProminent).controlSize(.large).disabled(model.photos.isEmpty || model.isReadingReference || model.cleaning != nil)

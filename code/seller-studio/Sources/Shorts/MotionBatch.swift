@@ -56,7 +56,7 @@ struct MotionBatch: Sendable {
         // 다 만들 때까지 몇 장면째인지 알려 준다.
         let watch = Task {
             while !Task.isCancelled {
-                step("장면을 동영상으로 만들고 있어요 (\(min(clips.count, ended + 1))/\(clips.count))\n한 장면에 15초쯤 걸려요")
+                step("장면을 동영상으로 만들고 있어요 (\(min(clips.count, ended + 1))/\(clips.count))\n한 장면에 15~30초쯤 걸려요")
                 try? await Task.sleep(for: .seconds(1))
             }
         }

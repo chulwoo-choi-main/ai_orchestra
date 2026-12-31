@@ -63,6 +63,19 @@ extension CommandLineTool {
         print("이미지 \(result.images.count)장, \(Int(Date().timeIntervalSince(start)))초\n\((result.notes + ["저장: \(result.folder.path)"]).joined(separator: "\n"))")
     }
 
+    static func cut(_ args: Arguments) throws {
+        let folder = URL(fileURLWithPath: args.value("--folder"))
+        if args.has("--restore") { return try PageCut.restore(folder) }
+        var page = try PageCut(folder: folder)
+        for text in args.values("--band") {
+            let ends = text.split(separator: "-").compactMap { Int($0) }
+            guard ends.count == 2, ends[0] < ends[1], page.canRemove(ends[0]..<ends[1]) else { throw AppError("제거할 수 없는 영역이에요: \(text) (페이지 높이 \(page.height))") }
+            page.remove(ends[0]..<ends[1])
+        }
+        try page.save()
+        print("높이 \(page.height), 붙인 자리 \(page.seams)")
+    }
+
     /// 저장해 둔 결과를 쓰지 않고 새로 지워 본다.
     static func clean(_ args: Arguments) async throws {
         let photos = try args.photos(), folder = args.value("--out")
