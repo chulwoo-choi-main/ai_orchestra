@@ -44,9 +44,13 @@ extension Studio {
                 // 상품 모습을 알면 어디에나 어울리는 이미지부터 그려 두어, 문구를 기다리는 동안 모델이 놀지 않게 한다.
                 async let ready = { () async throws -> (look: CopyWriter.Look?, spares: [Int]) in
                     guard let look = await CopyWriter.look(photos: photos, info: info) else { return (nil, []) }
-                    return (look, try await spares(look, photos: photos, painter: painter))
+                    // 글자가 인쇄된 상품은 장면마다 자리를 맞춰 놓아야 해서 미리 그려 두지 않는다.
+                    return (look, look.prints.isEmpty ? try await spares(look, photos: photos, painter: painter) : [])
                 }()
-                let draft = try await compose(), made = try await ready, product = made.look?.text ?? draft.productEnglish
+                var written = try await compose()
+                let made = try await ready
+                if made.look?.prints.isEmpty == false { written.putWordsOnTop() }
+                let draft = written, product = made.look?.text ?? draft.productEnglish
                 return try await finish(draft) { try await ShotPainter.paint(draft.shots, spares: made.spares, product: product, name: draft.productName, look: made.look, photos: photos, painter: painter, fast: fast, step: step) }
             }
         }
@@ -70,16 +74,26 @@ extension Studio {
         if !acts.isEmpty, acts.allSatisfy({ result.images[$0.key] == nil || result.real.contains($0.key) }) {
             notes.append("상품을 \(acts.contains { $0.action == .eat } ? "먹는" : "쓰는") 모습은 상품이 달라 보여 넣지 못했어요. [숏폼 생성]을 다시 눌러 보세요.")
         }
-        // 사진이 한 장이면 다른 면은 짐작할 수밖에 없다.
-        if result.guessed || photos.count == 1 {
+        if result.isCovered { notes.append("상품이 다른 물건에 가려져 있거나 잘려 있어서, 새 이미지에서는 상품의 글자가 다를 수 있어요. 상품 전체가 보이는 사진을 넣으면 글자를 그대로 옮겨요.") }
+        if !result.printed.isEmpty {
+            notes.append("상품에 적힌 글자가 바뀌지 않도록, 새 이미지에서도 사진 속 상품은 그대로 두고 배경만 새로 만들었어요.\(acts.isEmpty ? "" : " 사람이 들거나 쓰는 장면은 상품을 놓은 모습으로 바꿨어요.")")
+            if result.printed.contains(where: \.isSmall) { notes.append(PrintedProduct.smallNote) }
+        } else if result.guessed || photos.count == 1 {
+            // 사진이 한 장이면 다른 면은 짐작할 수밖에 없다.
             notes.append("등록한 사진에 안 보이는 부분을 AI가 짐작해 그린 이미지가 있을 수 있어요. 실제 상품과 같은지 확인해 주세요. 옆모습처럼 다른 각도의 사진을 함께 등록하면 더 정확해져요.")
         }
-        if !result.real.isEmpty { notes.append("새로 그린 이미지 \(result.real.count)장이 상품과 달라서, 그 자리에는 등록한 사진을 한 번 더 썼어요.") }
+        if result.real.count > result.cropped { notes.append("새로 그린 이미지 \(result.real.count - result.cropped)장이 상품과 달라서, 그 자리에는 등록한 사진을 한 번 더 썼어요.") }
         let drawn = result.images.map { ($0.key, Asset(image: $0.value, staged: !result.real.contains($0.key))) }
         return (placed.merging(drawn) { real, _ in real }, notes)
     }
 
-    struct Drawn { var images: [String: CGImage] = [:]; var real: Set<String> = []; var nearFirst: CGImage?; var guessed = false; var reasons: [String] = [] }
+    struct Drawn { var images: [String: CGImage] = [:]; var real: Set<String> = []; var nearFirst: CGImage?; var guessed = false; var reasons: [String] = []
+        /// 사진 속 상품을 그대로 얹었으면 그 상품들.
+        var printed: [PrintedProduct] = []
+        var isCovered = false
+        /// 글자가 있는 부분을 처음부터 등록한 사진에서 잘라 쓴 수.
+        var cropped = 0
+    }
 
     /// 문구가 나오기 전에 그려 두는 이미지. 마무리 장면이나, 두 번 떨어져 비게 된 자리에 쓴다.
     private static func spares(_ look: CopyWriter.Look, photos: [CGImage], painter: ImageEngine.Painter) async throws -> [Int] {

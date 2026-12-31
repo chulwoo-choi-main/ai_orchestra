@@ -16,7 +16,7 @@ extension CopyWriter {
         for i in copy.sections.indices {
             copy.sections[i].spots = copy.sections[i].layout == "detail" ? copy.sections[i].spots?.map { spot in
                 var spot = spot
-                if spot.part.square(from: photos) == nil { spot.photo = 0 }
+                if spot.part.square(from: photos) == nil { spot.photo = -max(0, spot.photo) }
                 return spot
             } : nil
         }

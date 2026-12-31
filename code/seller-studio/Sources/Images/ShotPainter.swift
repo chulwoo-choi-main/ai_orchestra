@@ -11,6 +11,12 @@ struct ShotPainter {
     let shots: [Shot], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter
     /// 빠르게 만들 때는 다시 그리지 않고 등록한 사진으로 채운다.
     let fast: Bool
+    /// 글자가 인쇄된 상품을 오려 둔 것. 장면마다 차례대로 쓴다.
+    let printed: [PrintedProduct]
+    /// 글자가 없는 상품을 오려 둔 것. 새로 그린 상품이 틀린 장면(`pinned`)에서만 쓴다.
+    var cutouts: [Cutout]
+    struct Cutout { let item: CopyWriter.Look.Item?; let product: PrintedProduct; var hangs = false }
+    var pinned: Set<Int> = []
     var color: RGB? { look?.color }
     var heading: String { shots.contains(where: \.solo) ? "제품 이미지" : "3/4 설명에 어울리는 이미지" }
     /// 미리 그려 둔 이미지의 번호.
@@ -34,14 +40,24 @@ struct ShotPainter {
 
     private init(shots: [Shot], spares: [Int], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter, fast: Bool) {
         self.fast = fast
+        printed = look?.printed(in: photos) ?? []
+        cutouts = printed.isEmpty && shots.contains(where: \.solo) ? look?.cutouts(in: photos) ?? [] : []
         (self.shots, self.spares, self.product, self.title, self.look, self.photos, self.painter) = (shots, spares, product, title, look, photos, painter)
         unused = Array(photos.indices)
+        result.printed = printed
+        result.isCovered = look?.isCovered == true
         tries = [Int](repeating: 1, count: shots.count)
         used = shots.map(\.scene)
         states = [Progress](repeating: .queued, count: shots.count)
     }
 
     private mutating func run(_ step: @escaping @Sendable (String) -> Void) async throws -> Studio.Drawn {
+        if cutouts.isEmpty, printed.isEmpty, look?.isFromAbove == true, shots.contains(where: { $0.solo && $0.person != nil }) {
+            cutouts = try await standing()
+            result.guessed = true
+        }
+        // 사람 앞에 놓기만 하는 상품은 새로 그릴 까닭이 없다. 새로 그리면 눈이나 뿔의 수가 바뀌곤 한다.
+        pinned = Set(shots.indices.filter { shots[$0].solo && shots[$0].person.map { !$0.isWearing } == true && cutout($0).map { !$0.hangs } == true })
         jobs = shots.indices.map { job($0, shots[$0].scene) }
         prompts = try await ImageEngine.prompts(jobs, product: product, photos: photos)
         return try await withThrowingTaskGroup(of: Event.self) { group in
@@ -68,8 +84,13 @@ struct ShotPainter {
         for i in shots.indices.reversed() where i >= 3 && spares.count > 1 && useSpare(i, in: &group) { filled.insert(i) }
         held = shots.indices.filter { !filled.contains($0) }
         // 그리기 어려운 장면을 그린 뒤에 버리지 않도록, 그리기 전에 장면을 모두 살펴 쉬운 장면으로 바꾼다. 그동안 사람도 동작도 없는 쉬운 장면부터 그려 모델이 놀지 않게 한다.
-        group.addTask { [shots, title, product, photos] in .planned(shots.contains(where: \.solo) ? [:] : try await Studio.plan(shots, name: title, product: product, photos: photos)) }
-        let easy = Array(held.filter { $0 > 0 && !Studio.isHard(shots[$0].scene) }.prefix(2))
+        let kept = shots.indices.filter { jobs[$0].printed != nil }
+        group.addTask { [shots, title, product, photos] in
+            if shots.contains(where: \.solo) { return .planned([:]) }
+            if kept.isEmpty { return .planned(try await Studio.plan(shots, name: title, product: product, photos: photos)) }
+            return .planned(try await Studio.restage(shots, kept, name: title, photos: photos))
+        }
+        let easy = Array(held.filter { $0 > 0 && jobs[$0].printed == nil && !Studio.isHard(shots[$0].scene) }.prefix(2))
         held.removeAll { easy.contains($0) }
         for i in easy { try await draw(i, in: &group) }
     }
@@ -111,6 +132,13 @@ struct ShotPainter {
             }
             result.reasons.append(review.reasons[n] ?? "")
             if i == 0, let near = review.near[n] { result.nearFirst = near }
+            // 글자가 있는 상품은 배경만 틀린 것이므로 다시 그리면 대개 살아난다.
+            if jobs[i].printed != nil, !shots[i].solo, tries[i] < 3 {
+                tries[i] += 1
+                let fix = review.fixes[n] ?? ""
+                try await draw(i, in: &group, fix: fix.isEmpty ? jobs[i].scene : fix)
+                continue
+            }
             if fast {
                 if i == 0 || !useReal(i) { drop(i) }
                 continue
@@ -123,7 +151,13 @@ struct ShotPainter {
             // 세 번째까지 그려도 대개 떨어지고 1분 넘게 걸린다. 쓰는 모습이 다른 장면에 이미 나왔으면 두 번에서 멈춘다.
             let shown = shots.indices.contains { $0 != i && shots[$0].action != nil && states[$0] == .done && !result.real.contains(shots[$0].key) }
             let more = free || redrawn < Settings.redraws - (shots[i].captioned ? 1 : 0)
-            if more, tries[i] < (shots[i].action == nil || shown ? 2 : 3) { tries[i] += 1; redrawn += free ? 0 : 1; try await draw(i, in: &group, fix: review.fixes[n] ?? "") } else if tries[i] < 9 {
+            if more, tries[i] < (shots[i].person != nil ? 3 : shots[i].action == nil || shown ? 2 : 3) {
+                tries[i] += 1
+                redrawn += free ? 0 : 1
+                // 같은 상품을 다시 그려도 같은 곳이 또 틀린다. 사진 속 상품을 그대로 두고 나머지만 그린다.
+                if shots[i].solo, cutout(i) != nil { pinned.insert(i) }
+                try await draw(i, in: &group, fix: review.fixes[n] ?? "")
+            } else if tries[i] < 9 {
                 tries[i] = 9
                 if !useSpare(i, in: &group) { drop(i) }
             } else { drop(i) }
@@ -138,7 +172,7 @@ struct ShotPainter {
             let batch = Array(waiting.prefix(Studio.checkBatch))
             waiting.removeFirst(batch.count)
             checking += 1
-            let items = batch.map { jobs[$0.0].item }, scenes = batch.map { used[$0.0] }, made = batch.map { (shots[$0.0], $0.1) }, order = batch.map(\.0)
+            let items = batch.map { jobs[$0.0].item }, scenes = batch.map { i, _ in [used[i], jobs[i].person?.act ?? ""].filter { !$0.isEmpty }.joined(separator: " Person: ") }, made = batch.map { n, image in var shot = shots[n]; if jobs[n].printed != nil { (shot.kept, shot.action) = (true, nil) }; return (shot, image) }, order = batch.map(\.0)
             group.addTask { [title, product, photos] in .checked(order, try await Studio.inspect(made, items: items, name: title, scenes: scenes, product: product, photos: photos)) }
         }
     }

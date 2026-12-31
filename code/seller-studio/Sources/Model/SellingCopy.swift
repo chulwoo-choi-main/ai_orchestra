@@ -11,6 +11,8 @@ protocol SellingCopy: Sendable {
     /// 등록한 사진을 정해진 자리에 놓는다.
     func placed(_ photos: [Asset]) -> [String: Asset]
     func checked(info: ProductInfo, photos: [CGImage]) async throws -> Self
+    /// 글자가 아래에 오는 구성을 위에 오는 구성으로 바꾼다. 글자가 인쇄된 상품을 화면 위쪽에 두면, 모델이 상품을 바닥까지 늘려 그려서 쓸 수 없다.
+    mutating func putWordsOnTop()
     mutating func rewrite(_ f: (_ kind: String, _ text: String) -> String)
 }
 

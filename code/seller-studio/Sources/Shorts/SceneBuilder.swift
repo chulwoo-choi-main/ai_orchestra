@@ -114,7 +114,8 @@ extension ShortsRenderer {
 
         /// 화면을 사진으로 채운다.
         @discardableResult private mutating func fill() -> Footage? {
-            footage = shot(W / H, closest: 0.85)
+            // 새로 그린 이미지는 글자 자리를 비워 두고 그렸으므로 상품 쪽으로 당기지 않는다.
+            footage = shot(W / H, closest: assets.first?.staged == true ? 1 : 0.85)
             frame = CGRect(x: 0, y: 0, width: W, height: H)
             return footage
         }

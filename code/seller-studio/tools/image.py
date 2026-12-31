@@ -3,6 +3,7 @@
 사용법: python image.py 모델폴더 작업폴더
 작업폴더의 0.json, 1.json …을 차례로 읽어 그리고, 다 그리면 0.jpg처럼 저장한다. 만들지 못하면 0.fail을 남긴다.
 작업: {"prompt": 영어 설명, "width": 가로, "height": 세로, "seed": 숫자, "references": [사진 경로]}
+작업에 "keep": 그림 경로가 있으면 그 그림에서 흰 자리는 첫 참고 사진 그대로 두고 나머지만 그린다. 참고 사진과 그릴 그림의 크기가 같아야 한다.
 작업에 "boxes": [[왼쪽, 위, 오른쪽, 아래]](0~1)가 있으면 첫 참고 사진에서 그 자리만 새 그림으로 바꾼다.
 모델을 한 번만 읽도록 다음 작업이 올 때까지 기다린다. 앱이 끝내거나 작업폴더가 없어지면 끝난다.
 """
@@ -42,6 +43,46 @@ def encode_text(prompt, *, tokenizer, text_encoder):
     )
 
 
+class Keeper:
+    """그려 가는 단계마다 상품 자리의 값을 참고 사진의 값으로 되돌려, 모델이 상품을 옮기거나 바꾸지 못하게 한다."""
+
+    def __init__(self, helpers):
+        self.cover = self.noise = self.photo = None
+        start, read = helpers.prepare_generation_latents, helpers.prepare_reference_image_conditioning
+
+        def prepare_generation_latents(**given):
+            made = start(**given)
+            # 그리는 값은 제자리에서 바뀌므로 처음 값을 따로 둔다.
+            self.noise = made[0] + 0
+            return made
+
+        def prepare_reference_image_conditioning(**given):
+            made = read(**given)
+            self.photo = made[0]
+            return made
+
+        helpers.prepare_generation_latents = staticmethod(prepare_generation_latents)
+        helpers.prepare_reference_image_conditioning = staticmethod(prepare_reference_image_conditioning)
+
+    def load(self, path, width, height):
+        self.cover = None
+        if path:
+            # 모델은 16x16 칸으로 그린다. 상품으로 꽉 찬 칸만 지키고, 가장자리 칸은 배경과 이어지게 모델에 맡긴다.
+            cells = np.asarray(Image.open(path).convert("L").resize((width, height)), np.float32).reshape(height // 16, 16, width // 16, 16).mean(axis=(1, 3))
+            self.cover = mx.array((cells > 250).reshape(1, -1, 1))
+
+    def call_before_loop(self, latents, **_):
+        # 첫 단계부터 상품이 옅게 보이게 한다. 상품 자리를 모르고 그리면 조금 비낀 곳에 같은 상품을 하나 더 그린다.
+        if self.cover is not None:
+            latents[:] = mx.where(self.cover, 0.25 * self.photo + 0.75 * self.noise, latents).astype(latents.dtype)
+
+    def call_in_loop(self, t, latents, config, **_):
+        if self.cover is None:
+            return
+        left = config.scheduler.sigmas[t + 1]
+        latents[:] = mx.where(self.cover, (1 - left) * self.photo + left * self.noise, latents).astype(latents.dtype)
+
+
 def patched(path, drawn, boxes):
     """원본에서 boxes 자리만 새 그림으로 바꾼다. 가장자리는 부드럽게 섞고, 새 그림의 색은 원본에 맞춘다."""
     base = Image.open(path).convert("RGB")
@@ -66,7 +107,9 @@ def main() -> None:
     # 메모리를 다 차지해 맥이 느려지지 않게 한다.
     mx.set_cache_limit(1 << 30)
     flux2_klein_edit._Flux2KleinEditHelpers.encode_text = staticmethod(encode_text)
+    keeper = Keeper(flux2_klein_edit._Flux2KleinEditHelpers)
     model = Flux2KleinEdit(model_path=model_dir, model_config=ModelConfig.flux2_klein_4b(), compute_precision=mx.float16)
+    model.callbacks.register(keeper)
     for _, part in model.transformer.named_modules():
         if type(part) is nn.QuantizedLinear and part.mode == "affine":
             part.__class__ = Unpacked
@@ -83,6 +126,7 @@ def main() -> None:
             continue
         job = json.loads(file.read_text(encoding="utf-8"))
         try:
+            keeper.load(job.get("keep"), job["width"], job["height"])
             image = model.generate_image(
                 seed=job["seed"], prompt=job["prompt"], num_inference_steps=STEPS,
                 width=job["width"], height=job["height"], image_paths=job["references"],

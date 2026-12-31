@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import Vision
 
 /// 이미지 모델에 알려 줄 상품 모습을 사진에서 읽는다.
 extension CopyWriter {
@@ -12,6 +13,28 @@ extension CopyWriter {
         var items: [Item] = [], marked = false
 
         struct Item: Sendable, Codable, Hashable { let text: String; let photo: Int; let box: CGRect }
+
+        /// 글자가 인쇄된 상품이 통째로 잘 보이는 사진과 자리. 글자가 없는 상품이면 비어 있다.
+        var prints: [Item] = []
+        /// 글자가 인쇄된 상품인데, 올린 사진마다 다른 물건이 상품을 가리고 있는지. 가려진 부분은 지어낼 수 없어 만들지 못한다.
+        var isCovered = false
+        /// 글자가 인쇄되지 않은 것만 찍은 사진(봉지에서 꺼내 담은 음식)도 있는지.
+        var hasPlain = false
+        /// 위에서 내려다보고 찍은 컵인지. 사람 앞에 세워 그리면 손잡이가 두 개로 나오므로, 컵만 먼저 세워 그린다.
+        var isFromAbove = false
+        /// `standing` 가운데 매달린 채 찍힌 인형. 오려 놓으면 조금 떠 보이므로, 새로 그린 것이 틀렸을 때만 오린 것을 쓴다.
+        var hanging: Set<Item> = []
+        /// 글자는 없지만 오려서 탁자에 놓아도 자연스러운 상품의 사진과 자리. 새로 그린 상품의 모양이 틀렸을 때 대신 쓴다.
+        var standing: [Item] = []
+        func printed(in photos: [CGImage]) -> [PrintedProduct] { prints.compactMap { PrintedProduct(photos[$0.photo], box: $0.box) } }
+        /// 사진에서 오린 상품. 여러 상품이 찍힌 사진이면 `items`의 어느 상품인지 함께 적는다. 작게 찍힌 상품은 키우면 뭉개지므로 뺀다.
+        func cutouts(in photos: [CGImage]) -> [ShotPainter.Cutout] {
+            standing.compactMap { one in
+                let photo = photos[one.photo], side = max(one.box.width * CGFloat(photo.width), one.box.height * CGFloat(photo.height))
+                guard items.isEmpty || side >= 300 else { return nil }
+                return PrintedProduct(photo, box: one.box).map { .init(item: items.isEmpty ? nil : one, product: $0, hangs: hanging.contains(one)) }
+            }
+        }
 
         /// 서로 다른 상품이 사진마다 따로 찍혔는지. 이런 사진을 함께 참고하면 특징이 섞여 없는 상품이 된다.
         var isApart: Bool { Set(items.map(\.photo)).count > 1 }
@@ -43,8 +66,9 @@ extension CopyWriter {
     /// 이미지 모델에 보낼 상품 모습을 부품별로 읽는다. 읽지 못하면 nil.
     static func look(photos: [CGImage], info: ProductInfo) async -> Look? {
         struct Reply: Codable { struct Part: Codable { var part: String; var share: Int; var hex: String; var color: String }
-            struct Thing: Codable { var look: String; var photo: Int; var left: Int; var top: Int; var right: Int; var bottom: Int }
-            var product: String; var oneColor: Bool; var parts: [Part]; var things: [Thing]; var marked: Bool }
+            struct Thing: Codable { var look: String; var photo: Int; var left: Int; var top: Int; var right: Int; var bottom: Int; var state: String }
+            var product: String; var oneColor: Bool; var parts: [Part]; var things: [Thing]; var marked: Bool; var printed: [Place]; var fromAbove: Bool; var squat: Bool }
+        struct Place: Codable { var photo: Int; var left: Int; var top: Int; var right: Int; var bottom: Int; var state: String; var person: Bool }
         guard let reply: Reply = try? await ask("""
         You describe a product for an image model that must redraw exactly this product. The attached photos show it. Do not run commands or read files. Answer in English.
 
@@ -61,24 +85,46 @@ extension CopyWriter {
         - Do not guess hidden parts, or materials you cannot see.
         - For characters, animals, dolls and figures, say in the parts how many ears, eyes, arms, legs and feet there are and what the face looks like (eyebrows, nose, mouth, cheek marks). A missing arm or face mark makes it a different product.
         - If the product is a printed box or package, describe the box itself: "one upright printed box". Say that the character is flat printed artwork on the box, never a separate figure.
-        - things: only when the photos show two or more products that differ in design (different characters, colors or shapes), list every one that is fully visible, at most 16. look: that single product in 8 to 20 English words, starting with the features that set it apart from the others (costume, color, pattern, accessory), then its face and parts. Write it as one single object, e.g. "one plush dog wearing a red hooded cape", never as a costume plus a separate animal. photo: number of the attached photo. left, top, right, bottom: its tight bounding box in that photo, 0 to 1000 from the top left corner, including its ring or strap but not its paper tag. Otherwise an empty list. Several views of one product, or parts of one product, are not separate things.
+        - things: only when the photos show two or more products that differ in design (different characters, colors or shapes), list every one that is fully visible, at most 16. look: that single product in 8 to 20 English words, starting with the features that set it apart from the others (costume, color, pattern, accessory), then its face and parts. Write it as one single object, e.g. "one plush dog wearing a red hooded cape", never as a costume plus a separate animal. photo: number of the attached photo. left, top, right, bottom: its tight bounding box in that photo, 0 to 1000 from the top left corner, including its ring or strap but not its paper tag. state: "stands" only if that product is whole, not overlapped by another object, and seen upright from the front or slightly from the side, so that cutting it out and setting it on a table would look natural. "hangs" if it is the same but a plush toy hanging from its ring or strap. "none" for everything else, also for clear glass and other see-through products. If there are no such products, an empty list. Several views of one product, or parts of one product, are not separate things.
         - marked: true if number circles, stickers, price tags, paper tags or other marks were put on or next to the products in the photos.
+        - squat: true only for a jar, glass, cup or tub seen from the side whose height is less than 1.5 times its width. Otherwise false.
+        - fromAbove: true only if the product is one empty or filled cup, mug or pitcher with a handle and the photo looks down into it, so that its side wall is hardly visible. Otherwise false.
+        - printed: exactly one entry for every attached photo, in order, even when the photos show different products. state is about the product in that one photo:
+          "clear": its surface carries printed words a buyer reads (medicine box, supplement box, food pouch, bottle, cosmetic tube, book), the printed front is readable and nothing hides it.
+          "covered": it carries such printed words, but a fruit, hand, prop or other object that is not sold stands in front of it and hides part of it, or the edge of the photo cuts it off. Things behind or beside it do not count.
+          "stands": no such printed words, and the photo shows exactly one product that is whole, upright and seen from the front or slightly from the side at about its own height, so that cutting it out and setting it on a table would look natural (a doll, figure, lamp, standing bag, bottle without words). Never for clear glass or any see-through product, because the old background shows through it; never for a view from above, a flat lay, food, clothes, furniture, several products, or a product held or worn by a person.
+          "hangs": like "stands", but a plush toy that hangs from its ring or strap.
+          "none": no such printed words in any other case, for example clothes, furniture, dishes seen from above, loose capsules.
+          A tiny logo alone does not count as printed words.
+          person: true only if a real live person or a real body part is in that photo. A character, doll or person drawn or printed on the product is not a real person.
+          left, top, right, bottom: 0 to 1000 box tightly around the product with everything sold with it that stands next to it (the box together with its blister pack or sticks), but without people, ingredients or decoration. A stick, pack or bottle in a person's hand is not part of it: leave it out and box only the pack that stands on its own, so that no face, hand or arm is inside the box. All 0 for "none".
         """, schema: Schema.object([("product", Schema.string), ("oneColor", Schema.bool), ("parts", Schema.array(Schema.object([("part", Schema.string), ("share", Schema.integer), ("hex", Schema.string), ("color", Schema.string)]))),
-            ("things", Schema.array(Schema.object([("look", Schema.string), ("photo", Schema.integer), ("left", Schema.integer), ("top", Schema.integer), ("right", Schema.integer), ("bottom", Schema.integer)]))), ("marked", Schema.bool)]), photos: Array(photos.prefix(4))) else { return nil }
+            ("things", Schema.array(Schema.object([("look", Schema.string), ("photo", Schema.integer), ("left", Schema.integer), ("top", Schema.integer), ("right", Schema.integer), ("bottom", Schema.integer), ("state", Schema.string)]))), ("marked", Schema.bool),
+            ("printed", Schema.array(Schema.object([("photo", Schema.integer), ("left", Schema.integer), ("top", Schema.integer), ("right", Schema.integer), ("bottom", Schema.integer), ("state", Schema.string), ("person", Schema.bool)]))), ("fromAbove", Schema.bool), ("squat", Schema.bool)]), photos: Array(photos.prefix(4))) else { return nil }
         // 컵에 든 커피처럼 담긴 것은 상품이 아니다.
         // 넓은 부분부터 적는다. 작은 장식의 색을 앞에 적으면 이미지 모델이 그 색을 넓은 부분에 칠한다.
         let parts = reply.parts.sorted { $0.share > $1.share }.filter { !$0.part.trimmed.isEmpty && !$0.part.lowercased().contains(#/filled|inner|inside|interior|contents|liquid|coffee|drink|beverage|tea\b|water\b/#) }
+        var upright: [Look.Item] = [], hanging: Set<Look.Item> = []
         let items = reply.things.compactMap { thing -> Look.Item? in
             let box = CGRect(left: thing.left, top: thing.top, right: thing.right, bottom: thing.bottom)
                 .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
             guard photos.indices.contains(thing.photo - 1), !thing.look.trimmed.isEmpty, !box.isNull, box.width > 0.03, box.height > 0.03 else { return nil }
             let item = Look.Item(text: thing.look.trimmed, photo: thing.photo - 1, box: box)
             // 자리를 잘못 읽어 배경을 가리키면 쓰지 않는다.
-            return ImageEngine.holdsProduct(photos[item.photo], box) ? item : nil
+            guard ImageEngine.holdsProduct(photos[item.photo], box) else { return nil }
+            if ["stands", "hangs"].contains(thing.state), !reply.marked { upright.append(item) }
+            if thing.state == "hangs" { hanging.insert(item) }
+            return item
         }
-        if !reply.things.isEmpty { CommandLog.note("[상품 여러 개] 읽은 것 \(reply.things.count)개, 쓰는 것 \(items.count)개, 스티커 \(reply.marked)") }
+        if !reply.things.isEmpty { CommandLog.note("[상품 여러 개] 읽은 것 \(reply.things.count)개, 쓰는 것 \(items.count)개, 오릴 것 \(upright.count)개, 스티커 \(reply.marked)") }
         // 절반도 못 찾았으면 자리를 믿을 수 없다.
         let found = items.count * 2 > reply.things.count && items.count > 1
+        func places(_ state: String) -> [Look.Item] { reply.printed.filter { $0.state == state }.compactMap { place -> Look.Item? in
+            let box = CGRect(left: place.left, top: place.top, right: place.right, bottom: place.bottom).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
+            return photos.indices.contains(place.photo - 1) && !box.isNull && box.width > 0.03 && box.height > 0.03 && !(place.person && photos[place.photo - 1].hasFace(in: box)) ? Look.Item(text: "", photo: place.photo - 1, box: box) : nil
+        } }
+        let prints = places("clear")
+        if reply.printed.contains(where: { $0.state != "none" }) { CommandLog.note("[글자 있는 상품] \(reply.printed.map(\.state)), 쓰는 사진 \(prints.map { $0.photo + 1 }), 자리 \((prints + places("stands")).map(\.box))") }
         // 여러 상품이면 대표 상품의 부품을 비워 답할 때가 있다. 그렇다고 버리면 서로 다른 사진을 섞어 그리므로 찾은 상품은 살린다.
         guard !reply.product.trimmed.isEmpty, !parts.isEmpty || found else { return nil }
         // 한 가지 색이면 색 이름을 적지 않는 편이 사진의 색에 더 가깝게 나온다. 같은 색인지는 읽은 색 값의 차이로 정한다.
@@ -97,8 +143,18 @@ extension CopyWriter {
             return part.color.trimmed.replacing(#/(reddish|red|burgundy|maroon|wine)[- ]/#.ignoresCase(), with: "")
         }
         let list = parts.map { one ? $0.part.trimmed : "\($0.share < 10 ? "small accent only: " : "")\($0.part.trimmed), \(name($0))" }.joined(separator: "; ")
-        let text = parts.isEmpty ? "\(reply.product.trimmed): \(items[0].text)." : "\(reply.product.trimmed): \(list)\(one ? "; all in exactly the same color as the reference image" : "")."
+        // 비율을 숫자로 적으면 듣지 않고, 적지 않으면 길쭉하게 그린다.
+        let text = parts.isEmpty ? "\(reply.product.trimmed): \(items[0].text)." : "\(reply.product.trimmed): \(list)\(one ? "; all in exactly the same color as the reference image" : "").\(reply.squat ? " It is low, wide and squat, nearly as wide as it is tall." : "")"
         CommandLog.note("[상품 모습] \(text) \(parts.map(\.hex))")
-        return Look(text: text, color: one && !found ? colors.first : nil, items: found ? items : [], marked: reply.marked)
+        return Look(text: text, color: one && !found ? colors.first : nil, items: found ? items : [], marked: reply.marked, prints: prints, isCovered: prints.isEmpty && reply.printed.contains { $0.state == "covered" }, hasPlain: reply.printed.contains { ["none", "stands", "hangs"].contains($0.state) }, isFromAbove: !found && reply.fromAbove, hanging: found ? hanging : Set(places("hangs")), standing: found ? upright : places("stands").isEmpty ? places("hangs") : places("stands"))
+    }
+}
+
+private extension CGImage {
+    /// 이 자리에 사람 얼굴이 있는지. 상품을 오릴 때 사람까지 잘려 나오지 않게 한다. `box`는 왼쪽 위가 0, 오른쪽 아래가 1이다.
+    func hasFace(in box: CGRect) -> Bool {
+        let request = VNDetectFaceRectanglesRequest()
+        try? VNImageRequestHandler(cgImage: self).perform([request])
+        return (request.results ?? []).contains { box.contains(CGPoint(x: $0.boundingBox.midX, y: 1 - $0.boundingBox.midY)) }
     }
 }

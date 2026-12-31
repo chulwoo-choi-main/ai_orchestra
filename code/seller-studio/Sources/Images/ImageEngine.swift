@@ -3,7 +3,10 @@ import Foundation
 
 /// 이 맥에 설치한 이미지 모델(FLUX.2 klein). 사용 한도가 없고 이 맥 안에서만 만든다. `install-image.sh`가 설치한다.
 enum ImageEngine {
-    struct Job { let scene: String; let space: String; let width: Int; let height: Int; var item: CopyWriter.Look.Item?; var spare = 0; var part: PhotoPart?; var action: Action?; var dark = false }
+    struct Job { let scene: String; let space: String; let width: Int; let height: Int; var item: CopyWriter.Look.Item?; var spare = 0; var part: PhotoPart?; var action: Action?; var dark = false; var person: ShootPerson?
+        /// 글자가 인쇄된 상품. 있으면 상품은 그리지 않고 배경만 그린다.
+        var printed: PrintedProduct.Stage?
+    }
 
     private static var python: URL { Settings.imageEngine.appendingPathComponent("env/bin/python") }
     private static var model: URL { Settings.imageEngine.appendingPathComponent("model") }
@@ -55,6 +58,8 @@ enum ImageEngine {
         private struct Work: Encodable {
             let prompt: String, width: Int, height: Int, references: [String]
             var boxes: [[Double]]?
+            /// 흰 자리는 참고 사진 그대로 두게 하는 그림의 경로.
+            var keep: String?
             var seed = Int.random(in: 1...999_999)
         }
 
@@ -67,6 +72,14 @@ enum ImageEngine {
         /// 그릴 차례에 넣고 번호를 돌려준다.
         func add(_ job: Job, prompt: String) throws -> Int {
             try send(Work(prompt: prompt, width: job.width, height: job.height, references: try references(job)))
+        }
+
+        /// 상품을 놓아 둔 그림(`stage`)에서 배경만 새로 그리게 한다. `cover`는 상품 자리가 흰 그림이다. 두 그림과 그릴 그림의 크기는 모두 같다.
+        func add(stage: CGImage, cover: CGImage, prompt: String) throws -> Int {
+            let url = dir.appendingPathComponent("stage\(count).jpg"), keep = dir.appendingPathComponent("cover\(count).jpg")
+            try stage.jpeg(quality: 0.97)?.write(to: url)
+            try cover.jpeg(quality: 1)?.write(to: keep)
+            return try send(Work(prompt: prompt, width: stage.width, height: stage.height, references: [url.path], keep: keep.path))
         }
 
         /// 사진에서 `boxes`(왼쪽 위가 0, 오른쪽 아래가 1) 자리만 새로 그리게 한다. 나머지는 원본 그대로 돌려받는다.

@@ -22,7 +22,7 @@ extension ImageEngine {
         let scene = scene.replacing(#/(?i),?\s*\b(no|without)( any| visible)* (people|persons?|humans?|hands|faces?|text|labels|logos)( visible)?\b/#) { _ in "" }
             // 비스듬히 찍은 상품을 정면으로 돌리면 안 보이던 뿔이나 눈을 지어낸다. 상품은 참고 사진의 각도를 지킨다.
             .replacing(#/(?i),?\s*\b(straight |close |neck-down |side-)*front(-high| three-quarter)? (view|angle)\b/#) { job.action == .eat ? String($0.output.0) : $0.output.0.contains("neck-down") ? ", neck-down view" : $0.output.0.contains("lose") ? ", close view" : "" }
-        let person = hasPerson(scene)
+        let person = job.person != nil || hasPerson(scene)
         // 흰 배경 사진은 새 장소를 그리라는 말을 빼야 흰 배경이 된다.
         let studio = job.space.contains("pure white")
         let part = job.space.contains("close-up")
@@ -42,13 +42,16 @@ extension ImageEngine {
         let hand = "One natural adult hand with five clearly separated fingers, relaxed simple grip, no other hand and no body in the frame. The product is at its true real-life size next to the hand, its front fully visible."
         // 맛있게 먹는 표정은 얼굴이 보여야 전해진다.
         let eating = "The food stays large, sharp and appetizing in the front. Any person is an ordinary fictional adult with a natural happy expression, the whole face inside the frame, and natural hands. The lifted bite is one single piece of the food in the bowl, with the same shape, color and sauce."
+        // 필터에서 고른 사람은 나이와 표정이 보여야 하므로 얼굴까지 넣는다.
+        let front = "The product stands in the foreground close to the camera, large and sharp, shown from exactly the same side and viewing angle as the reference. Nobody touches it. The person is close behind it on the right side, seen from the waist up. "
+        let chosen = job.person.map { ($0.isWearing ? "" : front) + Self.portrait($0) } ?? ""
         // "사람 얼굴 금지"라고 적으면 인형과 캐릭터의 얼굴까지 지우고, "스티커를 빼라"고 적으면 오히려 스티커를 그린다. 그래서 적지 않는다.
         // "reddish brown"이라고 적으면 갈색을 자주색으로 그린다.
         return """
         \(scene) \(job.space) The product: \(job.item.map { "exactly one single item, \($0.text)." } ?? product) \
         This is the exact product in the reference image: copy its shape, proportions, face, markings, pattern, colors, materials and number of parts without any change\(person ? "" : ", and show it from exactly the same side and viewing angle as the reference"). \
         \(studio ? "Pure white background, white floor, bright even studio light." : "Only the place, background and light are new.") No added text, tags or logos. \
-        \(job.action == .eat ? eating : sized ? grip : isHandOnly(scene) ? hand : tiny && !part ? small : person && !part ? worn : "") \
+        \(job.person != nil ? chosen : job.action == .eat ? eating : sized ? grip : isHandOnly(scene) ? hand : tiny && !part ? small : person && !part ? worn : "") \
         \(job.dark
             ? "Moody low-key realistic premium advertising photograph filling the entire frame: the background is dark with deep soft shadows, while a large soft neutral white light from the front evenly covers the whole product from top to bottom. The product is bright and in its true color, every part clearly separated from the dark background."
             : "Bright, well exposed realistic premium advertising photograph filling the entire frame, the product clearly lit even in evening scenes, natural depth of field, neutral white balance that keeps the true color of the product.")
@@ -57,6 +60,14 @@ extension ImageEngine {
             .replacing(#/\b(key[- ]?(ring|chain))( (toy|charm|figure))?\b/#.ignoresCase()) { _ in "toy charm" }
             // 구슬줄을 "ball chain"이라고 적으면 고리사슬이나 큰 구슬 팔찌를 그린다. 빨간 사슬도 있으므로 은색이라고 읽었을 때만 은색이라고 적는다.
             .replacing(#/\b(short |thin |small )?(silver |metal )*ball[- ]?chain\b/#.ignoresCase()) { "short thin chain of tiny round \($0.output.0.lowercased().contains("silver") ? "silver " : "")beads" }
+    }
+
+    /// 필터에서 고른 사람을 그리게 하는 말.
+    static func portrait(_ person: ShootPerson) -> String {
+        """
+        There is only one person in the whole picture: \(person.english), \(person.act.isEmpty ? person.plainAct : person.act)\(person.isCalm ? ", with a bright pleasant face and a soft natural smile" : ""). A fictional ordinary person clearly looking that age, in modest clothes without any print, nobody else in the background. \
+        The whole head and face are inside the frame with clear empty space above the hair, in focus, realistic skin texture, natural anatomy, natural hands with five fingers.
+        """
     }
 
     private static func english(_ scenes: [String], photos: [CGImage]) async throws -> (String, [String]) {

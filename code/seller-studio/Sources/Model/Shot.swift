@@ -29,8 +29,10 @@ struct PhotoPart: Codable, Hashable, Sendable {
 
 /// 새로 만들 이미지 하나. `text`는 함께 보일 설명, `space`는 글자 자리를 위한 구도.
 /// `solo`는 제품 이미지 만들기의 장면. 등록한 사진으로 대신하지 않고, 떨어지면 같은 장면을 다시 그린다. `dark`는 일부러 어둡게 찍는 장면.
+/// `kept`는 사진 속 상품을 그대로 얹고 배경만 새로 그린 이미지.
+/// `person`은 얼굴까지 보이게 넣을 사람.
 /// `small`은 페이지에 작게 놓이는 이미지, `fixed`는 참고영상의 구도를 지켜야 하는 이미지.
-struct Shot { let key: String; let scene: String; let text: String; let ratio: CGFloat; let space: String; var small = false; var fixed = false; var captioned = false; var part: PhotoPart?; var action: Action?; var solo = false; var dark = false }
+struct Shot { let key: String; let scene: String; let text: String; let ratio: CGFloat; let space: String; var small = false; var fixed = false; var captioned = false; var part: PhotoPart?; var spot: PhotoPart?; var action: Action?; var solo = false; var dark = false; var kept = false; var person: ShootPerson? }
 
 extension Shot {
     /// 이 맥에서 그릴 크기.

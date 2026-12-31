@@ -12,6 +12,8 @@ enum FailedImages {
     /// 시험할 때는 결과를 저장하는 곳을 따라간다.
     nonisolated(unsafe) static var root = Output.root
     static var folder: URL { root.appendingPathComponent(Settings.failedFolder) }
+    /// 제품 이미지를 만들 때 상품명을 적지 않았으면 쓰는 이름.
+    static let untitled = "제품 이미지"
     private static let lock = NSLock()
 
     /// 저장하지 못해도 만들던 작업은 멈추지 않는다.
@@ -35,8 +37,10 @@ enum FailedImages {
         let files = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []).filter { $0.pathExtension == "json" && fm.fileExists(atPath: $0.deletingPathExtension().path + ".jpg") }
         func date(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }
         let recent = files.map { ($0, date($0)) }.sorted { $0.1 > $1.1 }.prefix(200)
-        let records = recent.compactMap { try? JSONDecoder().decode(Record.self, from: Data(contentsOf: $0.0)) }
-        let mine = records.filter { $0.product == product }.prefix(Settings.lessonsSameProduct), others = records.filter { $0.product != product }.prefix(Settings.lessonsOtherProducts)
+        // 인쇄된 글자가 깨진 기록은 이제 사진 속 상품을 그대로 얹어 해결했으므로 배울 것이 없다. 장면만 엉뚱하게 바꾸게 한다.
+        let records = recent.compactMap { try? JSONDecoder().decode(Record.self, from: Data(contentsOf: $0.0)) }.filter { !($0.same < 4 && $0.reason.contains("글자")) }
+        // 상품명을 적지 않은 기록은 어떤 상품인지 모르므로 다른 상품으로 센다.
+        let mine = records.filter { $0.product == product && product != untitled }.prefix(Settings.lessonsSameProduct), others = records.filter { $0.product != product || product == untitled }.prefix(Settings.lessonsOtherProducts)
         func line(_ r: Record) -> String { "- \(r.scene.prefix(220)) → \(r.reason.prefix(120))" }
         return [("같은 상품", Array(mine)), ("다른 상품", Array(others))].filter { !$0.1.isEmpty }.map { "\($0.0):\n" + $0.1.map(line).joined(separator: "\n") }.joined(separator: "\n")
     }

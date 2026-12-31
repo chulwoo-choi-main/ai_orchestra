@@ -15,7 +15,7 @@ enum DetailPrompt {
 
         먼저 정할 것
         - plan: 판매자가 적은 사실마다 하나씩, 이어서 사진에 보이는 특징으로 한두 개. fact(사실), worry(그것이 없을 때 구매자가 겪는 구체적인 불편), change(이 상품을 쓰면 달라지는 점), moment(시간, 장소, 행동이 보이는 순간). 아래 문구는 모두 이 plan에서 뽑아 씁니다.
-        - wear: 사람이 이 상품을 실제로 어떻게 몸에 지니거나 손에 드는지 영어 한 문장으로. 상품 종류에 맞게 씁니다. 예: 백팩은 "worn on an adult's back with both straps over the shoulders, seen from behind", 숄더백은 "hanging from one shoulder at the hip", 옷은 "worn on the upper body", 인형은 "hugged against the chest with both arms", 키링은 "clipped to the strap of a bag", 컵은 "held in both hands at chest height", 음식은 "eaten by a smiling adult with chopsticks"(또는 fork, spoon, hand). 침대, 가구, 가전처럼 지니거나 들지 않는 상품은 빈 문자열.
+        - wear: 사람이 이 상품을 실제로 어떻게 몸에 지니거나 손에 드는지 영어 한 문장으로. 상품 종류에 맞게 씁니다. 예: 백팩은 "worn on an adult's back with both straps over the shoulders, seen from behind", 숄더백은 "hanging from one shoulder at the hip", 옷은 "worn on the upper body", 인형은 "hugged against the chest with both arms", 키링은 "clipped to the strap of a bag", 컵은 "held in both hands at chest height", 음식은 "eaten by a smiling adult with chopsticks"(또는 fork, spoon, hand). 침대, 가구, 가전처럼 지니거나 들지 않는 상품은 빈 문자열. 첨부 사진이 모두 글자가 인쇄된 포장(약이나 영양제 상자, 식품 봉지, 병, 화장품 튜브)인 상품도 빈 문자열이고, 이런 상품은 사진 속 모습 그대로 놓고 배경만 새로 그리므로 모든 장면과 사진 설명(items)을 사람과 손 없이 상품이 놓인 곳과 때로 씁니다.
 
         디자인
         - design.concept: 이 상품만의 콘셉트를 한 문장으로.

@@ -6,6 +6,11 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
     case outdoor = "실외", indoor = "실내", cafe = "카페", studio = "스튜디오"
     case living = "거실", bedroom = "침실", kitchen = "주방", bathroom = "욕실", desk = "서재"
     case hotel = "호텔", forest = "숲", beach = "바다", camping = "캠핑", hanok = "한옥"
+    // 생활 모습. 사람이 나오고 장소도 정해져 있다.
+    case hike = "산행 중 먹기", walk = "산책 중 먹기", knee = "주방에서 무릎 짚기"
+    // 사람
+    case female = "여성", male = "남성"
+    case teens = "10대", twenties = "20대", thirties = "30대", forties = "40대", fifties = "50대", sixties = "60대", seventies = "70대", eighties = "80대"
     // 분위기
     case luxury = "명품", dark = "어두운", bright = "화사한", warm = "따뜻한", minimal = "미니멀"
     case natural = "내추럴", vintage = "빈티지", pastel = "파스텔", vivid = "비비드", sunset = "노을"
@@ -15,10 +20,13 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
     var id: String { rawValue }
 
     static let places: [ShootFilter] = [.outdoor, .indoor, .cafe, .studio, .living, .bedroom, .kitchen, .bathroom, .desk, .hotel, .forest, .beach, .camping, .hanok]
+    static let lives: [ShootFilter] = [.hike, .walk, .knee]
+    static let sexes: [ShootFilter] = [.female, .male]
+    static let ages: [ShootFilter] = [.teens, .twenties, .thirties, .forties, .fifties, .sixties, .seventies, .eighties]
     static let moods: [ShootFilter] = [.luxury, .dark, .bright, .warm, .minimal, .natural, .vintage, .pastel, .vivid, .sunset]
     static let seasons: [ShootFilter] = [.spring, .summer, .autumn, .winter, .christmas, .party]
     /// 화면에 보여 줄 묶음과 순서.
-    static let groups: [(name: String, filters: [ShootFilter])] = [("장소", places), ("분위기", moods), ("계절·행사", seasons)]
+    static let groups: [(name: String, filters: [ShootFilter])] = [("장소", places), ("생활 모습", lives), ("성별", sexes), ("연령대", ages), ("분위기", moods), ("계절·행사", seasons)]
 
     /// `guide`는 AI에게 장면을 부탁할 때 쓰는 설명. `scenes`는 AI가 장면을 정하지 못했을 때 쓰는 장면.
     /// `touch`는 다른 필터의 장면에 이 분위기나 계절을 더하는 말이라 장소에는 없다.
@@ -40,7 +48,7 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
                         ["on a clean white stone kitchen counter, softly blurred plain tile wall behind, bright soft daylight", "on a wooden dining table, softly blurred kitchen shelves behind, soft morning daylight"], "")
         case .bathroom: ("밝고 물기 없는 욕실의 돌 세면대, 원목 선반, 욕조 옆 작은 탁자. 접은 흰 수건. 거울에 비친 모습은 쓰지 않음",
                          ["on a pale stone bathroom counter beside a folded white towel, softly blurred plain tile wall behind, soft daylight", "on a small wooden stool in a bright clean bathroom, softly blurred white bathtub behind, soft daylight"], "")
-        case .desk: ("차분한 서재의 원목 책상, 책장 선반. 덮은 책과 단순한 필기구. 화면과 글자는 보이지 않음",
+        case .desk: ("차분한 서재의 원목 책상, 책이 가득 꽂힌 책장. 덮은 책과 단순한 필기구. 화면과 글자는 보이지 않음",
                      ["on a tidy walnut desk beside one closed plain notebook, softly blurred bookshelf behind, soft window daylight", "on a wooden study shelf beside two plain closed books, plain warm wall behind, soft daylight"], "")
         case .hotel: ("조용한 고급 호텔 객실이나 로비의 돌 탁자, 창가 협탁. 흐린 긴 커튼과 단정한 가구. 상표와 안내판은 쓰지 않음",
                       ["on a round stone table in a calm elegant hotel suite, softly blurred tall curtains behind, soft window daylight", "on a smooth walnut console in a quiet hotel lounge, softly blurred cream armchair behind, soft even light"], "")
@@ -52,6 +60,15 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
                         ["on a low wooden camping table, softly blurred beige canvas tent and trees behind, soft daylight", "on a wooden crate with a folded wool blanket beside it, softly blurred campsite trees behind, soft afternoon daylight"], "")
         case .hanok: ("한국 전통 한옥의 툇마루나 대청마루, 낮은 소반. 뒤로 흰 벽, 밝은 소나무 기둥, 마당과 회색 기와지붕이 흐리게 보임. 일본식 다다미방처럼 보이지 않게 장면에 \"traditional Korean hanok\"과 \"grey curved tiled roof\"를 꼭 적음. 글씨와 병풍 그림은 쓰지 않음",
                       ["on the open wooden porch of a traditional Korean hanok, softly blurred courtyard and grey curved tiled roof behind, soft daylight", "on a low round Korean soban table on the wooden porch of a traditional Korean hanok, softly blurred white wall, pale pine pillars and grey curved tiled roof behind, soft daylight"], "")
+
+        // 사람과 행동은 `ShootPerson`이 적는다. 장면에도 적으면 두 사람을 그린다.
+        case .hike: ("산에 오르다 쉬는 자리. 사람은 등산복 차림에 작은 배낭을 멨고, 챙겨 온 상품을 꺼내 먹는 중. 평평한 바위나 나무 쉼터 탁자, 뒤로 흐린 능선과 나무. 절벽 끝처럼 위험한 곳은 쓰지 않음",
+                     ["on a flat rock at a mountain trail rest spot, softly blurred green ridges behind, soft daylight", "on a wooden table at a mountain shelter, softly blurred pine trees behind, bright daylight"], "")
+        case .walk: ("동네 공원이나 강변 산책로에서 가볍게 걷다 쉬는 중. 사람은 편한 운동복 차림이고, 챙겨 온 상품을 꺼내 먹는 중. 벤치나 낮은 나무 탁자, 뒤로 흐린 나무와 산책길. 등산 장비는 쓰지 않음",
+                     ["on a wooden park bench beside a quiet walking path, softly blurred trees behind, soft morning daylight", "on a low wooden table by a riverside walking path, softly blurred grass and water behind, bright daylight"], "")
+        case .knee: ("집 주방에서 평소처럼 일하다 무릎이 아파 멈춘 순간. 사람은 편한 집 옷 차림으로 의자에 앉아 굽힌 무릎을 두 손으로 감싸고 조금 찡그림. 아픈 무릎과 두 손이 모두 보임. 상품은 앞쪽 식탁에 놓여 있고 사람은 먹거나 들지 않음. 상처, 병원 도구, 무릎이 빨갛게 빛나는 표시는 쓰지 않음",
+                     ["on a wooden kitchen table in the foreground, softly blurred bright home kitchen behind, soft daylight", "on a clean kitchen counter in the foreground, softly blurred bright home kitchen behind, soft daylight"], "")
+        case .female, .male, .teens, .twenties, .thirties, .forties, .fifties, .sixties, .seventies, .eighties: ("", [], "")
 
         case .luxury: ("고급 부티크나 명품 화보 같은 분위기. 대리석, 황동, 짙은 원목, 벨벳 가운데 한두 가지와 차분하고 정돈된 조명. 실제 명품 상표, 로고, 무늬는 쓰지 않음",
                        ["on a polished dark green marble slab with one slim brushed brass tray behind it, elegant boutique setting, soft controlled light", "on a white marble plinth in front of a deep burgundy velvet curtain, elegant boutique setting, soft controlled light", "on a dark walnut table in front of a plain cream paneled wall with one thin brass line, soft controlled light"],
@@ -107,23 +124,27 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
 
     /// 이미지 하나에 섞은 필터. 묶음마다 하나씩 들어간다.
     struct Mix: Hashable, Sendable {
-        var place: ShootFilter?, mood: ShootFilter?, season: ShootFilter?
+        /// `place`에는 장소나 생활 모습이 들어간다.
+        var place: ShootFilter?, mood: ShootFilter?, season: ShootFilter?, sex: ShootFilter?, age: ShootFilter?
         private var all: [ShootFilter] { [place, mood, season].compactMap { $0 } }
         var isDark: Bool { mood == .dark }
-        /// "겨울 어두운 카페"처럼 읽는 이름.
-        var name: String { [season, mood, place].compactMap { $0?.rawValue }.joined(separator: " ") }
+        /// 사람이 나올 이미지에 넣을 사람.
+        var person: ShootPerson? { sex.map { ShootPerson(sex: $0, age: age ?? .forties, action: place.flatMap { ShootFilter.lives.contains($0) ? $0 : nil }) } }
+        /// "겨울 어두운 카페", "60대 여성 산책 중 먹기"처럼 읽는 이름.
+        var name: String { [season, mood, age, sex, place].compactMap { $0?.rawValue }.joined(separator: " ") }
         var guide: String { all.map { "\($0.rawValue): \($0.detail.guide)" }.joined(separator: " / ") }
 
         /// 앞의 필터에서 장면을 고르고 나머지 필터의 느낌을 더한다.
         func plain(_ turn: Int) -> String {
-            let base = all.first ?? .studio, list = base.detail.scenes
+            let base = all.first ?? (person == nil ? .studio : .living), list = base.detail.scenes
             return (["The same product " + list[turn % list.count]] + all.dropFirst().map(\.detail.touch)).joined(separator: ", ")
         }
     }
 
     /// 고른 필터를 이미지마다 고르게 나눈다. 장수가 넉넉하면 고른 필터가 모두 한 번은 나오고, 짝은 한 바퀴 돌 때마다 바뀐다.
     static func mixes(_ chosen: Set<ShootFilter>, count: Int) -> [Mix] {
-        let places = places.filter(chosen.contains), moods = moods.filter(chosen.contains), seasons = seasons.filter(chosen.contains)
+        // 생활 모습에는 장소가 정해져 있어서 장소와 번갈아 쓴다.
+        let places = (places + lives).filter(chosen.contains), sexes = sexes.filter(chosen.contains), ages = ages.filter(chosen.contains), moods = moods.filter(chosen.contains), seasons = seasons.filter(chosen.contains)
         guard !chosen.isEmpty else { return [] }
         func pick(_ list: [ShootFilter], _ i: Int, after others: Int...) -> ShootFilter? {
             guard !list.isEmpty else { return nil }
@@ -132,12 +153,19 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
             return list[(i + shift) % list.count]
         }
         return (0..<max(0, count)).map { i in
-            Mix(place: pick(places, i), mood: pick(moods, i, after: places.count), season: pick(seasons, i, after: places.count, moods.count))
+            let place = pick(places, i), hasPerson = !sexes.isEmpty || !ages.isEmpty || place.map(lives.contains) == true
+            var mix = Mix(place: place, mood: pick(moods, i, after: places.count), season: pick(seasons, i, after: places.count, moods.count))
+            // 성별이나 연령대를 고르지 않았으면 여성과 남성을 번갈아, 장면에 어울리는 나이로 정한다.
+            if hasPerson {
+                mix.sex = pick(sexes, i, after: places.count) ?? Self.sexes[i % 2]
+                mix.age = pick(ages, i, after: places.count, sexes.count) ?? (place == .knee ? .sixties : .forties)
+            }
+            return mix
         }
     }
 
     /// 고른 필터가 모두 나오는 데 필요한 장수.
-    static func needed(_ chosen: Set<ShootFilter>) -> Int { groups.map { $0.filters.filter(chosen.contains).count }.max() ?? 0 }
+    static func needed(_ chosen: Set<ShootFilter>) -> Int { [places + lives, sexes, ages, moods, seasons].map { $0.filter(chosen.contains).count }.max() ?? 0 }
 
     private static func lcm(_ a: Int, _ b: Int) -> Int {
         var (x, y) = (a, b)

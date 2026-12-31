@@ -53,6 +53,11 @@ struct DetailCopy: Codable, Sendable {
     var specs: [Spec]
     var checkItems: [String]
 
+    mutating func putWordsOnTop() {
+        if design.hero == "caption" { design.hero = "poster" }
+        for i in sections.indices where sections[i].layout == "caption" { sections[i].layout = "poster" }
+    }
+
     /// 판매 문구를 모두 같은 방법으로 바꾼다.
     mutating func rewrite(_ f: (_ kind: String, _ text: String) -> String) {
         headline = f("제목", headline); subheadline = f("설명", subheadline); highlights = highlights?.map { f("짧은 장점", $0) }
@@ -91,7 +96,9 @@ struct DetailCopy: Codable, Sendable {
                 s.scenes.enumerated().compactMap { n, scene in
                     if let photos = s.photos, photos.indices.contains(n), photos[n] > 0 { return nil }
                     if let spots = s.spots, spots.indices.contains(n), spots[n].photo > 0 { return nil }
-                    return shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailPage.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
+                    var made = shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailPage.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
+                    if let spots = s.spots, spots.indices.contains(n), spots[n].photo < 0 { made.spot = PhotoPart(photo: -spots[n].photo - 1, box: spots[n].part.box) }
+                    return made
                 }
             }
     }

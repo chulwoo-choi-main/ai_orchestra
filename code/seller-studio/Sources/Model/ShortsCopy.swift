@@ -85,6 +85,8 @@ struct ShortsCopy: Codable, Sendable {
         scenes = kept.map { scenes[$0] }
     }
 
+    mutating func putWordsOnTop() { for i in scenes.indices where ["bottom", "sticker"].contains(scenes[i].layout) && !scenes[i].shows { scenes[i].layout = "full" } }
+
     /// 판매 문구를 모두 같은 방법으로 바꾼다.
     mutating func rewrite(_ f: (_ kind: String, _ text: String) -> String) {
         for i in scenes.indices { scenes[i].label = f("작은 말", scenes[i].label); scenes[i].caption = f("자막", scenes[i].caption); scenes[i].sub = f("작은 설명", scenes[i].sub); scenes[i].narration = f("음성", scenes[i].narration) }
