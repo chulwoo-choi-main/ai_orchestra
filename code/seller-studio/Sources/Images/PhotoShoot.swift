@@ -51,6 +51,7 @@ enum PhotoShoot {
         } else if made.guessed || photos.count == 1 { notes.append("사진에 안 보이는 부분은 AI가 짐작해 그렸을 수 있어요. 실제 상품과 같은지 확인해 주세요.") }
         if mixes.contains(where: { $0.person != nil }) { notes.append("이미지 속 사람은 AI가 지어낸 인물이에요. 실제 구매자나 사용 후기처럼 소개하지 마세요.") }
         if mixes.contains(where: { $0.place == .knee }) { notes.append("영양제 같은 식품은 통증이나 질병이 낫는 것처럼 광고할 수 없어요. 무릎 짚는 이미지에 \"통증 완화\" 같은 말을 함께 쓰지 말고, 의약품이면 광고 심의를 먼저 확인해 주세요.") }
+        if let food = HealthFood(info), food.kind != .general { notes.append("건강기능식품\(food.kind == .unknown ? "이면" : "은") 광고 이미지도 올리기 전에 자율심의를 받아야 해요.") }
         return Result(images: images, notes: notes, folder: try save(images, title: title, root: root))
     }
 
@@ -92,6 +93,7 @@ enum PhotoShoot {
           · 침대, 소파, 의자 같은 가구는 사람이 바로 옆에 서서 가구를 바라보거나, 끝에 걸터앉아 두 손을 무릎에 모은 자세만 적습니다. 눕거나 기대거나 가구를 만지는 자세는 몸과 손이 뒤틀리므로 쓰지 않습니다.
           · 옷은 무늬와 상표가 없는 단정한 일상복이나 그 활동에 맞는 옷입니다.
         - 상품 하나만 주인공입니다. 사람, 손, 동물, 글자, 상표, 화면, 다른 조명은 넣지 않습니다. 소품은 단순한 것 두 개까지만 쓰고 상품보다 작고 흐리게 둡니다. 꽃병, 책더미, 화분처럼 키 큰 소품을 상품 바로 뒤에 두면 상품이 하나 더 그려지므로, 낮은 소품을 옆에 멀리 둡니다. 연필처럼 가늘고 긴 소품도 허공에 떠 보이므로 쓰지 않습니다. 먹는 장면에는 조약돌, 열매, 솔방울처럼 알약이나 음식으로 보이는 작은 소품을 두지 않고 천이나 수건만 둡니다. 배경에는 그곳임을 바로 알 수 있는 것을 하나 꼭 적습니다(서재는 책이 가득 꽂힌 책장, 침실은 침대, 욕실은 타일 벽과 세면대, 주방은 찬장과 싱크대). 같은 종류의 다른 상품은 넣지 않습니다.
+        - \(HealthFood.sceneRule)
         - "어두운" 장면도 배경만 어둡고, 빛은 정면에서 상품 전체를 위부터 아래까지 고르게 비춥니다. 한쪽에서만 비추거나 역광으로 하지 않습니다.
         - 상품의 각도는 적지 않습니다. 상품이 화면에 크게 나오고 배경은 단순하게 흐립니다.
         - 같은 필터가 여러 번 나오면 놓인 곳, 배경색, 소품, 빛의 방향을 서로 뚜렷하게 다르게 합니다.
@@ -109,12 +111,13 @@ enum PhotoShoot {
                 let (scene, plain) = one, act = reply.acts.indices.contains(i) && mixes[i].person != nil ? reply.acts[i].trimmed : ""
                 // 무릎 장면은 선 자세로 그리면 팔이 더 생기거나 무릎이 안 보여서, 늘 앉아서 무릎을 감싼 자세로 그린다.
                 // 장소에도 사람이 적혀 있으면 두 사람을 그린다.
-                let usable = scene.lowercased().hasPrefix("the same") && !scene.contains(#/[가-힣]/#) && (mixes[i].person == nil || !Studio.isTouched(scene))
+                let usable = scene.lowercased().hasPrefix("the same") && !scene.contains(#/[가-힣]/#) && (mixes[i].person == nil || !Studio.isTouched(scene)) && !(reply.edible && HealthFood.isRisky(scene: scene))
                 // 먹는 상품인데 먹는 말을 빼먹은 먹는 장면은 정해 둔 행동으로 바꾼다.
                 let isMissing = reply.edible && [.hike, .walk].contains(mixes[i].place) && !ShootPerson.isEating(act)
                 // 컵처럼 먹을 수 없는 상품으로 마시게 하면 같은 상품을 하나 더 든다.
                 if !reply.edible, ShootPerson.isEating(act) { return Scene(place: usable ? scene.trimmed : plain.place, act: ShootPerson.rest) }
-                return Scene(place: usable ? scene.trimmed : plain.place, act: act.contains(#/[가-힣]/#) || mixes[i].place == .knee || isMissing ? "" : act)
+                if HealthFood(info) != nil, mixes[i].place != .knee, HealthFood.isPosing(act: act) { return Scene(place: usable ? scene.trimmed : plain.place, act: [.hike, .walk].contains(mixes[i].place) ? "" : ShootPerson.rest) }
+                return Scene(place: usable ? scene.trimmed : plain.place, act: act.contains(#/[가-힣]/#) || (reply.edible && HealthFood.isRisky(scene: act)) || mixes[i].place == .knee || isMissing ? "" : act)
             }
             for (i, scene) in scenes.enumerated() { CommandLog.note("[장면 \(i + 1) \(mixes[i].name)] \(scene.place) \(scene.act)") }
             return scenes

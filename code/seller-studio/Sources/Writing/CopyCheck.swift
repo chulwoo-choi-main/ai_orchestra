@@ -11,7 +11,11 @@ extension CopyWriter {
         await then(&copy)
         let (fixes, note) = await fixes(copy.lines.map(\.text), info: info, photos: photos)
         try Task.checkCancellation()
-        copy.rewrite { withoutForeign(withoutGaps(withoutLimit(fixes[$1.trimmed] ?? $1, info: info)), info: info) }
+        let food = HealthFood(info)
+        copy.rewrite { _, text in
+            let text = withoutForeign(withoutGaps(withoutLimit(fixes[text.trimmed] ?? text, info: info)), info: info)
+            return food?.withoutBanned(text) ?? text
+        }
         return (copy, note)
     }
 
@@ -29,7 +33,10 @@ extension CopyWriter {
         // 마지막 장면은 상품명을 따로 보여 주므로 작은 설명에서 되풀이하지 않는다.
         if let last = copy.scenes.indices.last, copy.scenes[last].sub.trimmed == copy.productName.trimmed { copy.scenes[last].detail = "" }
         if copy.youtubeTitle.isEmpty { copy.youtubeTitle = copy.productName }
-        copy.checkItems = note + unsupportedClaims(in: (copy.scenes.map { $0.label + " " + $0.caption + " " + $0.sub + " " + $0.narration } + [copy.youtubeText, copy.instagramText]).joined(separator: "\n"), info: info) + copy.checkItems
+        let food = HealthFood(info)
+        if food?.kind == .functional { copy.addDisclaimer() }
+        let text = text(of: copy)
+        copy.checkItems = (food?.notes(for: text) ?? []) + note + unsupportedClaims(in: text, info: info) + copy.checkItems
         return copy
     }
 
@@ -47,7 +54,9 @@ extension CopyWriter {
         // 표에는 값만 적는다. "흰색으로 보여요"처럼 사진을 보고 짐작한 말은 뺀다.
         copy.specs.removeAll { $0.value.isEmpty || $0.label.isEmpty || $0.value.contains(#/보여요|보입니다|보이는|보임/#) }
         copy.faqs.removeAll { $0.question.isEmpty || $0.answer.isEmpty }
-        copy.checkItems = note + unsupportedClaims(in: text(of: copy), info: info) + copy.checkItems
+        let food = HealthFood(info), text = text(of: copy)
+        if let food { copy.specs = food.complete(copy.specs) }
+        copy.checkItems = (food?.notes(for: text) ?? []) + note + unsupportedClaims(in: text, info: info) + copy.checkItems
         return copy
     }
 }

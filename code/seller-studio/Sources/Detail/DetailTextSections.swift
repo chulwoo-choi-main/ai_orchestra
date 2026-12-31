@@ -38,7 +38,7 @@ extension DetailSections {
     private func compareRows(_ items: [String]) -> String {
         // 왼쪽은 아쉬웠던 점, 오른쪽은 달라지는 점. 항목은 "아쉬운 점 > 달라지는 점" 형식.
         let rows = items.map { $0.split(separator: ">", maxSplits: 1).map { String($0).trimmed } }.filter { $0.count == 2 && !$0.contains("") }
-        return "<div class=\"vs\"><p>이런 점이 아쉬웠다면</p><p>이렇게 달라져요</p>\(rows.map { "<div>\(rich($0[0]))</div><div>\(rich($0[1]))</div>" }.joined())</div>"
+        return "<div class=\"vs\"><p>이런 점이 아쉬웠다면</p><p>이 상품은 이래요</p>\(rows.map { "<div>\(rich($0[0]))</div><div>\(rich($0[1]))</div>" }.joined())</div>"
     }
 
     private func numberRows(_ items: [String]) -> String {

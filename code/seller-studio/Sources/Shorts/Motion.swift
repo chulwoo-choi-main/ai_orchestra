@@ -5,7 +5,10 @@ import Foundation
 enum Motion {
     /// 만들 동영상 하나. `seconds`는 화면에 보일 길이라, 보이지 않을 그림은 만들지 않는다. 가장 길면 약 4초다. `people`은 첫 사진에 사람이나 손이 보이는지다.
     /// `holds`는 끝도 처음 사진으로 묶을지다. 사람이 있거나 따로 시킨 움직임이 없을 때 켜서, 손이 일그러지거나 상품이 돌거나 얼룩이 생기지 않게 한다.
-    struct Clip { let images: [CGImage]; let text: String; let key: String; var people = false; var holds = false; var seconds = Motion.seconds
+    /// `acts`는 사람이 상품을 쓰는 동작인지다. 두 사진은 그 동작의 처음과 끝이다.
+    struct Clip { let images: [CGImage]; let text: String; let key: String; var people = false; var holds = false; var acts = false; var seconds = Motion.seconds
+        /// 화면 위에 그대로 얹을, 사진에서 오린 상품.
+        var product: CGImage?
         /// 모델은 8의 배수에 1을 더한 장수만 만든다. 너무 짧으면 움직임이 급해져서 2초쯤은 만든다.
         var frames: Int { min(Motion.frames, max(25, Int((seconds * Double(Motion.fps) / 8).rounded(.up)) * 8 + 1)) }
         /// 만든 동영상을 기억할 때 쓰는 이름.
@@ -49,10 +52,14 @@ enum Motion {
         let done = batch.finished.filter { n in
             let grown = grewHand(batch.clips[n], batch.files[n])
             if grown { CommandLog.note("[동영상 탈락] \(waiting[n] + 1)번째: 사진에 없던 손이 생김") }
-            return !grown
+            let talking = !grown && isTalking(batch.clips[n], batch.files[n])
+            if talking { CommandLog.note("[동영상 탈락] \(waiting[n] + 1)번째: 사람이 말하는 것처럼 보임") }
+            let intruded = hasIntruder(batch.clips[n], batch.files[n])
+            if intruded { CommandLog.note("[동영상 탈락] \(waiting[n] + 1)번째: 배경에 없던 물건이 생김") }
+            return !grown && !talking && !intruded
         }
         step("동영상 속 상품이 실제와 같은지 확인하고 있어요")
-        let bad = try await wrong(done.map { ($0, batch.files[$0], batch.clips[$0].images.count > 1) }, product: product)
+        let bad = try await wrong(done.map { ($0, batch.files[$0], batch.clips[$0]) }, product: product)
         // 만들다 멈춘 장면은 끝나지 않으므로 채우기를 멈추고, 못 채운 것만 마저 채운다.
         if !batch.isOver { filling.cancel() }
         let filled = await filling.value

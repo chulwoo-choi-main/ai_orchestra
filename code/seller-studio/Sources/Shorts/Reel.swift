@@ -17,8 +17,8 @@ extension ShortsRenderer {
             (self.copy, self.images) = (copy, images)
             for (i, scene) in copy.scenes.enumerated() {
                 let shown = (0..<PhotoUse.perScene).compactMap { images[ShortsCopy.key(i, $0)] }, isLast = i == copy.scenes.count - 1
-                // 실제 사람이 찍힌 등록 사진은 멈춘 채로 둔다.
-                let moves = motion && !shown.isEmpty && !shown.contains { !$0.staged && Motion.holdsPerson($0.image) }
+                // 실제 사람이 찍혔거나 글자가 많은 등록 사진은 멈춘 채로 둔다.
+                let moves = motion && !shown.isEmpty && !shown.contains { !$0.staged && (Motion.holdsPerson($0.image) || Motion.holdsText($0.image)) }
                 let duration = Self.duration(i, of: copy.scenes, voices: voices, photos: shown.count, moves: moves)
                 let builder = SceneBuilder(scene: scene, productName: copy.productName, assets: shown, index: i, isLast: isLast, look: look, start: seconds, duration: duration)
                 builders.append(builder)

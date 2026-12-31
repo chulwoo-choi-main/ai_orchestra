@@ -4,7 +4,7 @@ import AppKit
 /// SellerStudio --cli settings
 /// SellerStudio --cli usage   AI마다 남은 사용 한도를 보여 준다
 /// SellerStudio --cli shorts|detail --photo a.jpg [--photo b.jpg] [--name ..] [--features ..] [--shipping ..]
-///   [--width 860|780] [--out 폴더] [--basic] [--full] [--clean 이물질 지우기] [--staged 연출.jpg] [--no-voice] [--no-music] [--motion 장면을 동영상으로] [--fast 숏폼을 빠르게] [--capcut 캡컷 편집용 파일도 저장] [--voice F1] [--speed 1.0]
+///   [--width 860|780] [--out 폴더] [--basic] [--full] [--clean 이물질 지우기] [--staged 연출.jpg] [--no-voice] [--no-music] [--motion 장면을 동영상으로] [--live 사람이 상품을 쓰는 동영상으로] [--fast 숏폼을 빠르게] [--capcut 캡컷 편집용 파일도 저장] [--voice F1] [--speed 1.0]
 ///   [--reference 참고영상.mp4] [--copy 문구.json [--check 저장한 문구도 사실 확인] [--shuffle 상세페이지 모양만 다시 뽑기]] [--recent "전에 만든 디자인"]
 /// SellerStudio --cli clean --photo a.jpg --out 폴더   사진에서 워터마크와 이물질만 지워 본다
 /// SellerStudio --cli cut --folder 상세페이지폴더 --band 1200-1800 [--band ..] | --restore   상세페이지에서 이 높이(픽셀)를 차례로 제거하거나 처음으로 되돌린다

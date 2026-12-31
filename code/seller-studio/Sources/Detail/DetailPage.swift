@@ -14,7 +14,7 @@ enum DetailPage {
     static func html(copy: DetailCopy, info: ProductInfo, images: [String: Asset], width: Int) -> String {
         let palette = DetailPalette(copy.design), look = copy.design.look ?? .init()
         let parts = story(copy, images: images, palette: palette, look: look, width: width)
-            + [questions(copy, palette), specs(copy, palette), shipping(info, palette), notice(images, palette)]
+            + [questions(copy, palette), specs(copy, palette), shipping(info, palette), notice(info, images, palette)]
         return """
         <!DOCTYPE html>
         <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=\(width)">
@@ -79,7 +79,9 @@ enum DetailPage {
         info.shipping.trimmed.isEmpty ? "" : "<section class=\"ship\" style=\"\(palette.tone(palette.page))\"><h2 class=\"solid\">배송·교환 안내</h2><p>\(HTMLText.esc(info.shipping.trimmed))</p></section>"
     }
 
-    private static func notice(_ images: [String: Asset], _ palette: DetailPalette) -> String {
-        images.values.contains(where: \.staged) ? "<section class=\"notice\" style=\"\(palette.tone(palette.page))\">색감과 세부 모습이 실제 상품과 다를 수 있습니다. 함께 나온 소품은 상품에 포함되지 않습니다.</section>" : ""
+    private static func notice(_ info: ProductInfo, _ images: [String: Asset], _ palette: DetailPalette) -> String {
+        let lines = [HealthFood(info)?.kind == .functional ? "<b>\(HealthFood.disclaimer)</b>" : nil,
+                     images.values.contains(where: \.staged) ? "색감과 세부 모습이 실제 상품과 다를 수 있습니다. 함께 나온 소품은 상품에 포함되지 않습니다." : nil].compactMap { $0 }
+        return lines.isEmpty ? "" : "<section class=\"notice\" style=\"\(palette.tone(palette.page))\">\(lines.joined(separator: "<br>"))</section>"
     }
 }

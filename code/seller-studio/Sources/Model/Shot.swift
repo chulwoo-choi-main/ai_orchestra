@@ -32,13 +32,18 @@ struct PhotoPart: Codable, Hashable, Sendable {
 /// `kept`는 사진 속 상품을 그대로 얹고 배경만 새로 그린 이미지.
 /// `person`은 얼굴까지 보이게 넣을 사람.
 /// `small`은 페이지에 작게 놓이는 이미지, `fixed`는 참고영상의 구도를 지켜야 하는 이미지.
-struct Shot { let key: String; let scene: String; let text: String; let ratio: CGFloat; let space: String; var small = false; var fixed = false; var captioned = false; var part: PhotoPart?; var spot: PhotoPart?; var action: Action?; var solo = false; var dark = false; var kept = false; var person: ShootPerson? }
+struct Shot { let key: String; let scene: String; let text: String; let ratio: CGFloat; let space: String; var small = false; var fixed = false; var captioned = false; var part: PhotoPart?; var spot: PhotoPart?; var action: Action?; var solo = false; var dark = false; var kept = false; var person: ShootPerson?
+    /// 동영상 장면에서 동작을 마친 모습(영어).
+    var ending: String?
+}
 
 extension Shot {
     /// 이 맥에서 그릴 크기.
     var pixels: (Int, Int) {
         // 크기를 키우면 시간이 그만큼 늘어난다. 페이지에 작게 놓이는 사진은 작게 만든다.
         if solo { return (Settings.shootSize, Settings.shootSize) }
+        // 동영상은 이보다 작게 만들어지므로, 두 장씩 그리는 장면은 작게 그려 시간을 줄인다.
+        if ending != nil, ratio < 0.6 { return (512, 912) }
         if small { return ratio < 0.7 ? (512, 816) : ratio < 0.9 ? (560, 704) : (544, 544) }
         return ratio < 0.6 ? (640, 1136) : ratio < 0.7 ? (608, 912) : ratio < 0.9 ? (640, 800) : ratio > 1.1 ? (800, 640) : (704, 704)
     }

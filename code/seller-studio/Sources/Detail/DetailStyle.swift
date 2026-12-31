@@ -97,6 +97,7 @@ enum DetailStyle {
         th{width:200px;font-weight:600;color:var(--mute)}.info td{font-weight:700}
         .ship{padding-top:20px}.ship p{margin-top:28px;white-space:pre-line}
         .notice{padding:40px 60px 64px;font-size:21px;line-height:1.6;color:var(--mute)}
+        .notice b{font-size:26px;color:var(--text)}
         \(shapes(soft: soft, center: center))
         """
     }

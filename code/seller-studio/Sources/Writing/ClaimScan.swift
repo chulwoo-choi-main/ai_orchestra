@@ -3,6 +3,7 @@ import Foundation
 extension CopyWriter {
     /// 판매자가 적지 않은 숫자와 위험한 표현을 찾아 확인할 내용으로 알려 준다.
     static func unsupportedClaims(in text: String, info: ProductInfo) -> [String] {
+        let text = text.replacingOccurrences(of: HealthFood.disclaimer, with: "")
         let source = info.allText
         let plain = source.replacingOccurrences(of: ",", with: "")
         var items: [String] = []

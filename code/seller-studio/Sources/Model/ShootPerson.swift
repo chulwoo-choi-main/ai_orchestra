@@ -5,6 +5,8 @@ struct ShootPerson: Hashable, Sendable {
     let action: ShootFilter?
     /// AI가 상품에 맞게 정한 행동(영어). 비어 있으면 `plainAct`를 쓴다.
     var act = ""
+    /// 상품을 직접 들고 쓰는 동영상 장면인지. 다시 그려도 행동을 바꾸지 않는다.
+    var uses = false
 
     /// "60대 여성"
     var name: String { "\(age.rawValue) \(sex.rawValue)" }
@@ -25,10 +27,11 @@ struct ShootPerson: Hashable, Sendable {
     }
 
     /// 상품을 몸에 메거나 입은 모습인지. 아니면 상품은 사람 앞에 놓인다.
-    var isWearing: Bool { act.contains(#/(?i)\b(product worn|carrying|shoulder|on the feet)\b/#) }
+    var isWearing: Bool { uses || act.contains(#/(?i)\b(product worn|carrying|shoulder|on the feet)\b/#) }
 
     /// 다시 그릴 때는 쉬운 행동으로 바꾼다. 먹지 않는 상품에 먹는 행동을 시키지 않게, 먹는 장면일 때만 바꾼다.
     var simpler: ShootPerson {
+        if uses { return self }
         var person = self
         // 숟가락으로 먹던 음식은 다시 그려도 숟가락으로 먹는다. 손끝으로 먹이면 그릇에 없는 과자를 든다.
         if act.contains(#/(?i)spoon/#) {
@@ -60,8 +63,12 @@ struct ShootPerson: Hashable, Sendable {
     private var isEating: Bool { Self.isEating(act) }
     static func isEating(_ act: String) -> Bool { act.contains(#/(?i)\b(mouth|lips|pill|capsule|bite|eating|spoon|teaspoon|sip|sipping|drinking)\b/#) }
 
-    /// 웃는 얼굴로 그릴 장면인지. 표정을 적지 않으면 시무룩하게 그려진다. 먹는 입과 아픈 얼굴은 그대로 둔다.
-    var isCalm: Bool { action != .knee && !act.isEmpty && !isEating && !act.contains(#/(?i)\bsmil/#) }
+    /// 표정. 적지 않으면 시무룩하게 그려진다. 먹는 입 모양은 바꾸지 않게 눈만 적고, 아픈 얼굴은 그대로 둔다.
+    var mood: String {
+        if action == .knee || act.contains(#/(?i)\bsmil/#) { return "" }
+        if isEating || (act.isEmpty && action != nil) { return ", with bright cheerful eyes and lifted cheeks" }
+        return act.isEmpty ? "" : ", with a bright pleasant face and a soft natural smile"
+    }
 
     /// 검사할 때 알려 주는, 이미지에 꼭 보여야 할 모습.
     var shown: String {

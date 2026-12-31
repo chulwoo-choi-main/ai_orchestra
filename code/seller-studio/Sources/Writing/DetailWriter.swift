@@ -20,6 +20,10 @@ extension CopyWriter {
                 return spot
             } : nil
         }
+        if let food = HealthFood(info) {
+            copy.heroScene = food.safe(scene: copy.heroScene)
+            for i in copy.sections.indices { copy.sections[i].scenes = copy.sections[i].scenes.map(food.safe) }
+        }
         tidy(&copy, photo: photos[0], recent: recent)
         PhotoUse.complete(&copy, count: photos.count)
         // 등록한 사진에 치수 화살표를 그을 수 있으면 크기 그림을 새로 그리지 않는다.
@@ -43,6 +47,9 @@ extension CopyWriter {
         return info.featureLines.filter { !numbers($0).allSatisfy(used.contains) }.map { "적어 주신 정보의 숫자가 페이지에 빠졌어요: \($0)" }
     }
 
+    static func text(of copy: ShortsCopy) -> String {
+        (copy.scenes.map { $0.label + " " + $0.caption + " " + $0.sub + " " + $0.narration } + [copy.youtubeText, copy.instagramText]).joined(separator: "\n")
+    }
     static func text(of copy: DetailCopy) -> String {
         ([copy.headline, copy.subheadline] + (copy.highlights ?? []) + copy.sections.flatMap { [$0.label, $0.title, $0.body] + $0.items }
             + copy.faqs.map { $0.question + " " + $0.answer } + copy.specs.map { $0.label + " " + $0.value }).joined(separator: "\n")

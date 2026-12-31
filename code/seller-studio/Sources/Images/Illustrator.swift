@@ -24,6 +24,13 @@ extension Studio {
             copy.checkItems = made.notes + copy.checkItems
             var images = made.images
             if var short = copy as? ShortsCopy {
+                let dropped = short.dropStill(&images)
+                if dropped > 0 {
+                    // 빠진 자리를 사진으로 채웠다는 알림은 이제 맞지 않는다.
+                    copy.checkItems.removeAll { $0.contains("등록한 사진을 한 번 더 썼어요") || $0.contains("맞지 않아 뺐어요") }
+                    copy.checkItems.insert("사람이 쓰는 장면 \(dropped)개는 상품이나 손이 실제와 달라 보여서 영상에서 뺐어요.", at: 0)
+                    short.checkItems = copy.checkItems
+                }
                 // 새로 그리지 못한 장면은 글자만 남기지 않고 등록한 사진으로 채운다.
                 let empty = short.shots.map(\.key).filter { images[$0] == nil }
                 for (n, key) in empty.enumerated() { images[key] = Asset(image: photos[n % photos.count], staged: false) }
@@ -49,9 +56,13 @@ extension Studio {
                 }()
                 var written = try await compose()
                 let made = try await ready
-                if made.look?.prints.isEmpty == false { written.putWordsOnTop() }
-                let draft = written, product = made.look?.text ?? draft.productEnglish
-                return try await finish(draft) { try await ShotPainter.paint(draft.shots, spares: made.spares, product: product, name: draft.productName, look: made.look, photos: photos, painter: painter, fast: fast, step: step) }
+                let isPrinted = made.look?.prints.isEmpty == false, isFood = HealthFood(info) != nil, isLive = (written as? ShortsCopy)?.isLive == true
+                if isPrinted {
+                    written.putWordsOnTop()
+                    if var short = written as? ShortsCopy, isLive { short.standBehind(food: isFood); if let short = short as? Copy { written = short } }
+                }
+                let draft = written, shots = isPrinted && isFood && !isLive ? withPeople(draft.shots) : draft.shots, product = made.look?.text ?? draft.productEnglish
+                return try await finish(draft) { try await ShotPainter.paint(shots, spares: made.spares, product: product, name: draft.productName, look: made.look, photos: photos, painter: painter, fast: fast, step: step) }
             }
         }
         let draft = try await compose()
@@ -76,14 +87,17 @@ extension Studio {
         }
         if result.isCovered { notes.append("상품이 다른 물건에 가려져 있거나 잘려 있어서, 새 이미지에서는 상품의 글자가 다를 수 있어요. 상품 전체가 보이는 사진을 넣으면 글자를 그대로 옮겨요.") }
         if !result.printed.isEmpty {
-            notes.append("상품에 적힌 글자가 바뀌지 않도록, 새 이미지에서도 사진 속 상품은 그대로 두고 배경만 새로 만들었어요.\(acts.isEmpty ? "" : " 사람이 들거나 쓰는 장면은 상품을 놓은 모습으로 바꿨어요.")")
+            notes.append("상품에 적힌 글자가 바뀌지 않도록, 새 이미지에서도 사진 속 상품은 그대로 두고 배경만 새로 만들었어요.\(acts.isEmpty || result.hasPeople ? "" : " 사람이 들거나 쓰는 장면은 상품을 놓은 모습으로 바꿨어요.")")
+            if result.hasPeople { notes.append("이미지 속 사람은 AI가 지어낸 인물이에요. 실제 구매자나 사용 후기처럼 소개하지 마세요.") }
             if result.printed.contains(where: \.isSmall) { notes.append(PrintedProduct.smallNote) }
+        } else if shots.contains(where: { $0.ending != nil }) {
+            notes.append("영상 속 사람은 AI가 지어낸 인물이에요. 실제 구매자나 사용 후기처럼 소개하지 마세요. 손에 든 상품이 실제와 같은지도 확인해 주세요.")
         } else if result.guessed || photos.count == 1 {
             // 사진이 한 장이면 다른 면은 짐작할 수밖에 없다.
             notes.append("등록한 사진에 안 보이는 부분을 AI가 짐작해 그린 이미지가 있을 수 있어요. 실제 상품과 같은지 확인해 주세요. 옆모습처럼 다른 각도의 사진을 함께 등록하면 더 정확해져요.")
         }
         if result.real.count > result.cropped { notes.append("새로 그린 이미지 \(result.real.count - result.cropped)장이 상품과 달라서, 그 자리에는 등록한 사진을 한 번 더 썼어요.") }
-        let drawn = result.images.map { ($0.key, Asset(image: $0.value, staged: !result.real.contains($0.key))) }
+        let drawn = result.images.map { ($0.key, Asset(image: $0.value, staged: !result.real.contains($0.key), matte: result.mattes[$0.key], ending: result.real.contains($0.key) ? nil : result.endings[$0.key])) }
         return (placed.merging(drawn) { real, _ in real }, notes)
     }
 
@@ -91,6 +105,12 @@ extension Studio {
         /// 사진 속 상품을 그대로 얹었으면 그 상품들.
         var printed: [PrintedProduct] = []
         var isCovered = false
+        /// 상품 곁에 사람을 그린 이미지가 있는지.
+        var hasPeople = false
+        /// 이미지마다 사진 속 상품이 놓인 자리.
+        var mattes: [String: CGImage] = [:]
+        /// 사람이 동작을 마친 모습.
+        var endings: [String: CGImage] = [:]
         /// 글자가 있는 부분을 처음부터 등록한 사진에서 잘라 쓴 수.
         var cropped = 0
     }

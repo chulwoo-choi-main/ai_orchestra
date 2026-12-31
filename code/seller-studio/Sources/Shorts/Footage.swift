@@ -3,6 +3,10 @@ import AppKit
 /// 장면 하나에 보일 화면. 사진이 여러 장이면 차례대로 겹치며 이어진다.
 struct Footage {
     let photos: [CGImage]
+    /// 사진마다 오려 둔 상품. 동영상 위에 그대로 얹어, 상품의 글자가 뭉개지지 않게 한다.
+    let products: [CGImage?]
+    /// 첫 사진 속 사람이 동작을 마친 모습.
+    let ending: CGImage?
     /// 이 장면을 채우는 동영상. 하나마다 그림 파일이 시간 순서대로 들어 있고, 만들지 못한 것은 비어 있어 멈춘 사진을 쓴다.
     var clips: [[URL]] = []
     /// 동영상마다 원래 길이(초).
@@ -19,10 +23,23 @@ struct Footage {
     static let blend = 0.5
 
     /// 첫 사진의 비율에 나머지 사진을 맞춘다. 사진이 바뀌어도 자리가 흔들리지 않는다.
-    init?(_ images: [CGImage], crop: (CGImage) -> CGImage) {
-        guard let first = images.first.map(crop) else { return nil }
-        let ratio = CGFloat(first.width) / CGFloat(first.height)
-        photos = [first] + images.dropFirst().map { $0.filling(ratio) }
+    init?(_ assets: [Asset], ratio: CGFloat, closest: CGFloat) {
+        guard let head = assets.first else { return nil }
+        let area = head.image.productCrop(ratio, closest: closest), first = head.image.cropping(to: area) ?? head.image
+        let own = CGFloat(first.width) / CGFloat(first.height)
+        photos = [first] + assets.dropFirst().map { $0.image.filling(own) }
+        ending = head.ending.flatMap { $0.width == head.image.width && $0.height == head.image.height ? $0 : $0.resized(to: CGSize(width: head.image.width, height: head.image.height)) }?.cropping(to: area)
+        products = [head.matte?.cropping(to: area).flatMap(first.lifted)] + assets.dropFirst().map { _ in nil }
+    }
+
+    /// 움직이는 화면 위에 사진 속 상품을 그대로 얹는다.
+    static func keep(_ product: CGImage?, on frame: CGImage) -> CGImage {
+        guard let product, let ctx = makeContext(product.width, product.height) else { return frame }
+        let area = CGRect(x: 0, y: 0, width: product.width, height: product.height)
+        ctx.interpolationQuality = .high
+        ctx.draw(frame, in: area)
+        ctx.draw(product, in: area)
+        return ctx.makeImage() ?? frame
     }
 
     /// 이 순간에 보일 사진과, 그 위에 겹쳐 나타나는 다음 사진.
@@ -36,7 +53,7 @@ struct Footage {
                 let lead = joined || n == 0 ? 0 : Self.blend, local = max(0, time - Double(n) * each + lead)
                 // 사진 한 장을 움직인 동영상은 원래 빠르기보다 빨라지지 않게 한다.
                 let part = local / (joined ? each : max(each + lead, lengths.indices.contains(n) ? lengths[n] : Motion.seconds))
-                return CGImage.load(clip[min(clip.count - 1, Int(part * Double(clip.count)))]) ?? photos[min(n, photos.count - 1)]
+                return CGImage.load(clip[min(clip.count - 1, Int(part * Double(clip.count)))]).map { Self.keep(joined ? nil : products[n], on: $0) } ?? photos[min(n, photos.count - 1)]
             }
             let left = Double(i + 1) * each - time
             if joined || i + 1 == clips.count || left >= Self.blend { return (frame(i), nil, 0) }
@@ -51,6 +68,15 @@ struct Footage {
 }
 
 private extension CGImage {
+    /// `matte`의 흰 자리만 남긴 그림. 동영상 속 상품이 조금 밀려도 겹쳐 보이지 않게 둘레까지 조금 넓게 남긴다.
+    func lifted(by matte: CGImage) -> CGImage? {
+        let area = CGRect(x: 0, y: 0, width: width, height: height), side = CGFloat(min(width, height))
+        let mask = CIImage(cgImage: matte).clampedToExtent().applyingFilter("CIMorphologyMaximum", parameters: ["inputRadius": side * 0.006])
+            .applyingFilter("CIGaussianBlur", parameters: ["inputRadius": side * 0.003]).cropped(to: area)
+        let cut = CIImage(cgImage: self).applyingFilter("CIBlendWithMask", parameters: ["inputBackgroundImage": CIImage(color: .clear).cropped(to: area), "inputMaskImage": mask])
+        return CIContext().createCGImage(cut, from: area, format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!)
+    }
+
     /// 상품이 잘리지 않게 비율을 맞춘다. 자를 수 없으면 같은 사진을 흐리게 깐 바탕의 가운데에 놓는다.
     func filling(_ ratio: CGFloat) -> CGImage {
         let cut = productCropped(ratio)

@@ -39,7 +39,8 @@ struct PrintedProduct: @unchecked Sendable {
         }
         let centered = space.contains("centered"), side = centered ? 0 : [0, -0.06, 0.06][turn % 3], near = centered ? 1 : [1, 0.86, 0.94, 1, 0.8][turn % 5]
         // 세로로 긴 화면과 위에 글자가 오는 화면은 상품을 아래에 둔다.
-        let (tall, bottom) = Double(width) / Double(height) < 0.6 || space.contains(#/upper third|top edge/#) ? (0.52, 0.88) : space.contains("centered") ? (0.6, 0.8) : (0.68, 0.86)
+        // 숏폼에서 두 줄 자막과 작은 설명이 상품 윗부분에 닿지 않게 한다.
+        let (tall, bottom) = Double(width) / Double(height) < 0.6 ? (0.47, 0.88) : space.contains(#/upper third|top edge/#) ? (0.52, 0.88) : space.contains("centered") ? (0.6, 0.8) : (0.68, 0.86)
         let w = Double(photo.width) / Double(width), h = Double(photo.height) / Double(height), most = min(0.74 / w, tall / h)
         // 작은 사진은 덜 키운다. 너무 키우면 글자가 뭉개져 보인다.
         let scale = max(most * 0.67, min(most, 2.6)) * near
@@ -69,7 +70,12 @@ struct PrintedProduct: @unchecked Sendable {
         func reference() -> CGImage? { picture(max(width, height)) }
 
         /// 상품 자리만 흰 그림. 모델이 이 자리를 건드리지 못하게 한다.
-        func cover() -> CGImage? {
+        func cover() -> CGImage? { cover(width, height) }
+
+        /// 완성한 이미지와 같은 크기로, 상품 자리만 흰 그림.
+        func matte(for image: CGImage) -> CGImage? { cover(image.width, image.height) }
+
+        private func cover(_ width: Int, _ height: Int) -> CGImage? {
             guard let ctx = makeContext(width, height) else { return nil }
             let w = Double(width), h = Double(height)
             ctx.setFillColor(CGColor(gray: 0, alpha: 1))

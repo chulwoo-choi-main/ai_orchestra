@@ -48,7 +48,7 @@ extension CopyWriter {
           - 음식은 음식이 가장 맛있어 보이는 순간(윤기, 김, 한 입 들어 올리기)과 맛있게 먹는 모습을 넣습니다. 사진에 포장만 보이면 내용물의 모양을 지어내지 말고, 포장을 들거나 식탁에서 막 먹으려는 모습으로 합니다.
           - photos: 이 장면에 보여 줄 등록 사진 번호. 새로 그릴 장면과 글자 장면은 빈 배열. \(PhotoUse.rule(photos.count))
           - 이어지는 과정의 사진은 한 장면에 [2, 3]처럼 \(PhotoUse.perScene)장까지 함께 적습니다. 그 장면 안에서 동영상처럼 이어집니다. 과정이 길면 이웃한 장면으로 나눕니다. 서로 관계없는 사진은 장면을 나눕니다.
-        - 판매자가 적지 않은 효능, 맛, 소재, 구성, 후기는 넣지 않습니다. 상품 가격도 넣지 않습니다. 남의 상표나 영상 속 문장을 옮기지 않습니다.
+        - 판매자가 적지 않은 효능, 맛, 소재, 구성, 후기는 넣지 않습니다. 상품 가격도 넣지 않습니다. 남의 상표나 영상 속 문장을 옮기지 않습니다.\(HealthFood(info)?.rules ?? "")
         """
         let schema = Schema.object([("buyer", Schema.string), ("idea", Schema.string), ("learned", Schema.strings),
             ("scenes", Schema.array(Schema.object([("role", Schema.string), ("show", Schema.string), ("say", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("photos", Schema.array(Schema.integer))])))])

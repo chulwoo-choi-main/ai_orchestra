@@ -37,6 +37,9 @@ struct Sidebar: View {
                 Text("적은 내용만 사실로 써요. 크기, 소재, 구성, 관리 방법까지 자세히 적을수록 페이지가 길고 알차져요.").font(.caption).foregroundStyle(.secondary)
                 InfoField(title: "상품명", hint: "예: 데일리 머그컵", text: $model.info.name, lines: 1...1)
                 InfoField(title: "특징 (한 줄에 하나씩)", hint: "예:\n크기 지름 8cm, 높이 9cm\n소재 세라믹\n용량 350ml\n구성 머그컵 1개\n관리 부드러운 수세미로 세척", text: $model.info.features, lines: 7...12)
+                if HealthFood(model.info) != nil {
+                    Text("건강기능식품은 포장에 적힌 기능성 내용, 1일 섭취량, 섭취 시 주의사항을 글자 그대로 적어 주세요. 병이 낫는다는 말이나 후기는 적어도 광고에 쓰지 않아요.").font(.caption).foregroundStyle(.secondary)
+                }
                 InfoField(title: "배송·교환 안내", hint: "적지 않으면 상세페이지에서 빠져요", text: $model.info.shipping, lines: 2...5)
 
                 Label("AI로 만들 때 사진과 상품 정보, 참고영상에서 뽑은 장면 사진이 OpenAI(코덱스)와 Google(안티그래비티)로 전송돼요. 한도가 차면 Anthropic(클로드)으로도 전송돼요. 상품을 찾을 때는 상품명만 Google과 Anthropic으로 전송돼요.", systemImage: "info.circle")

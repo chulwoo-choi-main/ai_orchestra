@@ -11,6 +11,15 @@ extension Motion {
         return (body.results ?? []).contains { $0.confidence > 0.6 } || (face.results ?? []).contains { $0.confidence > 0.6 }
     }
 
+    /// 글자가 여러 군데 적힌 사진인지. 동영상 모델은 작은 글자를 뭉갠다.
+    static func holdsText(_ image: CGImage) -> Bool {
+        let text = VNRecognizeTextRequest()
+        text.recognitionLanguages = ["ko-KR", "en-US"]
+        text.usesLanguageCorrection = false
+        try? VNImageRequestHandler(cgImage: image).perform([text])
+        return (text.results ?? []).filter { ($0.topCandidates(1).first.map { $0.confidence >= 0.3 && $0.string.count >= 2 }) ?? false }.count >= 3
+    }
+
     /// 사진에 보이는 손의 수와, 사람이나 손이 보이는지.
     static func people(_ image: CGImage) -> (hands: Int, any: Bool) {
         let hand = VNDetectHumanHandPoseRequest()
@@ -38,16 +47,31 @@ extension Motion {
         return [0.25, 0.42, 0.58, 0.75, 1].contains { CGImage.load(files[Int(Double(files.count - 1) * $0)]).map { people($0).hands > 0 } ?? false }
     }
 
+    /// 물잔을 들고 가만히 있어야 할 사람이 입을 벌려 말하는 것처럼 보이는지. 영양 상품에서는 먹어 본 사람의 말로 보인다. 맥이 바로 찾는다.
+    static func isTalking(_ clip: Clip, _ files: [URL]) -> Bool {
+        guard clip.people, !clip.acts, clip.product != nil, files.count > 1, let first = files.first.flatMap(CGImage.load).flatMap(mouth) else { return false }
+        return stride(from: 2, to: files.count, by: 3).contains { CGImage.load(files[$0]).flatMap(mouth).map { $0 - first > 0.028 } ?? false }
+    }
+
+    /// 가장 큰 얼굴의 입이 벌어진 높이. 얼굴 높이를 1로 본다.
+    private static func mouth(_ image: CGImage) -> CGFloat? {
+        let request = VNDetectFaceLandmarksRequest()
+        try? VNImageRequestHandler(cgImage: image).perform([request])
+        let face = (request.results ?? []).max { $0.boundingBox.height < $1.boundingBox.height }
+        guard let ys = face?.landmarks?.innerLips?.normalizedPoints.map(\.y), let low = ys.min(), let high = ys.max() else { return nil }
+        return high - low
+    }
+
     /// 상품이 뭉개지거나 다른 물건이 된 동영상의 번호와 까닭. 검사하지 못하면 nil.
-    static func wrong(_ clips: [(number: Int, files: [URL], changes: Bool)], product: String) async throws -> [Int: String]? {
+    static func wrong(_ clips: [(number: Int, files: [URL], clip: Clip)], product: String) async throws -> [Int: String]? {
         struct Reply: Codable { struct Item: Codable { var number: Int; var ok: Bool; var reason: String }; var items: [Item] }
         guard !clips.isEmpty else { return [:] }
-        let sheets = clips.compactMap { sheet($0.files) }
+        let sheets = clips.compactMap { sheet($0.files, $0.clip.product) }
         guard sheets.count == clips.count else { return nil }
         let prompt = """
         광고 영상에 쓸 짧은 동영상을 검사합니다. 첨부 이미지 한 장이 동영상 하나이고, 왼쪽부터 시간 순서대로 뽑은 화면 5개입니다. 명령 실행이나 파일 읽기는 하지 말고 바로 답하세요.
         상품: \(product)
-        \(clips.enumerated().map { "\($0.offset + 1)번: \($0.element.changes ? "판매자가 등록한 사진(맨 왼쪽)에서 다른 등록 사진(맨 오른쪽)으로 변하는 장면. 두 사진의 색과 모양이 다른 것은 판매자가 보여 주려는 변화이므로 괜찮습니다. 가운데 화면 3개만 봅니다" : "맨 왼쪽 화면이 움직이는 장면")" }.joined(separator: "\n"))
+        \(clips.enumerated().map { "\($0.offset + 1)번: \($0.element.clip.acts ? "사람이 상품을 쓰는 동작 장면. 맨 왼쪽이 시작, 맨 오른쪽이 끝이라 팔과 고개와 상품이 움직이고 물잔 같은 소품이 나타나는 것은 괜찮습니다. 손이나 팔이 셋 이상이거나, 손가락이 녹거나, 얼굴이 다른 사람처럼 바뀌거나, 상품의 모양이나 색이 바뀌면 false입니다. 물잔에 든 물이 붉거나 짙은 색이어서 술처럼 보여도 false입니다. 빠른 움직임으로 조금 흐린 것은 괜찮습니다" : $0.element.clip.images.count > 1 ? "판매자가 등록한 사진(맨 왼쪽)에서 다른 등록 사진(맨 오른쪽)으로 변하는 장면. 두 사진의 색과 모양이 다른 것은 판매자가 보여 주려는 변화이므로 괜찮습니다. 가운데 화면 3개만 봅니다" : "맨 왼쪽 화면이 움직이는 장면")" }.joined(separator: "\n"))
         - 맨 왼쪽 화면은 이미 확인을 마쳤으므로 늘 맞습니다. 상품 설명과 달라 보여도 따지지 않습니다. 그 뒤 움직이는 동안 새로 생긴 문제만 봅니다.
         - ok: 새로 생긴 문제가 없으면 true.
         - 다음이면 false: 상품이 뭉개지거나 녹거나 다른 물건이 됨, 맨 왼쪽과 견주어 상품의 색, 무늬, 얼굴, 부품 수가 달라짐, 없던 글자나 로고가 생김, 사람의 얼굴, 입, 손가락이 조금이라도 일그러지거나 뭉개지거나 개수가 달라짐, 손이나 도구가 음식이나 상품과 녹아 붙음, 없던 손이나 사람이 나타남, 상품이 화면에서 거의 사라짐.
@@ -66,8 +90,8 @@ extension Motion {
         } catch is CancellationError { throw CancellationError() } catch { return nil }
     }
 
-    private static func sheet(_ files: [URL]) -> CGImage? {
-        let shots = (0..<5).compactMap { CGImage.load(files[$0 * (files.count - 1) / 4])?.scaled(maxSide: 420) }
+    private static func sheet(_ files: [URL], _ kept: CGImage?) -> CGImage? {
+        let shots = (0..<5).compactMap { CGImage.load(files[$0 * (files.count - 1) / 4]).map { Footage.keep(kept, on: $0) }?.scaled(maxSide: 420) }
         guard shots.count == 5, let ctx = makeContext(shots[0].width * 5, shots[0].height) else { return nil }
         for (i, shot) in shots.enumerated() { ctx.draw(shot, in: CGRect(x: i * shot.width, y: 0, width: shot.width, height: shot.height)) }
         return ctx.makeImage()

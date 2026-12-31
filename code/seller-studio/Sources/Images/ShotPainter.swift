@@ -5,7 +5,7 @@ import Foundation
 struct ShotPainter {
     /// 이미지 한 장이 지금 어디까지 왔는지.
     enum Progress { case queued, redo, checking, done, dropped }
-    enum Event { case drawn(Int, CGImage?), checked([Int], Studio.Review), planned([Int: String]) }
+    enum Event { case drawn(Int, CGImage?), checked([Int], Studio.Review), planned([Int: String]), ended(Int, turn: Int, CGImage?) }
     typealias Group = ThrowingTaskGroup<Event, Error>
 
     let shots: [Shot], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter
@@ -68,9 +68,11 @@ struct ShotPainter {
                 case .planned(let scenes): try await planned(scenes, in: &group)
                 case .drawn(let i, let image): try await drawn(i, image, in: &group)
                 case .checked(let batch, let review): try await checked(batch, review, in: &group)
+                case .ended(let i, let turn, let image): if turn == tries[i] { result.endings[shots[i].key] = image }
                 }
                 check(in: &group)
-                step(Self.progress(states, title: heading))
+                let moving = shots.contains { $0.ending != nil } ? "\n동영상에 쓸, 동작을 마친 모습도 장면마다 한 장씩 더 그려요" : ""
+                step(Self.progress(states, title: heading) + moving)
             }
             return result
         }
@@ -86,7 +88,8 @@ struct ShotPainter {
         // 그리기 어려운 장면을 그린 뒤에 버리지 않도록, 그리기 전에 장면을 모두 살펴 쉬운 장면으로 바꾼다. 그동안 사람도 동작도 없는 쉬운 장면부터 그려 모델이 놀지 않게 한다.
         let kept = shots.indices.filter { jobs[$0].printed != nil }
         group.addTask { [shots, title, product, photos] in
-            if shots.contains(where: \.solo) { return .planned([:]) }
+            // 사람이 쓰는 장면은 사람을 빼거나 얼굴을 가리게 고치지 않는다.
+            if shots.contains(where: \.solo) || (kept.isEmpty && shots.contains { $0.ending != nil }) { return .planned([:]) }
             if kept.isEmpty { return .planned(try await Studio.plan(shots, name: title, product: product, photos: photos)) }
             return .planned(try await Studio.restage(shots, kept, name: title, photos: photos))
         }
@@ -115,6 +118,8 @@ struct ShotPainter {
         } else if let image {
             waiting.append((i, image))
             states[i] = .checking
+            // 검사하는 동안 모델이 놀지 않게, 동작을 마친 모습을 바로 이어 그린다.
+            try await drawEnding(i, from: image, in: &group)
         } else {
             result.reasons.append("이미지를 그리지 못했어요.")
             drop(i)
@@ -127,10 +132,13 @@ struct ShotPainter {
         for (n, i) in batch.enumerated() {
             if let image = review.passed[n] {
                 result.images[shots[i].key] = image
+                if shots[i].person != nil { result.hasPeople = true }
+                result.mattes[shots[i].key] = jobs[i].printed?.matte(for: image)
                 states[i] = .done
                 continue
             }
             result.reasons.append(review.reasons[n] ?? "")
+            result.endings[shots[i].key] = nil
             if i == 0, let near = review.near[n] { result.nearFirst = near }
             // 글자가 있는 상품은 배경만 틀린 것이므로 다시 그리면 대개 살아난다.
             if jobs[i].printed != nil, !shots[i].solo, tries[i] < 3 {
@@ -139,7 +147,8 @@ struct ShotPainter {
                 try await draw(i, in: &group, fix: fix.isEmpty ? jobs[i].scene : fix)
                 continue
             }
-            if fast {
+            // 사람이 쓰는 장면을 사진으로 바꾸면 영상의 뜻이 없어지므로, 빠르게 만들 때도 한 번은 다시 그린다.
+            if fast, shots[i].ending == nil || tries[i] > 1 {
                 if i == 0 || !useReal(i) { drop(i) }
                 continue
             }

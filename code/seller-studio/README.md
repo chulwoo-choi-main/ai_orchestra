@@ -28,6 +28,8 @@
 
 숏폼 결과에서 [캡컷에서 편집]을 누르면 글씨 없는 장면 영상, 음성, 배경음악, 자막을 `results/캡컷`에 숏폼과 같은 이름의 폴더로 저장하고 캡컷을 연다. 여는 앱은 `settings.env`의 `CAPCUT_ID`로 정한다.
 
+사진을 넘기는 대신 사람이 상품을 쓰는 모습으로 숏폼을 만들려면 [사람이 쓰는 영상]을 켠다. 이미지 모델과 동영상 모델이 모두 있어야 한다.
+
 숏폼을 빨리 만들려면 [빠르게 만들기]를 켠다. 새 이미지 수(`FAST_IMAGES`)는 `settings.env`에 있다.
 
 ```bash
@@ -72,8 +74,8 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `Shot`(만들 이미지 하나), `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `DesignHistory`, `Voice`(목소리 목록), `ShootFilter`(제품 이미지 필터), `ShootPerson`(제품 이미지에 나올 사람의 나이, 행동) |
 | `AI` | AI 부르기 | `Assistant`(차례와 이어받기), `Codex`, `Claude`, `Antigravity`, `LocalAI`(이 맥의 AI가 오늘 만든 수), `Usage`(남은 사용량)와 AI마다 읽는 법 `CodexUsage`, `ClaudeUsage`, `AntigravityUsage` |
 | `Market` | 비슷한 상품과 유튜브 영상 비교, 판매 중인 상품 찾기 | `Studio`(비교), `WebSearch`(웹 검색), `MarketStore`(비교 결과를 저장해 다시 쓰기), `ProductSearch`(상품 찾기), `ShopPage`(상품 페이지 열기), `ShopPageReader`(이름, 가격, 이미지 주소 읽기), `ShopImage`(이미지 받기), `Robots`(robots.txt 확인) |
-| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답 받기), `DetailTidy`(상세페이지 답 다듬기), `CopyCheck`(다듬기와 사실 확인의 순서), `Polish`·`PolishPrompt`(말투 다듬기), `FactCheck`(사실 대조), `ClaimScan`(적지 않은 숫자와 표현 찾기), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기), `PhotoUse`(등록한 사진을 빠짐없이 넣기) |
-| `Images` | 이미지 만들기 | `Illustrator`(전체 순서), `PhotoShoot`(필터로 제품 이미지 만들기), `ScenePlan`(장면 미리 검토), `ShotPainter`(그리기와 검사 순서), `ShotDrawing`(장면 하나 그리기), `PrintedProduct`(글자가 인쇄된 상품을 오려 새 배경에 얹기, 부분을 잘라 키우기), `StandingProduct`(위에서 찍은 컵을 먼저 세워 그리기), `ShotFallback`(그리지 않고 채우기), `ImageCheck`(검사), `FailedImages`(떨어진 이미지 기록), `ImageEngine`(이 맥의 모델), `ImagePrompt`(모델에 보내는 말), `ImagePhotos`(모델에 넣을 사진 자르기), `AntigravityImages`(모델이 없을 때) |
+| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답 받기), `DetailTidy`(상세페이지 답 다듬기), `CopyCheck`(다듬기와 사실 확인의 순서), `Polish`·`PolishPrompt`(말투 다듬기), `FactCheck`(사실 대조), `ClaimScan`(적지 않은 숫자와 표현 찾기), `HealthFood`(건강기능식품 광고 규정), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기), `PhotoUse`(등록한 사진을 빠짐없이 넣기) |
+| `Images` | 이미지 만들기 | `Illustrator`(전체 순서), `PhotoShoot`(필터로 제품 이미지 만들기), `FoodPeople`(영양 상품의 먹는 장면에 사람 넣기), `ScenePlan`(장면 미리 검토), `ShotPainter`(그리기와 검사 순서), `ShotDrawing`(장면 하나 그리기), `PrintedProduct`(글자가 인쇄된 상품을 오려 새 배경에 얹기, 부분을 잘라 키우기), `StandingProduct`(위에서 찍은 컵을 먼저 세워 그리기), `ShotFallback`(그리지 않고 채우기), `ImageCheck`(검사), `FailedImages`(떨어진 이미지 기록), `ImageEngine`(이 맥의 모델), `ImagePrompt`(모델에 보내는 말), `ImagePhotos`(모델에 넣을 사진 자르기), `AntigravityImages`(모델이 없을 때) |
 | | 이물질과 워터마크 지우기 | `PhotoCleaner`(순서), `CleanFind`(찾기), `CleanErase`(지우기), `CleanCheck`(확인), `CleanStore`(저장) |
 | `Reference` | 숏폼 참고영상 | `ReferenceVideo`(장면이 바뀌는 때 찾기, 화면 뽑기), `ReferenceOutline`(장면마다 구성 읽기) |
 | `Shorts` | 영상 만들기 | `ShortsRenderer`(시작점), `Reel`(장면 순서와 길이), `ReelMotion`(장면에 동영상 넣기), `SceneBuilder`(장면 구성마다 사진과 글자 놓기), `SceneTypes`(자료형), `Footage`(사진과 동영상을 이어 주기), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `EditParts`(편집 앱용으로 나누어 저장) |
@@ -97,6 +99,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 사진에서 지울 것과 지우지 않을 것, 확인 기준 | `Images/CleanFind`, `Images/CleanCheck` |
 | 캡컷에 넘기는 파일 | `Shorts/EditParts`(나누어 저장), `App/CapCut`(캡컷 열기) |
 | 숏폼에 새 장면 구성 넣기 | `Shorts/SceneBuilder`(배치), `Shorts/ShortsRenderer`(이름과 사진 비율), `Writing/ShortsPrompt`(쓰는 때) |
+| 건강기능식품에 쓸 수 없는 말, 표에 넣는 내용, 판매자 안내 | `Writing/HealthFood` |
 | 이미지 검사 기준 | `Images/ImageCheck`, 통과 점수는 `settings.env` |
 | 다시 그리는 횟수와 순서 | `Images/ShotPainter`, 한 번에 다시 그리는 장수는 `settings.env`의 `REDRAWS` |
 | 화면에 나오는 단계의 이름, 새 단계 넣기 | 그 일을 하는 곳을 `WorkLog.step("이름") { … }`으로 감싼다 |

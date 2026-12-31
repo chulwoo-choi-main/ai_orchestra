@@ -24,7 +24,7 @@ final class AppModel: ObservableObject {
     // MARK: 숏폼과 상세페이지가 함께 쓰는 것
 
     /// 비교와 연출 이미지를 쓸지. 비교 결과는 두 탭이 함께 쓴다.
-    @Published var enhance = true
+    @Published var enhance = true { didSet { if !enhance, live { live = false } } }
     @Published var prep: Prep?
     /// 결과물에서 빼기로 한 이미지.
     @Published var excluded: Set<UUID> = []
@@ -36,7 +36,9 @@ final class AppModel: ObservableObject {
     @Published var speaker = Voice.saved { didSet { speaker.save() } }
     @Published var music = true
     /// 이미지 장면을 동영상으로 움직이게 한다. 다음에 켤 때도 이어 쓴다. 고른 적이 없으면 빠르게 만들 때만 꺼 둔다.
-    @Published var motion = Motion.isInstalled && (UserDefaults.standard.object(forKey: "motion") as? Bool ?? !UserDefaults.standard.bool(forKey: "fast")) { didSet { UserDefaults.standard.set(motion, forKey: "motion") } }
+    @Published var motion = Motion.isInstalled && (UserDefaults.standard.object(forKey: "motion") as? Bool ?? !UserDefaults.standard.bool(forKey: "fast")) { didSet { UserDefaults.standard.set(motion, forKey: "motion"); if !motion, live { live = false } } }
+    /// 사람이 상품을 쓰는 동작으로 숏폼을 채운다. 새 이미지와 동영상이 모두 있어야 하므로 켜면 두 설정도 함께 켠다. 다음에 켤 때도 이어 쓴다.
+    @Published var live = LivePerson.isReady && UserDefaults.standard.bool(forKey: "live") { didSet { UserDefaults.standard.set(live, forKey: "live"); if live { if !motion { motion = true }; if !enhance { enhance = true } } } }
     /// 숏폼을 3~4분에 만든다. 새 비교, 구성안, 다시 그리기를 건너뛴다. 동영상 장면도 켜면 그만큼 더 걸린다. 다음에 켤 때도 이어 쓴다.
     @Published var fast = UserDefaults.standard.bool(forKey: "fast") { didSet { UserDefaults.standard.set(fast, forKey: "fast") } }
     /// 구성을 따라 만들 참고영상.

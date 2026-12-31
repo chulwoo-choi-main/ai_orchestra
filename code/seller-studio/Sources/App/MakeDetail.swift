@@ -23,7 +23,8 @@ extension AppModel {
             let copy = CopyWriter.basicDetail(photos: photos.map(picture), info: info)
             return basic(copy, photos, images: Studio.fallback(copy, photos: real(photos)))
         case .edited:
-            guard let copy = detailCopy else { throw CancellationError() }
+            guard var copy = detailCopy else { throw CancellationError() }
+            copy.checkItems = HealthFood.rechecked(copy.checkItems, text: CopyWriter.text(of: copy), info: info)
             return Draft(copy: copy, images: detailImages, market: prep?.market)
         }
     }

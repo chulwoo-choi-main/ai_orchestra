@@ -82,6 +82,16 @@ enum ImageEngine {
             return try send(Work(prompt: prompt, width: stage.width, height: stage.height, references: [url.path], keep: keep.path))
         }
 
+        /// 그린 이미지(`ending`)에서 사람의 동작만 바꾼 다음 순간을 그리게 한다. `cover`가 있으면 그 자리의 상품은 그대로 둔다.
+        func add(ending image: CGImage, cover: CGImage?, job: Job, prompt: String) throws -> Int {
+            let url = dir.appendingPathComponent("start\(count).jpg"), keep = dir.appendingPathComponent("cover\(count).jpg")
+            let first = image.width == job.width && image.height == job.height ? image : image.resized(to: CGSize(width: job.width, height: job.height)) ?? image
+            try first.jpeg(quality: 0.97)?.write(to: url)
+            try cover?.jpeg(quality: 1)?.write(to: keep)
+            let product = cover == nil ? Array(try references(job).prefix(1)) : []
+            return try send(Work(prompt: prompt, width: job.width, height: job.height, references: [url.path] + product, keep: cover == nil ? nil : keep.path))
+        }
+
         /// 사진에서 `boxes`(왼쪽 위가 0, 오른쪽 아래가 1) 자리만 새로 그리게 한다. 나머지는 원본 그대로 돌려받는다.
         func add(patch photo: CGImage, boxes: [CGRect], prompt: String) throws -> Int {
             let w = Double(photo.width), h = Double(photo.height), scale = min(1.25, (512_000 / (w * h)).squareRoot())

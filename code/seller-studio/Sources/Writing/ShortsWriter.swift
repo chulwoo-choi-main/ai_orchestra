@@ -8,31 +8,38 @@ extension CopyWriter {
     /// 문구와 디자인, 장면마다 새로 만들 이미지를 함께 정한다. `recent`는 최근에 만든 디자인이다.
     /// `outline`이 있으면 장면 수, 순서, 길이, 화면은 참고영상을 따르고 문구만 새로 쓴다.
     /// `fast`면 구성안을 따로 잡지 않고 문구와 한 번에 정하며, 새로 그릴 이미지를 줄인다. `motion`은 이미지 장면을 동영상으로 만들지다.
-    static func shorts(photos: [CGImage], info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline? = nil, fast: Bool = false, motion: Bool = true) async throws -> ShortsCopy {
-        let board = outline == nil && !fast ? try await storyboard(photos: photos, info: info, market: market) : nil
-        let prompt = ShortsPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent, outline: outline, board: board, fast: fast, motion: motion)
-        var copy: ShortsCopy = try await ask(prompt, schema: ShortsPrompt.schema, photos: photos)
-        if let outline, copy.scenes.count != outline.scenes.count { copy = try await ask(prompt, schema: ShortsPrompt.schema, photos: photos) }
+    static func shorts(photos: [CGImage], info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline? = nil, fast: Bool = false, motion: Bool = true, live: Bool = false) async throws -> ShortsCopy {
+        let board = outline == nil && !fast && !live ? try await storyboard(photos: photos, info: info, market: market) : nil
+        let prompt = ShortsPrompt.text(photoCount: photos.count, info: info, market: market, recent: recent, outline: outline, board: board, fast: fast, motion: motion, live: live)
+        var copy: ShortsCopy = try await ask(prompt, schema: ShortsPrompt.schema(live: live), photos: photos)
+        if let outline, copy.scenes.count != outline.scenes.count { copy = try await ask(prompt, schema: ShortsPrompt.schema(live: live), photos: photos) }
         if let note = Assistant.note { copy.checkItems.append(note) }
         if let outline {
             guard copy.scenes.count == outline.scenes.count else { throw AppError("AI가 참고영상의 장면 수를 맞추지 못했어요. 다시 시도해 주세요.") }
             for i in copy.scenes.indices where copy.scenes[i].caption.trimmed.isEmpty { copy.scenes[i].caption = info.name.trimmed.isEmpty ? copy.productName : info.name.trimmed }
         }
         // 쓰는 모습이 빠졌으면 한 번 더 부탁한다. 참고영상을 따를 때는 구성에서 이미 정했다.
-        if outline == nil, !fast, copy.actions < Storyboard.least(copy.scenes.count) {
-            let again: ShortsCopy? = try? await ask(prompt + "\n\n[꼭 고칠 점] 상품을 실제로 쓰거나 먹는 이미지 장면이 모자랐습니다. action이 use나 eat인 이미지 장면을 \(Storyboard.least(copy.scenes.count))개 이상 넣으세요.", schema: ShortsPrompt.schema, photos: photos)
+        if live, outline == nil, copy.scenes.filter(\.isLive).count < 3 {
+            let again: ShortsCopy? = try? await ask(prompt + "\n\n[꼭 고칠 점] 사람이 상품을 쓰는 장면이 모자랐습니다. person을 정하고, 등록 사진을 넣은 장면이 아니면 모두 start와 end를 채우세요.", schema: ShortsPrompt.schema(live: true), photos: photos)
+            if let again, again.scenes.filter(\.isLive).count > copy.scenes.filter(\.isLive).count { copy = again }
+        }
+        if outline == nil, !fast, !live, copy.actions < Storyboard.least(copy.scenes.count) {
+            let again: ShortsCopy? = try? await ask(prompt + "\n\n[꼭 고칠 점] 상품을 실제로 쓰거나 먹는 이미지 장면이 모자랐습니다. action이 use나 eat인 이미지 장면을 \(Storyboard.least(copy.scenes.count))개 이상 넣으세요.", schema: ShortsPrompt.schema(live: live), photos: photos)
             if let again, again.actions > copy.actions { copy = again }
         }
         copy.strategy = board?.notes ?? outline?.notes
         copy.scenes = copy.scenes.filter { !$0.caption.trimmed.isEmpty }.map {
-            .init(layout: $0.layout, label: $0.label.trimmed, caption: $0.caption.trimmed, detail: $0.sub.trimmed, narration: $0.narration.trimmed, visual: $0.visual.trimmed, action: $0.action, photos: $0.photos, motions: $0.motions)
+            .init(layout: $0.layout, label: $0.label.trimmed, caption: $0.caption.trimmed, detail: $0.sub.trimmed, narration: $0.narration.trimmed, visual: $0.visual.trimmed, action: $0.action, photos: $0.photos, motions: $0.motions, start: $0.start?.trimmed, end: $0.end?.trimmed)
         }
         guard copy.scenes.count >= 2 else { throw AppError("AI가 장면을 충분히 만들지 못했어요. 다시 시도해 주세요.") }
         if !info.name.trimmed.isEmpty { copy.productName = info.name.trimmed }
         if let outline { apply(outline, to: &copy) }
+        if let food = HealthFood(info) { for i in copy.scenes.indices { copy.scenes[i].visual = food.safe(scene: copy.scenes[i].visual) } }
+        if live { PhotoUse.gather(&copy, count: photos.count) }
         PhotoUse.complete(&copy, count: photos.count)
         tidy(&copy, photo: photos[0], recent: recent)
-        if fast, outline == nil { PhotoUse.limit(&copy, to: Settings.fastImages, count: photos.count) }
+        if live { copy.settleLive() }
+        if fast, !live, outline == nil { PhotoUse.limit(&copy, to: Settings.fastImages, count: photos.count) }
         return copy
     }
 
@@ -81,6 +88,8 @@ extension CopyWriter {
         for i in copy.scenes.indices {
             var layout = copy.scenes[i].layout
             if !ShortsRenderer.layouts.contains(layout) { layout = "full" }
+            // 사람이 쓰는 장면의 자리는 따로 정한다.
+            if copy.person != nil, copy.scenes[i].isLive { continue }
             if i == 0 {
                 if !ShortsPrompt.openers.contains(layout) { layout = "full" }
                 if let old = recent.last, old.contains("첫 장면 \(layout),"), let n = ShortsPrompt.openers.firstIndex(of: layout) { layout = ShortsPrompt.openers[(n + 1) % ShortsPrompt.openers.count] }

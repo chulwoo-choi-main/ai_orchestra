@@ -1,14 +1,24 @@
 import Foundation
 
 extension ShortsCopy.Scene {
+    /// 사람이 상품을 쓰는 동작을 처음 모습부터 마친 모습까지 이어 움직이게 하는 말.
+    func actionText(_ person: LivePerson?) -> String {
+        let who = person?.sex == "male" ? "A man" : "A woman", motion = motions?.first?.trimmed ?? ""
+        return "\(who) \(motion.isEmpty ? "moves naturally until \(end ?? "")" : motion). Natural smooth unhurried everyday movement. The product keeps its exact shape, colors and markings. Static camera, realistic video, natural light."
+    }
+
     /// 동영상 모델에 보낼 말. `steps`는 몇 번째 사진부터 몇 번째 사진까지인지다.
     /// 새 그림 대신 등록한 사진으로 채운 장면(`filled`)에는 그 그림에 맞춘 움직임을 쓰지 않는다. 사진에 없는 손이나 물건이 생긴다.
     /// 사람이나 손이 보이는 장면(`people`)은 손과 입을 크게 움직이면 일그러지므로, 자세를 지키고 숨 쉬듯 조금만 움직인다.
-    func motionText(_ steps: [Int], filled: Bool, people: Bool) -> (text: String, holds: Bool) {
+    /// `kept`는 사진 속 상품을 동영상 위에 그대로 얹을 장면이다.
+    func motionText(_ steps: [Int], filled: Bool, people: Bool, kept: Bool) -> (text: String, holds: Bool) {
         if people, steps.count == 1 {
-            let life = does == .eat ? "The person holds the bite at the lips with a soft smile, blinks and breathes gently. Thin steam rises slowly." : "The person blinks and breathes gently, soft light moves slowly in the background."
+            // 상품을 얹는 장면의 사람은 먹지 않고 물잔만 들고 있다. 먹는다고 시키면 입을 벌려 말하는 것처럼 보인다.
+            let life = does == .eat && !kept ? "The person holds the bite at the lips with a soft smile, blinks and breathes gently. Thin steam rises slowly." : "The person sits quietly with a closed mouth and the same soft smile, blinks and breathes gently. Soft light moves slowly in the background."
             return ("\(life) The hands keep the same grip and the same place, the fingers do not move. The product stays still and keeps its exact shape, colors and markings. Locked-off static camera. Realistic, calm, natural light.", true)
         }
+        // 사진 속 상품을 위에 그대로 얹을 장면이라 카메라가 움직이면 어긋난다.
+        if kept { return ("Soft light and gentle air move slowly in the background. The product and the surface stay completely still. Locked-off static camera. Realistic product commercial, natural light.", true) }
         let camera = switch guide?.move {
         case "in": "The camera slowly moves closer."
         case "out": "The camera slowly pulls back."

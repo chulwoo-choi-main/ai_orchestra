@@ -25,14 +25,14 @@ extension Studio {
         - 상품은 넓고 평평한 면 위에 올린 사진과 같은 각도로 가만히 놓여 있습니다. 상품의 각도, 여는 모습, 기울인 모습, 가까이 찍은 부분은 적지 않습니다. 쟁반이나 작은 받침에 올리지 않습니다.
         - 사람, 손, 동물은 넣지 않습니다. 사람이 쓰거나 먹는 설명은 그때와 장소를 떠올리게 하는 소품으로 보여 줍니다. 예: 물과 함께 먹는다면 옆에 물 한 잔, 운동 뒤라면 뒤쪽에 흐린 운동 매트.
         - 소품은 단순한 것 두 개까지, 상품보다 작게, 상품에 닿지 않게 옆이나 뒤에 흐리게 둡니다. 글자가 있는 물건, 다른 포장, 낱개 알약, 신체 부위 그림은 넣지 않습니다.
-        - 효능이나 치료 효과를 그림으로 보여 주지 않습니다.
+        - 효능이나 치료 효과를 그림으로 보여 주지 않습니다. \(HealthFood.sceneRule)
         - 장면끼리 장소, 배경색, 빛의 방향이 서로 뚜렷하게 다르게 합니다. 빛은 고르고 부드럽게 씁니다.
         """
         let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("scene", Schema.string)])))])
         do {
             let reply: Reply = try await CopyWriter.ask(prompt, schema: schema, photos: Array(photos.prefix(1)), side: 640)
             var scenes: [Int: String] = [:]
-            for item in reply.items where kept.contains(item.number - 1) && item.scene.lowercased().contains("the same") && !item.scene.contains(#/[가-힣]/#) { scenes[item.number - 1] = item.scene.trimmed }
+            for item in reply.items where kept.contains(item.number - 1) && item.scene.lowercased().contains("the same") && !item.scene.contains(#/[가-힣]/#) && (!HealthFood.isRisky(scene: item.scene) || HealthFood.isRisky(scene: shots[item.number - 1].scene)) { scenes[item.number - 1] = item.scene.trimmed }
             for (i, scene) in scenes.sorted(by: { $0.key < $1.key }) { CommandLog.note("[배경만 그릴 장면 \(i + 1)] \(scene)") }
             return scenes
         } catch is CancellationError { throw CancellationError() } catch { return [:] }
@@ -78,6 +78,7 @@ extension Studio {
         - \(fixed ? "\"close-up\"이라고 적힌 장면은 가까이 찍어 상품이 화면 밖으로 잘린 채로 둡니다. 전체 모습으로 바꾸지 않습니다." : "\"extreme close-up\"은 없는 솔기와 조각을 만들어 내므로 \"close view\"로 바꾸고 상품의 윤곽이 함께 보이게 합니다.")
         - 붐비는 장소는 그곳을 떠올리게 하는 조용한 한 부분으로 바꾸고, 배경은 "plain softly blurred background"처럼 단순하게 씁니다. 지하철역은 빈 벤치와 무늬 없는 타일 벽, 시장은 나무 탁자와 과일로 보여 줍니다. 카드와 카드지갑처럼 작고 납작한 소품은 빼고, 형태가 뚜렷한 소품을 두 개까지만 씁니다.
         - \(fixed ? "" : "장면끼리 장소와 각도가 서로 비슷해지지 않게 합니다. ")새로운 기능이나 구성품을 더하지 않습니다.
+        - \(HealthFood.sceneRule)
         답:
         - items: 모든 장면을 번호 순서대로. number는 대괄호 안의 번호.
         - risk: 실패할 부분을 15자 이내로. 없으면 빈 문자열.

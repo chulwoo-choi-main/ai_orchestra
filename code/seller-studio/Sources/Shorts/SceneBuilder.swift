@@ -110,7 +110,7 @@ extension ShortsRenderer {
 
         // MARK: 사진 놓기
 
-        private func shot(_ ratio: CGFloat, closest: CGFloat = 1) -> Footage? { Footage(assets.map(\.image)) { $0.productCropped(ratio, closest: closest) } }
+        private func shot(_ ratio: CGFloat, closest: CGFloat = 1) -> Footage? { Footage(assets, ratio: ratio, closest: closest) }
 
         /// 화면을 사진으로 채운다.
         @discardableResult private mutating func fill() -> Footage? {

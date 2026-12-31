@@ -5,10 +5,11 @@ import Foundation
 extension CopyWriter {
     // MARK: AI 없이 만들기
 
-    static func basicShorts(photos: [CGImage], info: ProductInfo) -> ShortsCopy {
-        let name = basicName(info)
+    static func basicShorts(photos: [CGImage], info given: ProductInfo) -> ShortsCopy {
+        let info = HealthFood.safe(given), name = basicName(info), food = HealthFood(given)
         var lines = [(name, "\(name), 지금 만나 보세요.")]
-        lines += info.featureLines.prefix(4).map { ($0, $0) }
+        // 기능성 문구는 줄이면 안 되고 자막에는 길어서, 올릴 글에만 넣는다.
+        lines += info.featureLines.filter { food?.functions.contains($0) != true }.prefix(4).map { ($0, $0) }
         while lines.count < min(4, max(3, photos.count)) {
             lines.append(lines.count == 1 ? ("첫눈에 반하는 순간", "보자마자 마음이 가는 데는 이유가 있어요.") : ("가까이 볼수록", "가까이서 볼수록 더 마음에 들 거예요."))
         }
@@ -22,11 +23,13 @@ extension CopyWriter {
             instagramCaption: ([name] + info.featureLines).joined(separator: "\n"),
             hashtags: [name, "상품추천", "쇼핑"], checkItems: missingInfo(info))
         PhotoUse.complete(&copy, count: photos.count)
+        if food?.kind == .functional { copy.addDisclaimer() }
+        copy.checkItems = (food?.notes(for: text(of: copy)) ?? []) + copy.checkItems
         return copy
     }
 
-    static func basicDetail(photos: [CGImage], info: ProductInfo) -> DetailCopy {
-        let name = basicName(info)
+    static func basicDetail(photos: [CGImage], info given: ProductInfo) -> DetailCopy {
+        let info = HealthFood.safe(given), name = basicName(info), food = HealthFood(given)
         let accent = RGB.dominant(in: photos[0]), features = info.featureLines
         let shape = Shape(name)
         var sections: [DetailCopy.Section] = []
@@ -41,8 +44,11 @@ extension CopyWriter {
             productName: name, headline: name, subheadline: "", heroScene: name,
             design: .init(concept: "", background: "#FFFFFF", surface: accent.mixed(.white, 0.9).hex, accent: accent.hex, pop: accent.mixed(.white, 0.62).hex,
                           type: shape.pick(["impact", "friendly", "modern"], 3), shape: shape.pick(["soft", "round", "sharp"], 7), hero: shape.pick(DetailPage.heroLayouts, 5)),
-            sections: sections, faqs: [], specs: features.dropFirst(4).map { .init(label: "특징", value: $0) }, checkItems: missingInfo(info))
+            sections: sections, faqs: [], specs: features.dropFirst(features.count > 1 ? 4 : 0).map { .init(label: "특징", value: $0) }, checkItems: missingInfo(info))
         PhotoUse.complete(&copy, count: photos.count)
+        let text = text(of: copy)
+        if let food { copy.specs = food.complete(copy.specs) }
+        copy.checkItems = (food?.notes(for: text) ?? []) + copy.checkItems
         return copy
     }
 

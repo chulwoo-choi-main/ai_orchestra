@@ -6,8 +6,8 @@ enum ShortsPrompt {
     static let openers = ["full", "bottom", "sticker", "split"]
 
     /// `outline`과 `board`는 둘 중 하나만 온다. 참고영상이 있으면 그 구성을, 없으면 구성안을 따르게 한다.
-    static func text(photoCount: Int, info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline?, board: Storyboard?, fast: Bool = false, motion: Bool = true) -> String {
-        base(photoCount, info, market, recent) + (outline.map(follow) ?? "") + (board.map(order) ?? "") + (fast ? quick(follows: outline != nil, motion: motion) : "")
+    static func text(photoCount: Int, info: ProductInfo, market: MarketReport?, recent: [String], outline: ReferenceOutline?, board: Storyboard?, fast: Bool = false, motion: Bool = true, live: Bool = false) -> String {
+        base(photoCount, info, market, recent) + (outline.map(follow) ?? "") + (board.map(order) ?? "") + (fast ? quick(follows: outline != nil || live, motion: motion) : "") + (live ? LivePrompt.text(photoCount: photoCount, fast: fast, follows: outline != nil) : "")
     }
 
     private static func base(_ photoCount: Int, _ info: ProductInfo, _ market: MarketReport?, _ recent: [String]) -> String {
@@ -115,14 +115,15 @@ enum ShortsPrompt {
         """
     }
 
-    static let schema = Schema.object([
+    /// `live`는 사람이 쓰는 영상이라 나올 사람과 동작도 함께 받는다.
+    static func schema(live: Bool = false) -> String { Schema.object([
         ("productName", Schema.string),
         ("plan", Schema.array(Schema.object(["fact", "worry", "change", "moment"].map { ($0, Schema.string) }))),
         ("design", Schema.object([("concept", Schema.string), ("background", Schema.string), ("accent", Schema.string), ("pop", Schema.string),
                                   ("type", Schema.oneOf(["impact", "elegant", "friendly", "modern"])), ("shape", Schema.oneOf(["sharp", "soft", "round"])),
                                   ("motion", Schema.oneOf(["bold", "playful", "smooth"]))])),
-        ("scenes", Schema.array(Schema.object([("layout", Schema.oneOf(ShortsRenderer.layouts)), ("label", Schema.string), ("caption", Schema.string), ("detail", Schema.string), ("narration", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("photos", Schema.array(Schema.integer)), ("visual", Schema.string), ("motions", Schema.strings)]))),
+        ("scenes", Schema.array(Schema.object([("layout", Schema.oneOf(ShortsRenderer.layouts)), ("label", Schema.string), ("caption", Schema.string), ("detail", Schema.string), ("narration", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("photos", Schema.array(Schema.integer)), ("visual", Schema.string), ("motions", Schema.strings)] + (live ? LivePrompt.acts : [])))),
         ("productEnglish", Schema.string), ("youtubeTitle", Schema.string), ("youtubeDescription", Schema.string), ("instagramCaption", Schema.string),
         ("hashtags", Schema.strings), ("checkItems", Schema.strings),
-    ])
+    ] + (live ? LivePrompt.cast : [])) }
 }

@@ -24,10 +24,14 @@ struct ShortsCopy: Codable, Sendable {
         var photos: [Int]?
         /// 이 장면이 동영상으로 움직이는 모습(영어). 등록한 사진이 여러 장이면 사진마다 하나씩이다.
         var motions: [String]?
+        /// 사람이 쓰는 영상에서 동작을 시작하는 모습과 마친 모습(영어).
+        var start: String?, end: String?
         var shows: Bool { !(photos ?? []).isEmpty }
         var does: Action? { action.flatMap(Action.init) }
         var sub: String { get { detail ?? "" } set { detail = newValue } }
     }
+    /// 사람이 쓰는 영상에 나오는 사람. 다른 영상에는 없다.
+    var person: LivePerson?
     var productName: String
     var design: Design
     var scenes: [Scene]
@@ -58,15 +62,23 @@ struct ShortsCopy: Codable, Sendable {
     var shots: [Shot] {
         scenes.enumerated().compactMap { i, s in
             guard !s.shows, let ratio = ShortsRenderer.imageLayouts[s.layout] else { return nil }
+            if let person, s.isLive, s.guide?.part == nil {
+                let place = ratio < 0.6 ? "Vertical frame: the whole head of the person and the whole product are in the upper half of the frame, the product held high near the shoulders and large." : "The whole head of the person and the whole product are inside the frame."
+                // 책상이 몸을 가로지르거나, 쓰지 않는 팔이 손 없이 접히는 일이 잦다.
+                let space = "\(place) Any table stands in front of the person and hides the body below it completely. A hand that is not used stays relaxed below the frame, out of view."
+                return Shot(key: "\(i)", scene: s.visual, text: text(s), ratio: ratio, space: space, action: s.does, person: person.doing(s.start ?? ""), ending: s.end)
+            }
             // 참고영상을 따를 때는 구도가 장면에 이미 적혀 있으므로, 얼마나 가까이 찍는지만 분명히 한다.
             if let guide = s.guide { return Shot(key: "\(i)", scene: s.visual, text: text(s), ratio: ratio, space: guide.space, fixed: true, part: guide.part, action: s.does) }
-            let space = switch s.layout {
+            // 모서리가 둥근 디자인의 마지막 장면은 이미지를 동그랗게 자른다.
+            let isRound = s.layout == "circle" || (i == scenes.count - 1 && design.shape == "round")
+            let space = switch isRound ? "circle" : s.layout {
             case "full": "Product large in the center and lower part, plain simple background in the upper third."
             case "bottom", "sticker": "Product large in the center and upper part, plain simple surface in the lower third."
             case "circle": "Product large and exactly centered with some background on every side, the scene fills the whole square picture."
             default: "Product large as the hero, fully inside the frame."
             }
-            return Shot(key: "\(i)", scene: s.visual, text: text(s), ratio: ratio, space: space, action: s.does)
+            return Shot(key: "\(i)", scene: s.visual, text: text(s), ratio: isRound ? 1 : ratio, space: space, action: s.does)
         }
     }
 
@@ -79,6 +91,11 @@ struct ShortsCopy: Codable, Sendable {
         if follows { return }
         let kept = scenes.indices.filter { !scenes[$0].narration.trimmed.isEmpty || scenes[$0].shows }
         guard kept.count >= 4, kept.count < scenes.count else { return }
+        keep(kept, &images)
+    }
+
+    /// 이 번호의 장면만 남기고 이미지의 열쇠도 새 번호로 옮긴다.
+    mutating func keep(_ kept: [Int], _ images: inout [String: Asset]) {
         images = Dictionary(uniqueKeysWithValues: kept.enumerated().flatMap { new, old in
             (0..<PhotoUse.perScene).compactMap { step in images[Self.key(old, step)].map { (Self.key(new, step), $0) } }
         })
@@ -91,6 +108,11 @@ struct ShortsCopy: Codable, Sendable {
     mutating func rewrite(_ f: (_ kind: String, _ text: String) -> String) {
         for i in scenes.indices { scenes[i].label = f("작은 말", scenes[i].label); scenes[i].caption = f("자막", scenes[i].caption); scenes[i].sub = f("작은 설명", scenes[i].sub); scenes[i].narration = f("음성", scenes[i].narration) }
         youtubeTitle = f("영상 제목", youtubeTitle); youtubeDescription = f("올릴 글", youtubeDescription); instagramCaption = f("올릴 글", instagramCaption); hashtags = hashtags.map { f("해시태그", $0) }
+    }
+
+    /// 건강기능식품이면 올릴 글 끝에 의약품이 아니라는 안내를 붙인다.
+    mutating func addDisclaimer() {
+        for path in [\ShortsCopy.youtubeDescription, \.instagramCaption] where !self[keyPath: path].contains(HealthFood.disclaimer) { self[keyPath: path] += "\n\n" + HealthFood.disclaimer }
     }
 
     var youtubeText: String { "\(youtubeTitle)\n\n\(youtubeDescription)\n\n\(tagLine)" }
