@@ -5,6 +5,8 @@ struct FilterSection: View {
     @ObservedObject var model: AppModel
     /// 만들기를 누른 뒤에 할 일.
     let started: () -> Void
+    /// 사람이 나오는 이미지는 꼼꼼히 그려서 더 오래 걸린다.
+    private var people: Bool { model.filters.contains { (ShootFilter.lives + ShootFilter.sexes + ShootFilter.ages).contains($0) } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -23,7 +25,7 @@ struct FilterSection: View {
             }
             HStack(spacing: 14) {
                 Stepper("장수 \(model.shootCount)장", value: $model.shootCount, in: 1...Settings.shootMax).monospacedDigit().fixedSize()
-                Text("\(max(1, (20 + model.shootCount * 32) / 60))~\((80 + model.shootCount * 40) / 60)분 걸려요").font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                Text("\(max(1, (20 + model.shootCount * (people ? 65 : 45)) / 60))~\((80 + model.shootCount * (people ? 95 : 65)) / 60)분 걸려요").font(.callout).foregroundStyle(.secondary).monospacedDigit()
                 Spacer()
                 if let blocker = model.shootBlocker { Text(blocker).font(.callout).foregroundStyle(.secondary) }
                 Button("제품 이미지 만들기") {

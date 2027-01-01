@@ -77,11 +77,17 @@ extension ShotPainter {
                 group.addTask { .drawn(i, printed.white()) }
                 return
             }
-            let number = try await painter.add(stage: stage, cover: cover, prompt: ImageEngine.prompt(around: scene, dark: jobs[i].dark, person: jobs[i].person))
+            let prompt = ImageEngine.prompt(around: scene, dark: jobs[i].dark, person: jobs[i].person)
+            let number = try await painter.add(stage: stage, cover: cover, prompt: prompt, hold: 1, quick: fast)
             used[i] = scene
             drawing += 1
             states[i] = tries[i] > 1 ? .redo : .queued
-            group.addTask { [painter] in .drawn(i, try await painter.image(number).flatMap { printed.restored(on: $0) }) }
+            group.addTask { [painter, fast] in
+                if let made = try await painter.image(number).flatMap({ printed.relit(from: $0) }) { return .drawn(i, made) }
+                // 상품의 모양이 달라져 글자를 맞출 수 없으면, 자리를 더 오래 붙들고 한 번 더 그린다.
+                let again = try await painter.add(stage: stage, cover: cover, prompt: prompt, hold: 2, quick: fast)
+                return .drawn(i, try await painter.image(again).flatMap { printed.relit(from: $0) ?? printed.restored(on: $0) })
+            }
             return
         }
         let name = product?.trimmed ?? ""

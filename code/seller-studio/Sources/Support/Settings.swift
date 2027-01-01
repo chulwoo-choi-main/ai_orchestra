@@ -25,6 +25,7 @@ enum Settings {
     static let answerTimeout = TimeInterval(number("ANSWER_TIMEOUT"))
     static let searchTimeout = TimeInterval(number("SEARCH_TIMEOUT"))
     static let antigravityImageTimeout = TimeInterval(number("ANTIGRAVITY_IMAGE_TIMEOUT"))
+    static let imagePeopleSteps = number("IMAGE_PEOPLE_STEPS", in: 1...50)
     static let imageEngineTimeout = TimeInterval(number("IMAGE_ENGINE_TIMEOUT"))
     static let videoEngineTimeout = TimeInterval(number("VIDEO_ENGINE_TIMEOUT"))
     static let voiceEngineTimeout = TimeInterval(number("VOICE_ENGINE_TIMEOUT"))

@@ -60,10 +60,16 @@ enum ImageEngine {
             var boxes: [[Double]]?
             /// 흰 자리는 참고 사진 그대로 두게 하는 그림의 경로.
             var keep: String?
+            /// 상품 자리를 처음 몇 단계까지만 지킬지. 없으면 끝까지 지킨다.
+            var hold: Int?
             var seed = Int.random(in: 1...999_999)
+            /// 그리는 횟수. 없으면 `settings.env`의 `IMAGE_STEPS`번 그린다.
+            var steps: Int?
         }
 
         private func send(_ work: Work) throws -> Int {
+            var work = work
+            if work.prompt.contains(#/(?i)\b(person|woman|man|girl|boy|hands?|fingers?)\b/#) { work.steps = Settings.imagePeopleSteps }
             try JSONEncoder().encode(work).write(to: dir.appendingPathComponent("\(count).json"), options: .atomic)
             count += 1
             return count - 1
@@ -75,11 +81,13 @@ enum ImageEngine {
         }
 
         /// 상품을 놓아 둔 그림(`stage`)에서 배경만 새로 그리게 한다. `cover`는 상품 자리가 흰 그림이다. 두 그림과 그릴 그림의 크기는 모두 같다.
-        func add(stage: CGImage, cover: CGImage, prompt: String) throws -> Int {
+        /// 상품은 `hold`단계까지만 제자리에 붙들고, 그 뒤에는 장면의 빛을 받게 함께 그린다. 끝까지 붙들면 사진관 조명이 그대로 남아 오려 붙인 것처럼 보인다.
+        /// 횟수가 적으면 상품이 빛을 받을 틈이 없으므로, 빠르게 만들 때(`quick`)가 아니면 사람을 그릴 때만큼 그린다.
+        func add(stage: CGImage, cover: CGImage, prompt: String, hold: Int, quick: Bool = false) throws -> Int {
             let url = dir.appendingPathComponent("stage\(count).jpg"), keep = dir.appendingPathComponent("cover\(count).jpg")
             try stage.jpeg(quality: 0.97)?.write(to: url)
             try cover.jpeg(quality: 1)?.write(to: keep)
-            return try send(Work(prompt: prompt, width: stage.width, height: stage.height, references: [url.path], keep: keep.path))
+            return try send(Work(prompt: prompt, width: stage.width, height: stage.height, references: [url.path], keep: keep.path, hold: hold, steps: quick ? nil : Settings.imagePeopleSteps))
         }
 
         /// 그린 이미지(`ending`)에서 사람의 동작만 바꾼 다음 순간을 그리게 한다. `cover`가 있으면 그 자리의 상품은 그대로 둔다.

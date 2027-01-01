@@ -37,6 +37,8 @@ enum PhotoShoot {
                 }
                 // 가려진 글자를 지어내면 틀린 약품 광고가 된다. 오래 그린 뒤에 버리지 않고 바로 알린다.
                 if look?.isCovered == true { throw AppError("상품이 다른 물건에 가려져 있거나 사진 끝에서 잘려서 글자를 그대로 옮길 수 없어요. 상품 전체가 보이는 사진을 올려 주세요. 위의 [상품 찾기]에서 포장까지 똑같은 상품을 찾아 [바로 올리기]를 눌러도 돼요.") }
+                // 글자가 있는 상품을 오려 내지 못하면 글자까지 새로 그리게 되고, 그러면 글자가 틀려 모두 버려진다.
+                if let look, look.cannotCut(in: photos) { throw AppError("올린 사진에서 상품만 깨끗하게 오려 낼 수 없어서 시작하지 않았어요. 흰 배경에 상품만 크게 나온 사진을 한 장 더 올려 주세요. 위의 [상품 찾기]에서 찾아도 돼요.") }
                 return (shots, try await WorkLog.step(drawing) { try await ShotPainter.paint(shots, spares: [], product: look?.text, name: title, look: look, photos: photos, painter: painter, step: step) }, look?.isApart == true)
             }
         } else {
