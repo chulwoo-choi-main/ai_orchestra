@@ -69,18 +69,6 @@ struct FindSection: View {
         }
     }
 
-    private var isFull: Bool { model.photos.count >= Photo.maxCount }
-
-    /// 누르면 제품 사진으로 올리고, 다시 누르면 뺀다.
-    private func addButton(_ image: ShopImage) -> some View {
-        let isAdded = model.isAdded(image)
-        return Button(isAdded ? "올렸어요" : "바로 올리기", systemImage: isAdded ? "checkmark" : "plus") {
-            if isAdded { model.remove(image) } else { model.add([image]) }
-        }
-        .controlSize(.small).tint(isAdded ? .green : nil).disabled(!isAdded && isFull)
-        .help(isAdded ? "다시 누르면 제품 사진에서 빼요" : isFull ? "사진은 \(Photo.maxCount)장까지 올릴 수 있어요" : "내려받지 않고 아래 '제품 사진'에 바로 올려요")
-    }
-
     private func gallery(_ product: FoundProduct) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             if finder.isLoading {
@@ -88,7 +76,7 @@ struct FindSection: View {
             } else {
                 SaveBar(title: "\(product.name) 이미지 \(finder.images.count)장", name: product.name, files: finder.images.map { image in { image.file } }) {
                     Button("모두 바로 올리기", systemImage: "plus") { model.add(finder.images) }
-                        .disabled(isFull || finder.images.allSatisfy(model.isAdded)).help("내려받지 않고 아래 '제품 사진'에 모두 올려요. 사진은 \(Photo.maxCount)장까지예요.")
+                        .disabled(finder.images.allSatisfy(model.isAdded)).help("내려받지 않고 아래 '제품 사진'에 모두 올려요")
                 }
                     .id(product.id)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 120, maximum: 170), spacing: 10)], alignment: .leading, spacing: 12) {
@@ -96,7 +84,7 @@ struct FindSection: View {
                         VStack(spacing: 6) {
                             Tile(image: image.preview, fill: false)
                             Text("\(image.width) x \(image.height)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                            addButton(image)
+                            AddButton(isAdded: model.isAdded(image), add: { model.add([image]) }, remove: { model.remove(image) })
                             SaveButton(name: product.name) { image.file }
                         }
                     }

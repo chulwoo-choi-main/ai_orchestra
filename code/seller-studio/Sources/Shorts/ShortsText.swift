@@ -5,7 +5,7 @@ extension ShortsRenderer {
 
     private static func attributes(_ look: Look, size: CGFloat, color: RGB, shadow: Bool = false) -> [NSAttributedString.Key: Any] {
         var a: [NSAttributedString.Key: Any] = [
-            .font: NSFont(name: look.font, size: size) ?? .systemFont(ofSize: size, weight: .heavy), .foregroundColor: color.ns, .kern: -size * 0.025,
+            .font: look.font(size), .foregroundColor: color.ns, .kern: -size * 0.025,
         ]
         if shadow {
             let s = NSShadow()

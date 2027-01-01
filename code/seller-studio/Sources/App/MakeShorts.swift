@@ -8,7 +8,7 @@ extension AppModel {
         guard !photos.isEmpty, !isBusy else { return }
         let order = ShortsOrder(photos: photos, info: info, voice: voice ? speaker : nil, music: music, motion: motion && source != .basic, live: live && motion && enhance && source == .ai, fast: fast, reference: reference)
         start(\.shortsRun, hasResult: { self.shortsFolder != nil }) { [self] step in
-            var draft = try await shortsDraft(source, order, step)
+            var draft = marked(try await shortsDraft(source, order, step), order.photos)
             try Task.checkCancellation()
             shortsRun.show(order.voice != nil ? "광고 음성을 녹음하고 있어요" : "영상을 만들고 있어요", order.voice != nil ? nil : 0)
             let made = try await Maker.shorts(copy: draft.copy, info: order.info, images: used(draft.images), market: draft.market, voice: order.voice, music: order.music, motion: order.motion,

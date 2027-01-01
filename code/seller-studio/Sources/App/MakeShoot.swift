@@ -12,7 +12,8 @@ extension AppModel {
     /// 올린 사진과 고른 필터로 새 제품 이미지를 만든다.
     func makeShoot() {
         guard shootBlocker == nil else { return }
-        let photos = photos, info = info, filters = filters, count = shootCount
+        // 만든 이미지를 보고 또 만들면 상품이 조금씩 달라지므로, 실제 사진이 있으면 그것만 쓴다.
+        let own = photos.filter { !$0.isMade }, photos = own.isEmpty ? photos : own, info = info, filters = filters, count = shootCount
         start(\.shootRun, hasResult: { self.shoot != nil }) { [self] step in
             let cleaned = try await clean(photos, step: step)
             try Task.checkCancellation()

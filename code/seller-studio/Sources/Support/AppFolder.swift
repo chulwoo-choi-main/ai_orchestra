@@ -5,6 +5,8 @@ import Foundation
 enum AppFolder {
     static let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SellerStudio")
     static func named(_ name: String) -> URL { root.appendingPathComponent(name) }
+    /// 모델 설치를 끝까지 마친 폴더인지. 설치 스크립트가 시작할 때 표시를 두고 마치면 지운다.
+    static func isWhole(_ engine: URL) -> Bool { !FileManager.default.fileExists(atPath: engine.appendingPathComponent(".installing").path) }
 }
 
 extension Data {

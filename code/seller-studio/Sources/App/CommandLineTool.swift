@@ -2,6 +2,7 @@ import AppKit
 
 /// 화면 없이 만드는 테스트용 실행 방법.
 /// SellerStudio --cli settings
+/// SellerStudio --cli setup [--item fonts] [--item voice ..]   필요한 것을 설치한다. `--item`이 없으면 빠진 것을 모두 설치한다. `--list`면 보기만 한다
 /// SellerStudio --cli usage   AI마다 남은 사용 한도를 보여 준다
 /// SellerStudio --cli shorts|detail --photo a.jpg [--photo b.jpg] [--name ..] [--features ..] [--shipping ..]
 ///   [--width 860|780] [--out 폴더] [--basic] [--full] [--clean 이물질 지우기] [--staged 연출.jpg] [--no-voice] [--no-music] [--motion 장면을 동영상으로] [--live 사람이 상품을 쓰는 동영상으로] [--fast 숏폼을 빠르게] [--capcut 캡컷 편집용 파일도 저장] [--voice F1] [--speed 1.0]
@@ -41,6 +42,7 @@ enum CommandLineTool {
         let args = Arguments(list: list)
         switch list.first {
         case "settings": Settings.check()
+        case "setup": try await setup(args)
         case "usage": await usage()
         case "voices": try await voices(args)
         case "cuts": try await cuts(args)
@@ -52,7 +54,7 @@ enum CommandLineTool {
         case "shoot": try await shoot(args)
         case "shorts": try await shorts(args)
         case "detail": try await detail(args)
-        default: throw AppError("할 일을 적어 주세요: settings, usage, shorts, detail, shoot, clean, cut, find, voices, cuts, look, draw")
+        default: throw AppError("할 일을 적어 주세요: settings, setup, usage, shorts, detail, shoot, clean, cut, find, voices, cuts, look, draw")
         }
     }
 }

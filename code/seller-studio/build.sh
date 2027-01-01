@@ -1,5 +1,6 @@
 #!/bin/bash
 # 셀러 스튜디오 앱을 만든다. 결과: dist/셀러 스튜디오.app
+# --check 폴더: 시험용 앱(폴더/check.app). --package 폴더: 다른 맥에 설치할 앱(폴더/셀러 스튜디오.app)
 set -euo pipefail
 cd "$(dirname "$0")"
 WORK=$(mktemp -d)
@@ -11,7 +12,7 @@ SOURCES=()
 while IFS= read -r file; do SOURCES+=("$file"); done < <(find Sources -name "*.swift" | sort)
 swiftc -O -wmo -num-threads 6 -swift-version 5 -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/SellerStudio" "${SOURCES[@]}"
 
-cp settings.env tools/voice.py tools/image.py tools/video.py "$APP/Contents/Resources/"
+cp settings.env install-*.sh tools/voice.py tools/image.py tools/video.py "$APP/Contents/Resources/"
 cp -R tools/voices "$APP/Contents/Resources/voices"
 swift tools/icon.swift "$WORK/icon.png"
 for s in 16 32 128 256 512; do
@@ -35,7 +36,7 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>CFBundleDevelopmentRegion</key><string>ko</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSDocumentsFolderUsageDescription</key><string>만든 숏폼과 상세페이지를 Orchestra의 results 폴더에 저장합니다.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>만든 숏폼과 상세페이지를 저장합니다.</string>
 <key>NSDownloadsFolderUsageDescription</key><string>[다운로드]를 누른 제품 이미지를 다운로드 폴더에 저장합니다.</string>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeName</key><string>이미지</string>
@@ -46,11 +47,12 @@ cat > "$APP/Contents/Info.plist" <<'P'
 </dict></plist>
 P
 # 앱을 다른 곳으로 옮겨도 결과를 저장할 Orchestra 폴더를 찾을 수 있게 적어 둔다.
-plutil -insert OrchestraFolder -string "$(cd ../.. && pwd)" "$APP/Contents/Info.plist"
+[ "${1:-}" = --package ] || plutil -insert OrchestraFolder -string "$(cd ../.. && pwd)" "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP" 2>/dev/null
 # 설정값이 잘못됐으면 여기서 멈추고, 전에 만든 앱은 그대로 둔다.
 "$APP/Contents/MacOS/SellerStudio" --cli settings
 [ "${1:-}" = --check ] && { rm -rf "${2:?}/check.app"; ditto "$APP" "$2/check.app"; echo "시험용: $2/check.app"; exit 0; }
+[ "${1:-}" = --package ] && { ditto "$APP" "${2:?}/셀러 스튜디오.app"; exit 0; }
 rm -rf "dist/셀러 스튜디오.app"
 ditto "$APP" "dist/셀러 스튜디오.app"
 echo "완료: $(pwd)/dist/셀러 스튜디오.app"

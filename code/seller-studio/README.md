@@ -38,6 +38,29 @@
 
 설치 위치는 `~/Library/Application Support/SellerStudio/video`이다.
 
+## 다른 맥에 설치하기
+
+`dist/셀러 스튜디오 설치.pkg` 하나만 옮겨서 더블클릭한다. 만드는 방법은 다음과 같다.
+
+```bash
+./package.sh
+```
+
+설치 파일에는 앱만 들어 있다(약 3MB). 설치를 마치면 앱이 열리고, 빠진 것을 하나씩 인터넷에서 받아 설치한다. 모두 약 18GB이고 작은 것부터 받는다.
+
+| 항목 | 설치하는 곳 | 스크립트 |
+| --- | --- | --- |
+| 프리텐다드 폰트 4종 | `~/Library/Fonts` | `install-fonts.sh` |
+| 클로드, 코덱스, 안티그래비티 | 공식 설치 프로그램이 정한 곳(`~/.local/bin`) | `install-ai.sh` |
+| 음성, 이미지, 동영상 모델 | `~/Library/Application Support/SellerStudio` | `install-voice.sh`, `install-image.sh`, `install-video.sh` |
+
+- 필요한 맥: 애플 실리콘(M1 이상), macOS 14 이상, 저장 공간 약 25GB. 메모리가 16GB보다 작으면 이미지와 동영상 모델은 설치하지 않는다.
+- 이미 있는 것은 건너뛴다. 멈추거나 앱을 꺼도 다음에 이어서 받는다. 왼쪽 아래 [필요한 것 설치]로 창을 다시 연다.
+- AI 로그인은 설치 창의 [로그인]을 눌러 사용자가 직접 한다. 한 곳만 해도 된다.
+- 결과는 홈 폴더의 `셀러스튜디오`에 저장된다.
+- 캡컷은 자동으로 설치하지 않는다. [캡컷에서 편집]을 쓰려면 직접 설치한다.
+- 애플 개발자 인증서로 서명하지 않아서, 인터넷이나 에어드롭으로 옮기면 맥이 처음에 막는다. 한 번 열어 본 뒤 [시스템 설정] > [개인정보 보호 및 보안]에서 [그래도 열기]를 누른다.
+
 ## 다시 빌드
 
 Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려받았을 때는 빌드해야 한다.
@@ -82,6 +105,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | | 사진을 동영상으로 | `Motion`(순서), `MotionBatch`(엔진에 맡기기), `MotionCheck`(검사), `MotionText`(움직임 설명), `Smoother`(매끄럽게) |
 | | 소리 | `Audio`(섞기와 저장), `VoiceRecorder`(광고 음성), `Music`(배경음악), `VoicePreview`(미리 듣기) |
 | `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailPlan`(이야기 순서와 모양 뽑기), `PageCut`(만든 페이지에서 영역을 잘라 내고 고친 구역 붙이기), `TextSheet`(페이지의 글자를 찾아 고치고 다시 그리기), `PageText`(글자의 모양과 자리), `PageRecord`(편집 기록), `DetailWeb`(HTML을 열고 그림으로 바꾸기), `PastPage`(결과 폴더에 있는 전에 만든 페이지), `DetailSections`(사진이 있는 구역), `DetailTextSections`(글만 있는 구역), `DetailParts`(제목, 본문, 사진), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
+| `Setup` | 처음 설치 | `SetupItem`(설치할 것과 설치됐는지), `Installer`(차례로 설치, 멈추기, 이어받기), `SetupView`(설치 창과 AI 로그인) |
 | `Support` | 함께 쓰는 도구 | `Settings`, `Tool`(외부 프로그램 실행), `Output`(저장 이름), `Downloads`(다운로드 폴더에 저장), `AppFolder`(앱이 기억하는 파일의 자리), `ImageTools`(열기, 크기, 저장), `ImageCrop`(상품에 맞춰 자르기), `ImageMeasure`(밝기와 색 재기), `ImageColor`(색 맞추기), `Box`(사진 속 자리), `RGB`, `Clock`(시간 쓰기), `AppError`, `CommandLog`(`--cli`로 시험할 때 남기는 기록) |
 
 자주 하는 일은 이 파일에서 고친다.

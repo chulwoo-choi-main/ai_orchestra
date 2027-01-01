@@ -6,9 +6,14 @@ struct ShootImage: Identifiable, @unchecked Sendable {
     let id = UUID()
     let image: CGImage, name: String
     /// 쇼핑몰의 대표 이미지는 보통 1000px 이상을 권하므로, 그보다 작게 그렸으면 키워 저장한다.
+    var large: CGImage {
+        let side = CGFloat(1000)
+        return image.width < Int(side) ? image.resized(to: CGSize(width: side, height: side)) ?? image : image
+    }
+    /// 상품 사진으로 올렸을 때 같은 이미지인지 알아보는 이름.
+    var digest: String { "made-\(id.uuidString)" }
     var file: (data: Data, ext: String)? {
-        let side = CGFloat(1000), ready = image.width < Int(side) ? image.resized(to: CGSize(width: side, height: side)) ?? image : image
-        return ready.jpeg(quality: 0.95).map { ($0, "jpg") }
+        large.jpeg(quality: 0.95).map { ($0, "jpg") }
     }
 }
 

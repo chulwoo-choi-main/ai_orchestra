@@ -12,24 +12,26 @@ struct Sidebar: View {
                 HStack {
                     Text("상품 사진").font(.headline)
                     Spacer()
-                    Text("\(model.photos.count) / \(Photo.maxCount)").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(model.photos.count)장").foregroundStyle(.secondary).monospacedDigit()
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                     ForEach(Array(model.photos.enumerated()), id: \.element.id) { index, photo in PhotoThumbnail(model: model, photo: photo, index: index) { comparing = photo } }
-                    if model.photos.count < Photo.maxCount {
-                        Button(action: model.pickPhotos) {
-                            VStack(spacing: 4) {
-                                Image(systemName: "plus").font(.title2)
-                                Text("사진 추가").font(.callout)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 90)
-                            .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.5), style: .init(lineWidth: 1, dash: [5])))
-                            .contentShape(Rectangle())
+                    Button(action: model.pickPhotos) {
+                        VStack(spacing: 4) {
+                            Image(systemName: "plus").font(.title2)
+                            Text("사진 추가").font(.callout)
                         }
-                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity, minHeight: 90)
+                        .background(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.5), style: .init(lineWidth: 1, dash: [5])))
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
                 Text("사진을 끌어다 놓아 추가하거나 순서를 바꿀 수 있어요.").font(.caption).foregroundStyle(.secondary)
+
+                if model.photos.count > 10 {
+                    Text("올린 사진은 모두 결과물에 들어가요. 사진이 많을수록 만드는 시간이 늘고 숏폼과 상세페이지가 길어져요.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
 
                 CleanPanel(model: model)
 

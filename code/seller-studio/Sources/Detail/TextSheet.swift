@@ -5,11 +5,13 @@ import Foundation
 @MainActor
 final class TextSheet {
     struct Drawn { let image: CGImage, layout: TextLayout }
-    private struct Opened: Decodable { let texts: [PageText], layouts: [TextLayout] }
+    private struct Opened: Decodable { let texts: [PageText], layouts: [TextLayout], fonts: String }
 
     private let web: DetailWeb
     private(set) var texts: [Int: PageText] = [:]
     private(set) var heights: [Int] = []
+    /// 새로 넣는 글자에 쓰는 페이지 본문의 폰트.
+    private(set) var fonts = ""
     /// 아무것도 고치지 않은 구역의 배치.
     private let base: [TextLayout]
     /// 건강기능식품 페이지면 고친 글에도 쓸 수 없는 말이 있는지 본다.
@@ -23,6 +25,7 @@ final class TextSheet {
         let opened: Opened = try await web.ask(Self.setup)
         guard !opened.texts.isEmpty, opened.layouts.count == heights.count, zip(opened.layouts.map(\.height), heights).allSatisfy({ $1 == nil || $0 == $1 }) else { throw Self.unfit }
         base = opened.layouts
+        fonts = opened.fonts
         self.heights = base.map(\.height)
         texts = Dictionary(uniqueKeysWithValues: opened.texts.map { ($0.id, $0) })
         health = HealthFood(ProductInfo(name: page.deletingPathExtension().lastPathComponent, features: opened.texts.map(\.text).joined(separator: "\n"), shipping: ""))
@@ -101,7 +104,7 @@ final class TextSheet {
         u.parent.insertBefore(u.mark, u.nodes[0]);
         units.set(id, u);
         const color = hex(look.color), accent = em ? hex(getComputedStyle(em).color) : color;
-        texts.push({ id, text: read(u.nodes, look.whiteSpace.startsWith('pre')), size: u.size, color, accent: accent === color ? null : accent, weight: Math.round(+look.fontWeight) || 400, italic: look.fontStyle !== 'normal' });
+        texts.push({ id, text: read(u.nodes, look.whiteSpace.startsWith('pre')), size: u.size, color, accent: accent === color ? null : accent, weight: Math.round(+look.fontWeight) || 400, italic: look.fontStyle !== 'normal', fonts: u.family });
       });
     });
     const build = (text, digits) => text.split('\n').flatMap((line, n) => {
@@ -212,6 +215,6 @@ final class TextSheet {
         return JSON.stringify('<!DOCTYPE html>\n' + page.outerHTML);
       }
     };
-    return JSON.stringify({ texts, layouts: sections.map((_, i) => measure(i)) });
+    return JSON.stringify({ texts, fonts: getComputedStyle(document.body).fontFamily, layouts: sections.map((_, i) => measure(i)) });
     """#
 }

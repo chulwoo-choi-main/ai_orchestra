@@ -90,6 +90,25 @@ extension CommandLineTool {
         print("높이 \(page.height), 붙인 자리 \(page.seams)")
     }
 
+    /// 앱을 처음 켰을 때와 같은 방법으로 설치한다.
+    @MainActor static func setup(_ args: Arguments) async throws {
+        let names = args.values("--item"), wanted = try names.map { name in
+            guard let item = SetupItem(rawValue: name) else { throw AppError("없는 항목이에요: \(name). \(SetupItem.allCases.map(\.rawValue).joined(separator: ", ")) 중에서 골라 주세요.") }
+            return item
+        }
+        if !args.has("--list") {
+            let installer = Installer.shared
+            installer.refresh()
+            let watch = installer.$states.sink { states in
+                print(SetupItem.allCases.compactMap { item in states[item].map { "\(item.rawValue) \($0)" } }.joined(separator: " | "))
+            }
+            defer { watch.cancel() }
+            await installer.install(names.isEmpty ? SetupItem.missing : wanted)
+            if let problem = installer.problem { throw AppError(problem) }
+        }
+        for item in SetupItem.allCases { print("\(item.name): \(item.isInstalled ? "설치됨" : item.fits ? "설치 안 됨" : "이 맥에서 쓸 수 없음")") }
+    }
+
     /// 저장해 둔 결과를 쓰지 않고 새로 지워 본다.
     static func clean(_ args: Arguments) async throws {
         let photos = try args.photos(), folder = args.value("--out")

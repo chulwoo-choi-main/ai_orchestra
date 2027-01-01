@@ -10,8 +10,7 @@ final class DetailRenderer {
         let page = Output.file("html", in: folder)
         try html.write(to: page, atomically: true, encoding: .utf8)
         let (whole, heights) = try await picture(of: page, width: width)
-        // JPG는 한 변이 65,535픽셀을 넘을 수 없다. 아주 긴 페이지는 이은 이미지만 줄이고, 나눈 이미지는 그대로 둔다.
-        try Self.save(whole.height > Self.maxHeight ? whole.fitted(maxSide: CGFloat(Self.maxHeight)) ?? whole : whole, to: Output.file("jpg", in: folder))
+        try Self.save(whole, to: Output.file("jpg", in: folder))
         try slice(whole, heights: heights, to: folder.appendingPathComponent("나눠 올리기"))
     }
 
@@ -42,6 +41,8 @@ final class DetailRenderer {
 
     /// 쇼핑몰 제한을 넘지 않도록 10MB 아래로 저장한다.
     nonisolated static func save(_ image: CGImage, to url: URL) throws {
+        // JPG는 한 변이 65,535픽셀을 넘을 수 없다. 아주 긴 이미지만 줄인다.
+        let image = image.height > maxHeight ? image.fitted(maxSide: CGFloat(maxHeight)) ?? image : image
         for quality in [0.92, 0.85, 0.75, 0.6, 0.45] {
             guard let data = image.jpeg(quality: quality) else { break }
             if data.count < 9_500_000 || quality == 0.45 { return try data.write(to: url) }

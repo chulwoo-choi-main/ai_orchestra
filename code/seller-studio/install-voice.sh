@@ -7,6 +7,8 @@ source ./settings.env
 DIR="${VOICE_ENGINE_DIR/#\~/$HOME}"
 mkdir -p "$DIR/bin"
 cd "$DIR"
+# 끝까지 마치지 못했으면 이 표시가 남아, 앱이 설치되지 않은 것으로 본다. 다시 실행하면 이어서 받는다.
+touch .installing
 export UV_CACHE_DIR="$DIR/cache" UV_PYTHON_INSTALL_DIR="$DIR/python" HF_XET_CACHE="$DIR/cache/xet"
 [ -x bin/uv ] || curl -LsSf https://astral.sh/uv/$UV_VERSION/install.sh | UV_UNMANAGED_INSTALL="$DIR/bin" sh
 [ -x env/bin/python ] || bin/uv venv --managed-python --python "$PYTHON_VERSION" env
@@ -15,4 +17,5 @@ env/bin/hf download "$VOICE_MODEL" LICENSE config.json voice_styles/{F,M}{1,2,3,
   onnx/tts.json onnx/unicode_indexer.json onnx/duration_predictor.onnx onnx/text_encoder.onnx onnx/vector_estimator.onnx onnx/vocoder.onnx \
   --revision "$VOICE_REVISION" --local-dir model
 rm -rf cache
+rm -f .installing
 echo "완료: $DIR"

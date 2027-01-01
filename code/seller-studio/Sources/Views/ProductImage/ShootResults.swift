@@ -31,15 +31,21 @@ struct ShootResults: View {
     private func done(_ shoot: PhotoShoot.Result) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeading(text: "4. 만든 이미지", hint: run.took.map { "걸린 시간 \(clock(max(1, $0)))" } ?? "")
-            SaveBar(title: "\(shoot.images.count)장", name: name, files: shoot.images.map { one in { one.file } }) {}.id(shoot.folder)
+            SaveBar(title: "\(shoot.images.count)장", name: name, files: shoot.images.map { one in { one.file } }) {
+                let isAdded = shoot.images.allSatisfy(model.isAdded)
+                Button(isAdded ? "모두 올렸어요" : "모두 바로 올리기", systemImage: isAdded ? "checkmark" : "plus") { model.add(shoot.images) }
+                    .disabled(isAdded).help("내려받지 않고 '상품 사진'에 모두 올려요. 숏폼과 상세페이지에 바로 쓸 수 있어요.")
+            }
+            .id(shoot.folder)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 260), spacing: 12)], alignment: .leading, spacing: 16) {
                 ForEach(shoot.images) { one in
                     VStack(spacing: 8) {
                         Button { large = one } label: { Tile(image: one.image) }.buttonStyle(.plain).accessibilityLabel("\(one.name) 이미지 크게 보기").help("크게 보기")
-                        HStack {
-                            Text(one.name).font(.callout)
-                            Spacer()
+                        Text(one.name).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 6) {
+                            AddButton(isAdded: model.isAdded(one), add: { model.add([one]) }, remove: { model.remove(one) })
                             SaveButton(name: name) { one.file }
+                            Spacer(minLength: 0)
                         }
                     }
                 }

@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 
 /// 장면을 그리는 데 쓰는 자료형.
 extension ShortsRenderer {
@@ -18,13 +18,15 @@ extension ShortsRenderer {
         }
 
         var radius: CGFloat { shape == "sharp" ? 0 : shape == "round" ? 64 : 28 }
-        var font: String {
-            switch type {
-            case "elegant": "AppleMyungjo"
-            case "modern": "AppleSDGothicNeo-SemiBold"
-            case "friendly": "AppleSDGothicNeo-ExtraBold"
-            default: "AppleSDGothicNeo-Heavy"
+        /// 글씨 느낌마다 굵기만 다르다. 기본 폰트가 없는 Mac에서는 Apple SD 산돌고딕 Neo를 쓴다.
+        func font(_ size: CGFloat) -> NSFont {
+            let (face, spare) = switch type {
+            case "elegant": ("Medium", "Medium")
+            case "modern": ("SemiBold", "SemiBold")
+            case "friendly": ("ExtraBold", "ExtraBold")
+            default: ("Black", "Heavy")
             }
+            return NSFont(name: "\(Settings.defaultFont)-\(face)", size: size) ?? NSFont(name: "AppleSDGothicNeo-\(spare)", size: size) ?? .systemFont(ofSize: size, weight: .heavy)
         }
         /// 강조한 낱말에 색 상자를 까는지, 색만 바꾸는지.
         var boxed: Bool { type == "impact" || type == "friendly" }

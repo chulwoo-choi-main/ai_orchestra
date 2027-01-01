@@ -2,17 +2,18 @@ import Foundation
 
 /// 상세페이지의 CSS. 글씨 느낌과 모서리 모양에 따라 크기, 굵기, 둥근 정도가 달라진다.
 enum DetailStyle {
-    private static let gothic = "\"Apple SD Gothic Neo\",\"Noto Sans KR\",\"Malgun Gothic\",sans-serif"
+    /// 기본 폰트. 뒤의 것은 기본 폰트가 없는 Mac에서 쓴다.
+    private static let family = "\"\(Settings.defaultFont)\",\"Apple SD Gothic Neo\",\"Noto Sans KR\",\"Malgun Gothic\",sans-serif"
 
     static func css(_ d: DetailCopy.Design, page: String, width: Int) -> String {
         let radius = ["sharp": 0, "round": 48][d.shape] ?? 20
-        // 글씨 느낌: 크기, 앞말 굵기, 강조한 말 굵기, 자간, 글꼴.
-        let type: (h1: Int, h2: Int, weight: Int, strong: Int, spacing: String, family: String) = switch d.type {
-        case "impact": (100, 70, 800, 900, "-.05em", gothic)
-        case "elegant": (76, 58, 400, 400, "-.03em", "AppleMyungjo,\"Nanum Myeongjo\",serif")
-        case "modern": (86, 64, 300, 800, "-.045em", gothic)
-        case "cute": (92, 66, 400, 400, "-.01em", "\"BM JUA\",\"BM Jua\",\"BMJUA\",\(gothic)")
-        default: (86, 64, 500, 800, "-.04em", gothic)
+        // 글씨 느낌: 크기, 앞말 굵기, 강조한 말 굵기, 자간. 글꼴은 모두 같다.
+        let type: (h1: Int, h2: Int, weight: Int, strong: Int, spacing: String) = switch d.type {
+        case "impact": (100, 70, 800, 900, "-.05em")
+        case "elegant": (76, 58, 400, 600, "-.03em")
+        case "modern": (86, 64, 300, 800, "-.045em")
+        case "cute": (92, 66, 700, 800, "-.02em")
+        default: (86, 64, 500, 800, "-.04em")
         }
         // 한 페이지 안에서는 글자를 한쪽으로만 맞춘다.
         let look = d.look ?? .init(), center = d.look == nil ? d.type != "modern" : look.align == "center"
@@ -20,12 +21,12 @@ enum DetailStyle {
         return """
         *{box-sizing:border-box;margin:0;padding:0}
         html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        body{width:\(width)px;margin:0 auto;background:\(page);font-family:\(gothic);font-size:31px;line-height:1.62;
+        body{width:\(width)px;margin:0 auto;background:\(page);font-family:\(family);font-size:31px;line-height:1.62;
           text-align:\(center ? "center" : "left");word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
         section{padding:124px 60px;overflow:hidden;position:relative}
         img{display:block;width:100%;object-fit:cover}
         ul,ol{list-style:none}i,u{font-style:normal;text-decoration:none}
-        h1,h2{font-family:\(type.family);font-weight:\(type.weight);letter-spacing:\(type.spacing);text-wrap:balance}
+        h1,h2{font-weight:\(type.weight);letter-spacing:\(type.spacing);text-wrap:balance}
         h1{font-size:\(type.h1)px;line-height:1.2}h2{font-size:\(type.h2)px;line-height:1.3}
         .solid,h1 em,h2 em{font-weight:\(type.strong)}
         em{font-style:normal;font-weight:800;color:var(--hl)}

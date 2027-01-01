@@ -5,7 +5,7 @@ import Foundation
 enum Maker {
     /// 올릴 글 끝에 붙이는 AI 안내. 영상 안에는 표시하지 않으므로, 음성과 동영상 모델의 라이선스가 정한 표시는 이 글이 맡는다.
     static func notice(_ copy: ShortsCopy, images: [String: Asset], voice: Bool, moved: Bool) -> String {
-        let staged = copy.shots.contains { images[$0.key]?.staged == true }
+        let staged = images.values.contains(where: \.isAI)
         let voiced = voice && copy.scenes.contains { !$0.narration.trimmed.isEmpty }
         let made = [moved ? "영상" : nil, staged ? "이미지" : nil, voiced ? "음성" : nil].compactMap { $0 }
         let lines = [made.isEmpty ? nil : "※ AI로 만든 \(made.joined(separator: ", "))\(made.last == "이미지" ? "가" : "이") 들어 있어요.",

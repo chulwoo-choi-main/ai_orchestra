@@ -29,7 +29,7 @@ enum Motion {
     static var engine: URL { Settings.videoEngine }
     static var python: URL { engine.appendingPathComponent("env/bin/python") }
     static var isInstalled: Bool {
-        FileManager.default.isExecutableFile(atPath: python.path) && ["model", "config", "text"].allSatisfy { FileManager.default.fileExists(atPath: engine.appendingPathComponent($0).path) }
+        AppFolder.isWhole(engine) && FileManager.default.isExecutableFile(atPath: python.path) && ["model", "config", "text"].allSatisfy { FileManager.default.fileExists(atPath: engine.appendingPathComponent($0).path) }
     }
 
     /// 만든 동영상을 앱이 켜져 있는 동안 기억한다. 문구만 고쳐 다시 만들 때 새로 만들지 않는다.

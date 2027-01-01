@@ -94,10 +94,13 @@ struct ShortsCopy: Codable, Sendable {
         keep(kept, &images)
     }
 
+    /// 이 장면에 이어 보여 줄 수 있는 이미지 수.
+    func steps(_ scene: Int) -> Int { max(PhotoUse.perScene, scenes[scene].photos?.count ?? 0) }
+
     /// 이 번호의 장면만 남기고 이미지의 열쇠도 새 번호로 옮긴다.
     mutating func keep(_ kept: [Int], _ images: inout [String: Asset]) {
         images = Dictionary(uniqueKeysWithValues: kept.enumerated().flatMap { new, old in
-            (0..<PhotoUse.perScene).compactMap { step in images[Self.key(old, step)].map { (Self.key(new, step), $0) } }
+            (0..<steps(old)).compactMap { step in images[Self.key(old, step)].map { (Self.key(new, step), $0) } }
         })
         scenes = kept.map { scenes[$0] }
     }

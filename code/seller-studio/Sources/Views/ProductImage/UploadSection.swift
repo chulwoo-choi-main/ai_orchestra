@@ -30,7 +30,7 @@ struct UploadSection: View {
                     Button("사진 올리기", systemImage: "plus", action: model.pickPhotos)
                     Button("붙여넣기", systemImage: "doc.on.clipboard", action: model.pastePhoto).help("브라우저에서 [이미지 복사]한 이미지를 제품 사진에 넣어요")
                 }
-                .disabled(model.photos.count >= Photo.maxCount).fixedSize()
+                .fixedSize()
             }
             .padding(12).frame(minHeight: 88)
             .background(RoundedRectangle(cornerRadius: 8).fill(targeted ? Color.accentColor.opacity(0.12) : .clear))

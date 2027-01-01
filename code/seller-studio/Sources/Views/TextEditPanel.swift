@@ -13,7 +13,7 @@ struct TextEditPanel: View {
             HStack(spacing: 8) { ProgressView().controlSize(.small); Text("글자를 읽고 있어요.").font(.callout).foregroundStyle(.secondary) }
         } else if let sheet = model.detailSheet {
             if let chosen, let spot = cut.texts[chosen]?.spot ?? (fresh?.id == chosen ? fresh?.spot : nil) {
-                fields(PageText(id: chosen, spot: spot), cut.texts[chosen] ?? TextEdit(), sheet, spot)
+                fields(PageText(id: chosen, spot: spot, fonts: sheet.fonts), cut.texts[chosen] ?? TextEdit(), sheet, spot)
                     .onChange(of: chosen) { old, _ in model.dropBlankText(old) }
                     .onDisappear { model.dropBlankText(chosen) }
             } else if let chosen, let text = sheet.texts[chosen] { fields(text, cut.texts[chosen] ?? TextEdit(), sheet) } else {
@@ -69,7 +69,7 @@ struct TextEditPanel: View {
                 }
                 GridRow {
                     Text("폰트")
-                    FontPicker(family: bind("폰트", \.font, ""), plain: spot == nil ? "원래 폰트" : "페이지 폰트")
+                    FontPicker(family: bind("폰트", \.font, ""), plain: PageFont.used(in: text.fonts))
                 }
                 GridRow {
                     Text("진하기")

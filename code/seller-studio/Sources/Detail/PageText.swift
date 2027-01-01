@@ -30,15 +30,17 @@ struct PageText: Codable, Hashable, Sendable {
     /// 구역 번호 × 1000 + 구역 안에서의 순서.
     let id: Int
     let text: String, size: Double, color: String, accent: String?, weight: Int, italic: Bool
+    /// 페이지가 정한 폰트. 앞의 것이 이 Mac에 없으면 다음 것으로 보인다(CSS의 font-family).
+    let fonts: String
     static func section(_ id: Int) -> Int { id / 1000 }
     /// 구역마다 원래 글자는 이 순서 앞까지, 새로 넣은 글자는 여기서부터 센다.
     static let added = 900
     static func isAdded(_ id: Int) -> Bool { id % 1000 >= added }
 
     /// 새로 넣은 글자의 처음 모양.
-    init(id: Int, spot: TextSpot) { self.init(id: id, text: "", size: spot.size, color: spot.color, accent: spot.accent, weight: 400, italic: false) }
-    init(id: Int, text: String, size: Double, color: String, accent: String?, weight: Int, italic: Bool) {
-        (self.id, self.text, self.size, self.color, self.accent, self.weight, self.italic) = (id, text, size, color, accent, weight, italic)
+    init(id: Int, spot: TextSpot, fonts: String) { self.init(id: id, text: "", size: spot.size, color: spot.color, accent: spot.accent, weight: 400, italic: false, fonts: fonts) }
+    init(id: Int, text: String, size: Double, color: String, accent: String?, weight: Int, italic: Bool, fonts: String) {
+        (self.id, self.text, self.size, self.color, self.accent, self.weight, self.italic, self.fonts) = (id, text, size, color, accent, weight, italic, fonts)
     }
 }
 

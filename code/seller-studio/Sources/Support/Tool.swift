@@ -18,7 +18,7 @@ enum Tool {
         return try await body(dir)
     }
 
-    private static var environment: [String: String] {
+    static var environment: [String: String] {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = "\(NSHomeDirectory())/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         // 다른 클로드 작업에서 이 앱을 실행해도 그 작업의 로그인 정보를 쓰지 않는다.

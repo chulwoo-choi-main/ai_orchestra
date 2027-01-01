@@ -20,7 +20,7 @@ enum DetailPrompt {
         디자인
         - design.concept: 이 상품만의 콘셉트를 한 문장으로.
         - 색(#RRGGBB): background는 흰색이거나 흰색에 아주 가까운 넓은 바탕, surface는 바탕과 살짝만 구분되는 옅은 보조 바탕, accent는 제목 강조와 단추에 쓰는 주인공 색 하나(흰 바탕 위 큰 글씨로 써도 또렷한 진하기), pop은 accent 옆에서 생동감을 주면서 상품 사진과도 어울리는 대비색(형광색은 활기찬 상품에만). \(plan.color) 노란색이나 연두색 상품의 색을 진하게 만들면 탁한 갈색이 되므로, 그런 색은 환한 그대로 pop에 두고 accent는 어울리는 다른 또렷한 색으로 정합니다. 무난한 크림색과 갈색 조합은 상품에 꼭 맞을 때만 씁니다.
-        - design.type: impact(아주 굵고 큼: 활동적, 재미), elegant(명조: 고급, 감성), friendly(둥근 느낌의 굵은 고딕: 귀여움, 생활), modern(가늘고 큰 고딕: 기술, 미니멀), cute(동글동글한 손글씨 느낌: 캐릭터, 인형, 어린이, 간식).
+        - design.type: impact(아주 굵고 큼: 활동적, 재미), elegant(작고 차분함: 고급, 감성), friendly(굵고 친근함: 귀여움, 생활), modern(가늘고 큼: 기술, 미니멀), cute(크고 통통함: 캐릭터, 인형, 어린이, 간식).
         - design.shape: sharp, soft, round 중 하나.
         - design.hero: 첫 화면 구성. \(heroes.joined(separator: ", ")) 중 하나.\(used)
 

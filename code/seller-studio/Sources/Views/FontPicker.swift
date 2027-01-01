@@ -4,7 +4,7 @@ import SwiftUI
 /// 이 Mac에 설치된 모든 폰트에서 이름으로 찾아 고르는 칸.
 struct FontPicker: View {
     @Binding var family: String
-    /// 아무것도 고르지 않았을 때의 이름.
+    /// 아무것도 고르지 않았을 때 쓰이는 폰트의 이름.
     let plain: String
     @State private var isOpen = false
 
@@ -34,7 +34,7 @@ private struct FontList: View {
             TextField("폰트 이름 찾기", text: $word).textFieldStyle(.roundedBorder).focused($isSearching)
             ScrollViewReader { scroll in
                 List(selection: Binding<String?> { family } set: { if let new = $0 { family = new } }) {
-                    if word.trimmed.isEmpty { Text(plain).tag("") }
+                    if word.trimmed.isEmpty { Text("처음대로 (\(plain))").tag("") }
                     ForEach(PageFont.Kind.allCases, id: \.self) { kind in
                         let group = found.filter { $0.kind == kind }
                         if !group.isEmpty {
@@ -94,6 +94,13 @@ struct PageFont: Identifiable {
     private var spoken: String { family.replacingOccurrences(of: "Pretendard", with: "프리텐다드") }
 
     private static func plain(_ text: String) -> String { text.lowercased().filter { !$0.isWhitespace } }
+
+    /// CSS의 font-family에서 이 Mac에 있어 실제로 보이는 첫 폰트의 이름.
+    static func used(in list: String) -> String {
+        let families = list.split(separator: ",").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"'")) }
+        let found = families.first { NSFontManager.shared.availableMembers(ofFontFamily: $0)?.isEmpty == false }
+        return found.map(name) ?? "맥 기본 폰트"
+    }
 
     static func name(_ family: String) -> String { NSFontManager.shared.localizedName(forFamily: family, face: nil) }
 

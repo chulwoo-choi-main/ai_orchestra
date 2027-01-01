@@ -31,13 +31,18 @@ extension Assistant {
         throw explain((last?["result"] as? String ?? "") + "\n" + result.errors, .claude)
     }
 
-    /// 터미널을 열어 클로드 로그인을 시작한다. 로그인은 판매자가 브라우저에서 직접 한다.
-    static func openLogin() {
-        guard let exe = claudeProgram else { return }
-        let folder = AppFolder.root, file = folder.appendingPathComponent("claude-login.command")
+    static func openLogin() { Assistant.claude.openLogin() }
+
+    var program: URL? { switch self { case .codex: Tool.find(Settings.codexPaths); case .claude: Self.claudeProgram; case .gemini: Tool.find(Settings.antigravityPaths) } }
+
+    /// 터미널을 열어 로그인을 시작한다. 로그인은 판매자가 브라우저에서 직접 한다.
+    func openLogin() {
+        guard let exe = program else { return }
+        let words = switch self { case .codex, .gemini: "login"; case .claude: "auth login --claudeai" }
+        let folder = AppFolder.root, file = folder.appendingPathComponent("\(self)-login.command")
         let path = exe.path.replacingOccurrences(of: "'", with: "'\\''")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? "#!/bin/zsh\n'\(path)' auth login --claudeai && echo '로그인했어요. 셀러 스튜디오로 돌아가 [다시 시도]를 눌러 주세요.'\n".write(to: file, atomically: true, encoding: .utf8)
+        try? "#!/bin/zsh\n'\(path)' \(words) && echo '로그인했어요. 이 창을 닫고 셀러 스튜디오로 돌아가 주세요.'\n".write(to: file, atomically: true, encoding: .utf8)
         try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
         NSWorkspace.shared.open(file)
     }

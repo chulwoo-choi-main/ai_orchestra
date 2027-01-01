@@ -18,6 +18,8 @@ enum Settings {
     static let capcutID = text("CAPCUT_ID")
     static let codexModels = list("CODEX_MODELS")
     static let claudeModel = text("CLAUDE_MODEL")
+    static let aiLargePhotos = number("AI_LARGE_PHOTOS", in: 1...100)
+    static let aiMaxPhotos = number("AI_MAX_PHOTOS", in: 1...100)
 
     // 기다리는 시간(초)
     static let answerTimeout = TimeInterval(number("ANSWER_TIMEOUT"))
@@ -43,6 +45,12 @@ enum Settings {
     static let videoPixels = number("VIDEO_PIXELS", in: 100_000...600_000)
     static let videoPeoplePixels = number("VIDEO_PEOPLE_PIXELS", in: 100_000...600_000)
 
+    // 처음 설치
+    /// 상세페이지와 숏폼의 기본 폰트.
+    static let defaultFont = text("FONT_DEFAULT")
+    /// 설치할 폰트의 이름. `:` 뒤의 확인값은 `install-fonts.sh`가 쓴다.
+    static let fontFiles = list("FONT_FILES").map { String($0.prefix { $0 != ":" }) }
+
     // 비교
     static let marketKeepDays = number("MARKET_KEEP_DAYS", in: 0...365)
 
@@ -63,7 +71,6 @@ enum Settings {
     }()
 
     // 화면
-    static let maxPhotos = number("MAX_PHOTOS")
     static let referenceMaxSeconds = number("REFERENCE_MAX_SECONDS", in: 5...300)
     static let referenceMaxScenes = number("REFERENCE_MAX_SCENES", in: 2...60)
     static let detailWidth: Int = {
@@ -97,8 +104,8 @@ enum Settings {
         _ = (codexPaths, claudePaths, antigravityPaths, capcutID, codexModels, claudeModel)
         _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest, usageTimeout, usageRefresh)
         _ = (referenceSize, secondReferenceSize, passScore, fastImages, redraws, lessonsSameProduct, lessonsOtherProducts)
-        _ = (videoPixels, videoPeoplePixels, marketKeepDays, linkOnlyShops, searchSites.count, shopImages, shootMax, shootSize)
-        _ = (maxPhotos, referenceMaxSeconds, referenceMaxScenes, detailWidth, designHistory, voiceName, voiceSpeed, engineEnvironment)
+        _ = (videoPixels, videoPeoplePixels, defaultFont, fontFiles, marketKeepDays, linkOnlyShops, searchSites.count, shopImages, shootMax, shootSize)
+        _ = (aiLargePhotos, aiMaxPhotos, referenceMaxSeconds, referenceMaxScenes, detailWidth, designHistory, voiceName, voiceSpeed, engineEnvironment)
     }
 
     // MARK: 읽기

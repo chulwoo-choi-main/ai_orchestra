@@ -18,6 +18,18 @@ extension AppModel {
         return Draft(copy: copy, images: images, market: nil)
     }
 
+    /// 올린 사진 가운데 AI로 만든 이미지를 표시한다. 올릴 글과 상세페이지의 AI 안내가 이것을 본다.
+    func marked<Copy: SellingCopy>(_ draft: Draft<Copy>, _ photos: [Photo]) -> Draft<Copy> {
+        let made = photos.filter(\.isMade).map(picture)
+        guard !made.isEmpty else { return draft }
+        var draft = draft, used = Set<ObjectIdentifier>()
+        for (key, asset) in draft.images where made.contains(where: { $0 === asset.image }) { draft.images[key]?.isMade = true; used.insert(ObjectIdentifier(asset.image)) }
+        let note = "장은 AI로 만든 제품 이미지예요. 실제 상품과 색, 모양, 글자가 같은지 확인해 주세요."
+        draft.copy.checkItems.removeAll { $0.hasSuffix(note) }
+        if !used.isEmpty { draft.copy.checkItems.insert("올린 사진 가운데 \(used.count)\(note)", at: 0) }
+        return draft
+    }
+
     /// 사용자가 뺀 이미지를 빼고 돌려준다.
     func used(_ images: [String: Asset]) -> [String: Asset] { images.filter { !excluded.contains($0.value.id) } }
 

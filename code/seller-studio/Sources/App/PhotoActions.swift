@@ -65,11 +65,22 @@ extension AppModel {
 
     func remove(_ image: ShopImage) { photos.removeAll { $0.digest == image.digest } }
 
+    // MARK: 만든 제품 이미지
+
+    func isAdded(_ image: ShootImage) -> Bool { photos.contains { $0.digest == image.digest } }
+
+    /// 만든 제품 이미지를 내려받지 않고 바로 상품 사진으로 올린다. 이미 올린 것은 건너뛴다.
+    func add(_ images: [ShootImage]) {
+        let lines = append(images.filter { !isAdded($0) }) { Photo(digest: $0.digest, image: $0.large, isMade: true) }
+        notice = lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    func remove(_ image: ShootImage) { photos.removeAll { $0.digest == image.digest } }
+
     /// 넣지 못한 것이 있으면 까닭을 돌려준다.
     private func append<Item>(_ items: [Item], load: (Item) -> Photo?) -> [String] {
-        var broken = 0, same = 0, over = 0
+        var broken = 0, same = 0
         for item in items {
-            guard photos.count < Photo.maxCount else { over += 1; continue }
             guard let photo = load(item) else { broken += 1; continue }
             if photos.contains(where: { $0.digest == photo.digest }) { same += 1; continue }
             photos.append(photo)
@@ -77,7 +88,6 @@ extension AppModel {
         var lines: [String] = []
         if broken > 0 { lines.append("사진이 아니거나 열 수 없는 파일 \(broken)개를 뺐어요.") }
         if same > 0 { lines.append("이미 추가한 사진 \(same)장을 뺐어요.") }
-        if over > 0 { lines.append("사진은 \(Photo.maxCount)장까지 넣을 수 있어서 \(over)장을 뺐어요.") }
         return lines
     }
 

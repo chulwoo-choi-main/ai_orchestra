@@ -25,6 +25,16 @@ struct SaveButton: View {
     }
 }
 
+/// 누르면 제품 사진으로 올리고, 다시 누르면 뺀다.
+struct AddButton: View {
+    let isAdded: Bool, add: () -> Void, remove: () -> Void
+    var body: some View {
+        Button(isAdded ? "올렸어요" : "바로 올리기", systemImage: isAdded ? "checkmark" : "plus", action: isAdded ? remove : add)
+            .controlSize(.small).tint(isAdded ? .green : nil)
+            .help(isAdded ? "다시 누르면 제품 사진에서 빼요" : "내려받지 않고 '제품 사진'에 바로 올려요")
+    }
+}
+
 struct SaveBar<Extra: View>: View {
     let title: String, name: String, files: [@Sendable () -> (data: Data, ext: String)?]
     /// [모두 다운로드] 앞에 함께 놓을 버튼.

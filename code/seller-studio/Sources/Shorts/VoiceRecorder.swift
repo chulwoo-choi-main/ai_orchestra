@@ -7,7 +7,7 @@ extension Audio {
     private static var python: URL { engine.appendingPathComponent("env/bin/python") }
     private static var model: URL { engine.appendingPathComponent("model") }
     static var isInstalled: Bool {
-        FileManager.default.isExecutableFile(atPath: python.path) && FileManager.default.fileExists(atPath: model.appendingPathComponent("onnx/vocoder.onnx").path)
+        AppFolder.isWhole(engine) && FileManager.default.isExecutableFile(atPath: python.path) && FileManager.default.fileExists(atPath: model.appendingPathComponent("onnx/vocoder.onnx").path)
     }
 
     /// 고른 목소리와 빠르기로 한국어를 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
@@ -43,7 +43,7 @@ extension Audio {
     private static func record(_ lines: [String], voice: Voice) async throws -> [[Float]] {
         guard lines.contains(where: { !$0.trimmed.isEmpty }) else { return lines.map { _ in [] } }
         guard let script = Bundle.main.url(forResource: "voice", withExtension: "py"), isInstalled else {
-            throw AppError("음성 엔진이 설치되어 있지 않아요. code/seller-studio 폴더의 install-voice.sh를 실행하거나 음성 안내를 꺼 주세요.")
+            throw AppError("음성 엔진이 설치되어 있지 않아요. 왼쪽 아래 [필요한 것 설치]에서 설치하거나 음성 안내를 꺼 주세요.")
         }
         return try await Tool.withFolder { dir in
             let file = dir.appendingPathComponent("lines.json")

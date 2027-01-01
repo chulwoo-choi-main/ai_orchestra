@@ -4,6 +4,7 @@ import SwiftUI
 struct UsagePanel: View {
     @ObservedObject var board: UsageBoard
     let isBusy: Bool
+    @ObservedObject private var installer = Installer.shared
 
     private struct Row: Identifiable { let id: String, name: String, limit: AIUsage.Limit?, problem: String }
     private var rows: [Row] {
@@ -64,6 +65,9 @@ struct UsagePanel: View {
                 }
             }
             .font(.caption).monospacedDigit()
+            if !installer.isComplete {
+                Button(installer.isRunning ? "설치하는 중 \(Int(installer.progress * 100))%" : "필요한 것 설치") { installer.isShown = true }.controlSize(.small).monospacedDigit()
+            }
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
         .onAppear { board.start() }

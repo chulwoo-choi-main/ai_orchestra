@@ -7,7 +7,7 @@ struct CleanPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle("이물질·워터마크 지우기", isOn: $model.tidy).disabled(!ImageEngine.isInstalled || model.isBusy)
-                .help(ImageEngine.isInstalled ? "만들기 전에 워터마크, 날짜, 스티커, 먼지, 머리카락, 비닐을 찾아 지워요." : "code/seller-studio 폴더의 install-image.sh를 실행하면 쓸 수 있어요.")
+                .help(ImageEngine.isInstalled ? "만들기 전에 워터마크, 날짜, 스티커, 먼지, 머리카락, 비닐을 찾아 지워요." : "왼쪽 아래 [필요한 것 설치]에서 설치하면 쓸 수 있어요.")
             if model.tidy, !model.photos.isEmpty {
                 if let text = model.cleaning {
                     HStack(alignment: .top, spacing: 8) {

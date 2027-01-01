@@ -11,10 +11,14 @@ extension AppModel {
     func clean(_ photos: [Photo], step: @escaping @MainActor (String) -> Void) async throws -> [String] {
         guard tidy, ImageEngine.isInstalled else { return [] }
         cleanProblem = nil
+        // 만든 이미지에는 지울 것이 없다.
+        for photo in photos where photo.isMade { cleaned[photo.digest] = .init() }
+        let all = photos, photos = photos.filter { !$0.isMade }
+        guard !photos.isEmpty else { return [] }
         do {
             let results = try await PhotoCleaner.clean(photos: photos.map(\.image), keys: photos.map(\.digest)) { text in Task { @MainActor in step(text) } }
             for (photo, result) in zip(photos, results) { cleaned[photo.digest] = result }
-            return cleanNotes(photos)
+            return cleanNotes(all)
         } catch {
             try Task.checkCancellation()
             if error is CancellationError { throw error }

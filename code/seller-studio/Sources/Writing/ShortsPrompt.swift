@@ -26,7 +26,7 @@ enum ShortsPrompt {
         디자인
         - design.concept: 이 상품만의 영상 콘셉트를 한 문장으로.
         - 색(#RRGGBB): background는 바탕, accent는 상품에서 뽑은 주인공 색, pop은 accent 옆에서 눈에 확 띄는 대비색. 세 색이 서로 뚜렷하게 구분되고 상품 사진 옆에 놓아도 어울려야 합니다. 형광색은 스포츠나 어린이 상품처럼 활기찬 상품에만 씁니다.
-        - design.type: impact(아주 굵음: 활동적, 재미), elegant(명조: 고급, 감성), friendly(통통한 고딕: 귀여움, 생활), modern(담백한 고딕: 기술, 미니멀).
+        - design.type: impact(아주 굵음: 활동적, 재미), elegant(가늘고 차분함: 고급, 감성), friendly(굵고 친근함: 귀여움, 생활), modern(담백함: 기술, 미니멀).
         - design.shape: sharp, soft, round 중 하나.
         - design.motion: bold(글자가 튀어나오고 빠르게 전환), playful(통통 튀고 흔들림), smooth(부드럽게 떠오름).\(used)
 

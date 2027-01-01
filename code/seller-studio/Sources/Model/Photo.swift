@@ -8,8 +8,8 @@ struct Photo: Identifiable {
     let id = UUID()
     let digest: String
     let image: CGImage
-
-    static let maxCount = Settings.maxPhotos
+    /// [제품 이미지 만들기]에서 AI로 만든 이미지.
+    var isMade = false
 
     /// 사진이 아니거나 손상된 파일이면 nil.
     static func load(_ url: URL) -> Photo? { (try? Data(contentsOf: url)).flatMap(load) }

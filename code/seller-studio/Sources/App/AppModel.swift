@@ -21,6 +21,14 @@ final class AppModel: ObservableObject {
     @Published var cleanProblem: String?
     var cleanTask: Task<Void, Never>?
 
+    /// 모델을 새로 설치했으면 앱을 다시 켜지 않아도 쓰게 한다. 판매자가 꺼 둔 것은 켜지 않는다.
+    func useNewEngines() {
+        let saved = UserDefaults.standard
+        if ImageEngine.isInstalled, !tidy, saved.object(forKey: "tidy") == nil { tidy = true }
+        if Motion.isInstalled, !motion, saved.object(forKey: "motion") == nil, !fast { motion = true }
+        Task { await usage.refresh() }
+    }
+
     // MARK: 숏폼과 상세페이지가 함께 쓰는 것
 
     /// 비교와 연출 이미지를 쓸지. 비교 결과는 두 탭이 함께 쓴다.

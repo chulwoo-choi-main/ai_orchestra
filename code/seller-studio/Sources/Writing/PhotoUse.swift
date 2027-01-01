@@ -5,7 +5,7 @@ enum PhotoUse {
     /// AI에게 사진을 어떻게 나눌지 알려 주는 말. 구성안과 문구가 함께 쓴다.
     static func rule(_ count: Int) -> String {
         """
-        첨부한 등록 사진은 1번부터 \(count)번까지입니다. 한 장도 빠뜨리지 않고 모두, 사진 그대로 보여 줍니다. 같은 사진을 두 번 쓰지 않습니다.
+        \(count > Settings.aiMaxPhotos ? "등록 사진은 \(count)장이고 1번부터 \(Settings.aiMaxPhotos)번까지만 첨부했습니다. 나머지는 프로그램이 넣으니 첨부한 사진만 나눕니다." : "첨부한 등록 사진은 1번부터 \(count)번까지입니다.") 한 장도 빠뜨리지 않고 모두, 사진 그대로 보여 줍니다. 같은 사진을 두 번 쓰지 않습니다.
           - 먼저 사진끼리의 관계를 읽습니다. 표정이나 모양이 바뀜, 변신, 접기와 펴기, 켜기 전과 후, 재료에서 조리를 거쳐 완성, 쓰는 순서처럼 이어지는 과정이면 등록한 순서와 상관없이 실제로 일어나는 순서로 붙여 놓습니다. 이것이 이 상품의 가장 큰 볼거리이므로 앞쪽에서 크게 보여 줍니다.
           - 함께 쓰는 문구는 그 사진에 실제로 보이는 모습과 맞아야 합니다.
         """
@@ -17,7 +17,7 @@ enum PhotoUse {
         return lists.map { $0.filter { (1...count).contains($0) && seen.insert($0).inserted } }
     }
 
-    /// 숏폼에서 한 장면에 이어 보여 줄 수 있는 사진 수.
+    /// 숏폼에서 한 장면에 이어 보여 줄 사진 수. 사진이 장면보다 훨씬 많을 때만 이보다 많이 넣는다.
     static let perScene = 4
 
     /// 사람이 쓰는 영상에서는 AI가 빠뜨린 사진을 사람 장면에 넣지 않고, 등록 사진을 보여 주는 장면이나 마지막 장면에 모은다.
@@ -25,6 +25,7 @@ enum PhotoUse {
         var lists = unique(copy.scenes.map { $0.photos ?? [] }, count: count)
         for photo in 1...count where !lists.contains(where: { $0.contains(photo) }) {
             let i = lists.lastIndex { !$0.isEmpty && $0.count < perScene } ?? (lists[lists.count - 1].isEmpty ? lists.count - 1 : nil)
+                ?? lists.indices.filter { !lists[$0].isEmpty }.min { lists[$0].count < lists[$1].count }
             if let i { lists[i].append(photo) }
         }
         for i in copy.scenes.indices { copy.scenes[i].photos = lists[i] }
@@ -69,12 +70,32 @@ enum PhotoUse {
             }
             for n in copy.sections[i].scenes.indices where copy.sections[i].photos?[n] == 0 && copy.sections[i].scenes[n] == registered { copy.sections[i].scenes[n] = CopyWriter.plainScene }
         }
+        copy.sections = copy.sections.flatMap(pieces)
         let left = (1...count).filter { !seen.contains($0) }
         guard !left.isEmpty else { return }
-        let section = DetailCopy.Section(layout: left.count == 1 ? "frame" : "scenes", label: "", title: "사진으로 *살펴보기*", body: "", items: [], scenes: left.map { _ in registered }, photos: left)
+        // 한 구역이 너무 길어지지 않게 나눈다. 구역마다 이미지 파일이 하나씩 나온다.
+        let groups = stride(from: 0, to: left.count, by: perSection).map { Array(left[$0..<min($0 + perSection, left.count)]) }
+        let sections = groups.enumerated().map { n, photos in
+            DetailCopy.Section(layout: photos.count == 1 ? "frame" : "scenes", label: "", title: n == 0 ? "사진으로 *살펴보기*" : "사진 더 *살펴보기*", body: "", items: [], scenes: photos.map { _ in registered }, photos: photos)
+        }
         let place = copy.sections.firstIndex { ["detail", "worn", "process"].contains($0.layout) }.map { $0 + 1 } ?? min(2, copy.sections.count)
-        copy.sections.insert(section, at: place)
+        copy.sections.insert(contentsOf: sections, at: place)
     }
+
+    /// AI가 한 구역에 몰아넣은 사진을 나눈다. 뒤 구역에는 제목만 짧게 단다.
+    private static func pieces(_ section: DetailCopy.Section) -> [DetailCopy.Section] {
+        guard section.scenes.count > perSection, DetailPage.photoLists.contains(section.layout) else { return [section] }
+        return stride(from: 0, to: section.scenes.count, by: perSection).map { start in
+            func part<T>(_ list: [T]) -> [T] { Array(list.dropFirst(start).prefix(perSection)) }
+            var piece = section
+            (piece.scenes, piece.items, piece.photos, piece.spots) = (part(section.scenes), part(section.items), section.photos.map(part), section.spots.map(part))
+            if start > 0 { (piece.label, piece.title, piece.body) = ("", "사진 더 *살펴보기*", "") }
+            return piece
+        }
+    }
+
+    /// 상세페이지 구역 하나에 넣는 가장 많은 사진 수.
+    static let perSection = 10
 
     /// 등록한 사진이 들어갈 자리의 장면 설명. 그리지 않으므로 뜻은 없다.
     static let registered = "registered photo"

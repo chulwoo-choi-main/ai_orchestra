@@ -64,7 +64,9 @@ enum Assistant: String, CaseIterable {
     }
 
     private func answer(_ prompt: String, schema: String, photos: [CGImage], effort: String, side: CGFloat) async throws -> Data {
-        let pictures = photos.compactMap { $0.fitted(maxSide: side)?.jpeg(quality: 0.85) }
+        // 사진이 많으면 전체 크기가 늘지 않게 한 장씩 줄여 보낸다.
+        let shown = photos.prefix(Settings.aiMaxPhotos), side = side * min(1, (CGFloat(Settings.aiLargePhotos) / CGFloat(max(1, shown.count))).squareRoot())
+        let pictures = shown.compactMap { $0.fitted(maxSide: side)?.jpeg(quality: 0.85) }
         return try await Tool.withFolder { dir in
             switch self {
             case .codex: try await Self.codex(prompt, schema, pictures, effort, dir)

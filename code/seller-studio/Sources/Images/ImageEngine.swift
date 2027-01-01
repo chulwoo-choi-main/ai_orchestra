@@ -12,7 +12,7 @@ enum ImageEngine {
     private static var model: URL { Settings.imageEngine.appendingPathComponent("model") }
 
     static var isInstalled: Bool {
-        FileManager.default.isExecutableFile(atPath: python.path)
+        AppFolder.isWhole(Settings.imageEngine) && FileManager.default.isExecutableFile(atPath: python.path)
             && ["transformer/1.safetensors", "text_encoder/1.safetensors", "vae/0.safetensors"].allSatisfy { FileManager.default.fileExists(atPath: model.appendingPathComponent($0).path) }
     }
 
