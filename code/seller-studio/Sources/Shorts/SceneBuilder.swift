@@ -5,6 +5,7 @@ extension ShortsRenderer {
     struct SceneBuilder {
         let scene: ShortsCopy.Scene, productName: String, assets: [Asset], index: Int, isLast: Bool, look: Look, start: Double, duration: Double
         private var background = RGB.white, footage: Footage?, frame = CGRect.zero, mask = Mask.none, veil: Veil?
+        private var clear: CGFloat = 0, drop: CGFloat = 0
         private var pieces: [Piece] = [], ribbons: [(CGImage, RGB)] = []
 
         init(scene: ShortsCopy.Scene, productName: String, assets: [Asset], index: Int, isLast: Bool, look: Look, start: Double, duration: Double) {
@@ -16,10 +17,11 @@ extension ShortsRenderer {
             var work = self
             work.place(layout)
             // 사진을 돌리거나 옆으로 밀지 않는다. 멈춘 사진은 카메라가 천천히 다가가는 정도로만 움직인다.
-            let push: CGFloat = scene.guide?.move == "out" ? -0.05 : 0.05
-            let cut: Cut = scene.guide.map { $0.hard ? .none : .fade } ?? (look.motion == "smooth" || index % 2 == 1 ? .fade : .none)
+            // 사람이 있으면 머리나 손이 화면 밖으로 밀려나지 않게 덜 다가간다.
+            let people = work.footage?.hasPeople == true, reach: CGFloat = people ? 0.02 : 0.05, push = scene.guide?.move == "out" ? -reach : reach
+            let cut: Cut = scene.guide.map { $0.hard ? .none : .fade } ?? (!people && (look.motion == "smooth" || index % 2 == 1) ? .fade : .none)
             return Scene(start: start, duration: duration, background: work.background, footage: work.footage, frame: work.frame, mask: work.mask, push: push,
-                         veil: work.veil, pieces: work.pieces, ribbons: work.ribbons, cut: cut)
+                         veil: work.veil, pieces: work.pieces, ribbons: work.ribbons, cut: cut, clear: work.clear, drop: work.drop)
         }
 
         /// 실제로 쓸 구성. 사진이 없거나 비율이 맞지 않으면 바꾼다.
@@ -29,7 +31,7 @@ extension ShortsRenderer {
             guard let photo = assets.first?.image else { return "type" }
             // 화면을 채우면 상품이 잘리는 사진은 카드로 보여 준다.
             if ["full", "bottom", "sticker"].contains(scene.layout) {
-                let cut = photo.productCropped(W / H, closest: 0.85)
+                let cut = photo.productCropped(W / H, closest: 0.85, keeping: KeepArea(photo, matte: assets.first?.matte).all)
                 if abs(CGFloat(cut.width) / CGFloat(cut.height) - W / H) > 0.03 { return "card" }
             }
             return scene.layout
@@ -73,15 +75,25 @@ extension ShortsRenderer {
         private mutating func sticker() {
             fill()
             background = .ink
-            pieces += stickers(scene.caption, look: look, bottom: safeBottom - 20)
+            // 머리 위가 비어 있으면 그 자리에 붙여, 손과 상품을 가리지 않게 한다.
+            // 자리가 조금 모자라면 빈 배경을 늘여 화면을 그만큼 내린다.
+            clear = footage.map { shot in (shot.keep.heads.map(\.minY).min() ?? 0) * W / shot.size.width - 20 } ?? 0
+            let lack = 140 - (clear - stickerTop)
+            drop = clear >= 130 && lack > 0 && lack <= 150 && assets.first?.staged == true ? lack : 0
+            let room = clear + drop - stickerTop
+            pieces += room >= 110 ? stickers(scene.caption, look: look, top: stickerTop, height: min(420, room)) : stickers(scene.caption, look: look, bottom: safeBottom - 20)
         }
 
         /// 위는 사진, 아래는 글자.
         private mutating func split() {
-            let edge: CGFloat = 1090
-            footage = shot(W / (edge + 60))
-            frame = CGRect(x: 0, y: 0, width: W, height: edge + 60)
-            mask = look.shape == "round" ? .none : .slant
+            // 이 구성의 그림은 정사각형으로 그리므로, 자를 것이 없게 자리도 정사각형으로 둔다.
+            let edge = W - 60
+            footage = shot(1)
+            frame = CGRect(x: 0, y: 0, width: W, height: W)
+            // 비스듬한 틀은 오른쪽 아래를 자른다. 상품이나 얼굴이 거기 있으면 곧게 둔다.
+            let core = footage?.keep.core ?? .null, side = footage?.size.width ?? 1
+            let cuts = !core.isNull && core.maxY / side > 1 - 110 / W * core.maxX / side - 0.015
+            mask = look.shape == "round" || cuts ? .none : .slant
             write(top: edge + 90, maxHeight: safeBottom - edge - 90 - (scene.label.trimmed.isEmpty ? 0 : 92), size: 130)
         }
 
@@ -123,6 +135,8 @@ extension ShortsRenderer {
         /// 남은 자리에 둥글거나 네모난 사진을 놓는다.
         private mutating func photo(in room: CGRect, round: Bool) {
             footage = shot(round ? 1 : room.width / room.height)
+            // 동그란 틀에 얼굴이나 상품이 잘리면 네모난 틀에 놓는다.
+            let round = round && footage.map { $0.keep.fitsCircle(CGRect(origin: .zero, size: $0.size)) } != false
             if round {
                 let side = min(room.width, room.height)
                 (frame, mask) = (CGRect(x: (W - side) / 2, y: room.minY, width: side, height: side), .circle)

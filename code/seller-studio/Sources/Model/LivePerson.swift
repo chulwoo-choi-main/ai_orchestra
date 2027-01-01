@@ -18,6 +18,18 @@ struct LivePerson: Codable {
 extension ShortsCopy.Scene {
     /// 사람이 동작을 시작하는 모습과 끝낸 모습이 모두 정해진 장면인지.
     var isLive: Bool { !shows && !(start ?? "").trimmed.isEmpty && !(end ?? "").trimmed.isEmpty }
+    /// 상품을 한쪽 어깨에 멘 장면인지.
+    var isOnShoulder: Bool { "\(visual) \(start ?? "")".contains(#/(?i)\b(on|over) (one|the|a|her|his) shoulder\b/#) }
+
+    /// 한쪽 어깨에 멘 사람은 두 팔을 내린다. 끈을 잡으라고 하면 손이 반대쪽 빈 어깨로 가거나 셋이 된다.
+    mutating func lowerArms() {
+        func bare(_ text: String?) -> String {
+            (text ?? "").replacing(#/(?i)(,| and| with| while)*\s*\b(the |her |his |one |both |other )+(hands?|arms?|elbows?)\b[^,.;]*/#) { _ in "" }.trimmed
+        }
+        start = "\(bare(start)), both arms hanging relaxed down along the body"
+        end = "\(bare(end)), both arms still hanging relaxed"
+        if motions?.first?.contains(#/(?i)\b(hands?|arms?|straps?|fingers?|adjust\w*|lifts?|pulls?|touch\w*)\b/#) ?? true { motions = ["breathes calmly and shifts the weight gently, the bag sways a little"] }
+    }
 }
 
 extension ShortsCopy {
@@ -28,6 +40,14 @@ extension ShortsCopy {
         for i in scenes.indices where scenes[i].isLive {
             if scenes[i].does == nil { scenes[i].action = Action.use.rawValue }
             if scenes[i].guide == nil { scenes[i].layout = "sticker" }
+            // 끈을 잡은 채 다른 손을 상품에 얹으라고 하면 상품이 둘로 갈라지거나 손이 셋이 된다. 다른 팔은 상품 뒤에 둔다.
+            // 마친 모습에는 적지 않아야 그 팔이 처음 자리에 그대로 있다. 적으면 팔을 옮기느라 손이 번진다.
+            if scenes[i].isOnShoulder { scenes[i].lowerArms(); continue }
+            func calmArm(_ text: String?, _ rest: String) -> String? {
+                guard let text, text.contains(#/(?i)\bon (one|the same|the) shoulder\b|\bstrap\b/#), !text.contains(#/(?i)\bboth hands\b/#) else { return text }
+                return text.replacing(#/(?i)\b(the |her |his )?other (hand|arm)\b[^,.;]*/#) { _ in rest }
+            }
+            (scenes[i].start, scenes[i].end) = (calmArm(scenes[i].start, "the other arm behind the product"), calmArm(scenes[i].end, "the other arm unmoved"))
         }
     }
 

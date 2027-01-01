@@ -29,7 +29,7 @@ struct MotionBatch: Sendable {
 
     /// 사진을 파일로 저장하고 엔진에 줄 일을 적는다.
     private func job(_ n: Int) throws -> Job {
-        let clip = clips[n], size = Motion.size(clip.images[0])
+        let clip = clips[n], size = Motion.size(clip.images[0], people: clip.people)
         let photos = try clip.images.enumerated().map { k, image -> String in
             let file = root.appendingPathComponent("\(n)-\(k).jpg")
             try image.jpeg(quality: 0.95)?.write(to: file)

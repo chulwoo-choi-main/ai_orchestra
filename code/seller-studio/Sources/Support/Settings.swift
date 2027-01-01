@@ -41,12 +41,19 @@ enum Settings {
 
     // 동영상
     static let videoPixels = number("VIDEO_PIXELS", in: 100_000...600_000)
+    static let videoPeoplePixels = number("VIDEO_PEOPLE_PIXELS", in: 100_000...600_000)
 
     // 비교
     static let marketKeepDays = number("MARKET_KEEP_DAYS", in: 0...365)
 
     // 판매 중인 상품 찾기와 제품 이미지 만들기
     static let linkOnlyShops = list("LINK_ONLY_SHOPS")
+    /// 브라우저로 여는 검색 화면. 주소의 {}에 상품명이 들어간다.
+    static let searchSites: [(name: String, address: String)] = list("SEARCH_SITES").map { site in
+        let parts = site.split(separator: "|").map { String($0).trimmed }
+        guard parts.count == 2, parts[1].hasPrefix("https://"), parts[1].contains("{}") else { stop("SEARCH_SITES에는 '이름|https://주소{}'를 쉼표로 이어 적어 주세요: \(site)") }
+        return (parts[0], parts[1])
+    }
     static let shopImages = number("SHOP_IMAGES", in: 1...60)
     static let shootMax = number("SHOOT_MAX", in: 1...10)
     static let shootSize: Int = {
@@ -90,7 +97,7 @@ enum Settings {
         _ = (codexPaths, claudePaths, antigravityPaths, capcutID, codexModels, claudeModel)
         _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest, usageTimeout, usageRefresh)
         _ = (referenceSize, secondReferenceSize, passScore, fastImages, redraws, lessonsSameProduct, lessonsOtherProducts)
-        _ = (videoPixels, marketKeepDays, linkOnlyShops, shopImages, shootMax, shootSize)
+        _ = (videoPixels, videoPeoplePixels, marketKeepDays, linkOnlyShops, searchSites.count, shopImages, shootMax, shootSize)
         _ = (maxPhotos, referenceMaxSeconds, referenceMaxScenes, detailWidth, designHistory, voiceName, voiceSpeed, engineEnvironment)
     }
 

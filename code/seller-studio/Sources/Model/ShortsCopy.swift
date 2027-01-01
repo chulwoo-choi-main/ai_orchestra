@@ -63,9 +63,9 @@ struct ShortsCopy: Codable, Sendable {
         scenes.enumerated().compactMap { i, s in
             guard !s.shows, let ratio = ShortsRenderer.imageLayouts[s.layout] else { return nil }
             if let person, s.isLive, s.guide?.part == nil {
-                let place = ratio < 0.6 ? "Vertical frame: the whole head of the person and the whole product are in the upper half of the frame, the product held high near the shoulders and large." : "The whole head of the person and the whole product are inside the frame."
-                // 책상이 몸을 가로지르거나, 쓰지 않는 팔이 손 없이 접히는 일이 잦다.
-                let space = "\(place) Any table stands in front of the person and hides the body below it completely. A hand that is not used stays relaxed below the frame, out of view."
+                let place = ratio < 0.6 ? "Vertical frame, camera a few steps back, the person seen from the head to the hips. The head begins about one quarter of the way down, with the same place softly blurred above it. \(s.isOnShoulder ? "The product hangs at the side of the body under that one shoulder, its straps lie together over the same shoulder and do not cross the chest, nothing hangs around the neck. The whole product is inside the frame" : "The whole product is inside the frame with its complete front turned to the camera"), nothing is cut off by the frame edges." : "The whole head, both shoulders and both hands of the person and the whole product are inside the frame, nothing is cut off by the frame edges."
+                // 책상이 몸을 가로지르거나 손이 셋이 되는 일이 있다. 쓰지 않는 손을 화면 밖에 두라고 하면 손목에서 잘린 것처럼 그린다.
+                let space = "\(place) Any table stands in front of the person and hides the body below it completely. Only two hands in the whole picture."
                 return Shot(key: "\(i)", scene: s.visual, text: text(s), ratio: ratio, space: space, action: s.does, person: person.doing(s.start ?? ""), ending: s.end)
             }
             // 참고영상을 따를 때는 구도가 장면에 이미 적혀 있으므로, 얼마나 가까이 찍는지만 분명히 한다.

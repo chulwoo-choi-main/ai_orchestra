@@ -56,5 +56,7 @@ extension ShortsRenderer {
         let pieces: [Piece]
         let ribbons: [(CGImage, RGB)]
         let cut: Cut
+        /// 머리 위 빈 배경의 높이(`clear`)와, 자막 자리를 만들려고 화면을 내리는 높이(`drop`).
+        var clear: CGFloat = 0, drop: CGFloat = 0
     }
 }

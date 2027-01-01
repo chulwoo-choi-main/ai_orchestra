@@ -8,6 +8,7 @@ import AppKit
 ///   [--reference 참고영상.mp4] [--copy 문구.json [--check 저장한 문구도 사실 확인] [--shuffle 상세페이지 모양만 다시 뽑기]] [--recent "전에 만든 디자인"]
 /// SellerStudio --cli clean --photo a.jpg --out 폴더   사진에서 워터마크와 이물질만 지워 본다
 /// SellerStudio --cli cut --folder 상세페이지폴더 --band 1200-1800 [--band ..] | --restore   상세페이지에서 이 높이(픽셀)를 차례로 제거하거나 처음으로 되돌린다
+///   [--texts 고칠 수 있는 글자 보기] [--edit '{"1000":{"text":"새 글","size":80,"color":"#cc0000","font":"AppleMyungjo","weight":700,"italic":true}}']   번호 끝 세 자리가 900부터면 새 글자: {"1900":{"text":"새 글자","spot":{"x":60,"y":80,"size":40,"color":"#171a21","accent":"#cc0000"}}}
 /// SellerStudio --cli find --name 상품명 [--out 폴더]   판매 중인 상품과 이미지를 찾는다. `--url 주소`면 그 페이지만 읽는다
 /// SellerStudio --cli shoot --photo a.jpg --name .. --filter 카페 [--filter 어두운] [--count 4] --out 폴더   제품 이미지를 만든다
 /// SellerStudio --cli voices --out 폴더   목소리마다 미리 듣기 소리를 만든다
@@ -46,7 +47,7 @@ enum CommandLineTool {
         case "look": print(await CopyWriter.look(photos: try args.photos(), info: args.info)?.text ?? "읽지 못했어요.")
         case "clean": try await clean(args)
         case "draw": try await draw(args)
-        case "cut": try cut(args)
+        case "cut": try await cut(args)
         case "find": try await find(args)
         case "shoot": try await shoot(args)
         case "shorts": try await shorts(args)

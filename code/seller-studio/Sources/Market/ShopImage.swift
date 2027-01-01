@@ -59,8 +59,15 @@ extension ShopPage {
         !a.isEmpty && a.count == b.count && zip(a, b).reduce(0) { $0 + abs($1.0 - $1.1) } < a.count * 4
     }
 
-    static func picture(_ url: URL, least: Int) async -> ShopImage? {
+    static func pictureData(_ link: URL) async -> Data? {
+        let url = secure(link)
         guard isPublic(url), !isLinkOnly(url), let (data, response) = try? await session.data(from: url, delegate: Guarded()), (response as? HTTPURLResponse)?.statusCode == 200, data.count < 25_000_000,
+              let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 0 else { return nil }
+        return data
+    }
+
+    static func picture(_ url: URL, least: Int) async -> ShopImage? {
+        guard let data = await pictureData(url),
               let source = CGImageSourceCreateWithData(data as CFData, nil), let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
               let size = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any], let w = size[kCGImagePropertyPixelWidth] as? Int, let h = size[kCGImagePropertyPixelHeight] as? Int,
               min(w, h) >= least,

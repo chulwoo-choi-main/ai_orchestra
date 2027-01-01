@@ -8,11 +8,11 @@ extension ShortsRenderer.Reel {
 
     /// 판매자에게 알릴 말을 돌려준다. 동영상을 쓰지 못한 장면은 멈춘 사진으로 둔다.
     mutating func animate(_ step: @escaping @Sendable (String) -> Void) async throws -> [String] {
-        let plans = moving.map { (scene: $0, joined: canJoin($0), acts: hasAct($0), free: false) }
+        let plans = moving.map { (scene: $0, joined: canJoin($0), acts: hasAct($0), free: hasAct($0) && jumps($0)) }
         var first = try await fill(plans, step: step)
         // 쓰는 동작이 어색하면 처음 모습에서만 움직이게 한 번 더 만든다. 마친 모습의 얼굴이 조금 다르면 그쪽으로 가면서 다른 사람처럼 바뀐다.
         // 상품을 사진 그대로 얹는 장면은 끝을 정해 주지 않으면 상품 쪽으로 손을 뻗으므로 마친 모습을 그대로 쓴다.
-        let retry = plans.filter { $0.acts && first.failed.contains($0.scene) }.map { (scene: $0.scene, joined: false, acts: true, free: scenes[$0.scene].footage?.products[0] == nil) }, more = try await fill(retry, again: true, step: step)
+        let retry = plans.filter { $0.acts && !$0.free && first.failed.contains($0.scene) }.map { (scene: $0.scene, joined: false, acts: true, free: scenes[$0.scene].footage?.products[0] == nil) }, more = try await fill(retry, again: true, step: step)
         first.failed.removeAll { i in retry.contains { $0.scene == i } && !more.failed.contains(i) }
         first.checked = first.checked && more.checked
         // 그래도 어색하면 사람이 가만히 숨 쉬는 모습으로 바꾸고, 이어서 변하는 동영상이 어색하면 사진마다 따로 움직이게 한다.
@@ -30,6 +30,13 @@ extension ShortsRenderer.Reel {
 
     /// 사람이 동작을 마친 모습까지 있는 장면인지.
     private func hasAct(_ i: Int) -> Bool { scenes[i].footage.map { $0.photos.count == 1 && $0.ending != nil } ?? false }
+
+    /// 마친 모습의 사람이 처음보다 훨씬 크거나 작게, 또는 멀리 떨어져 그려졌는지. 그 사이를 이으면 얼굴이 겹치고 뭉개진다.
+    private func jumps(_ i: Int) -> Bool {
+        guard let footage = scenes[i].footage, footage.products[0] == nil, let ending = footage.ending,
+              let a = footage.keep.heads.max(by: { $0.height < $1.height }), let b = KeepArea(ending).heads.max(by: { $0.height < $1.height }) else { return false }
+        return !(0.8...1.25).contains(b.height / a.height) || abs(b.midX - a.midX) > a.width * 0.6
+    }
 
     /// 사진이 여러 장이고 이웃한 사진끼리 모두 닮았는지.
     private func canJoin(_ i: Int) -> Bool {

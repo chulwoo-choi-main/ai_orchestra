@@ -43,7 +43,7 @@ extension ImageEngine {
         // 맛있게 먹는 표정은 얼굴이 보여야 전해진다.
         let eating = "The food stays large, sharp and appetizing in the front. Any person is an ordinary fictional adult with a natural happy expression, the whole face inside the frame, and natural hands. The lifted bite is one single piece of the food in the bowl, with the same shape, color and sauce."
         // 필터에서 고른 사람은 나이와 표정이 보여야 하므로 얼굴까지 넣는다.
-        let front = "The product stands in the foreground close to the camera, large and sharp, shown from exactly the same side and viewing angle as the reference. Nobody touches it. The person is close behind it on the right side, seen from the waist up. "
+        let front = "The product stands in the foreground close to the camera, large and sharp, shown from exactly the same side and viewing angle as the reference. Nobody touches it. The person is behind it, a little right of the center, seen from the waist up at a comfortable distance: the whole head, both shoulders and both arms are inside the frame with clear background between the person and the right edge. "
         let chosen = job.person.map { ($0.isWearing ? "" : front) + Self.portrait($0) } ?? ""
         // "사람 얼굴 금지"라고 적으면 인형과 캐릭터의 얼굴까지 지우고, "스티커를 빼라"고 적으면 오히려 스티커를 그린다. 그래서 적지 않는다.
         // "reddish brown"이라고 적으면 갈색을 자주색으로 그린다.

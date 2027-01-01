@@ -70,7 +70,7 @@ struct PastDetails: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(page.title).font(.headline).fixedSize(horizontal: false, vertical: true)
             Text("\(page.when)에 만든 페이지예요.").font(.callout).monospacedDigit().foregroundStyle(.secondary)
-            Text("필요 없는 부분은 [편집]을 눌러 제거하세요. 문구는 만들었을 때만 고칠 수 있어요.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text("[편집]을 누르면 필요 없는 부분을 제거하거나 글자를 고칠 수 있어요.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let problem = model.detailCutProblem { Text(problem).font(.caption).foregroundStyle(.red) }
             Spacer()
             UploadHint()

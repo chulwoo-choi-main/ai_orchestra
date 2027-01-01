@@ -20,7 +20,6 @@ enum Motion {
     struct Made { var clips: [[URL]?]; var checked = true }
 
     static let frames = 49, fps = 12
-    private static let area = Double(Settings.videoPixels)
     static let seconds = 4.0
     /// 사진이 바뀌는 동영상 하나를 보여 주는 가장 짧은 시간(초).
     static let shortest = 2.2
@@ -75,8 +74,9 @@ enum Motion {
     }
 
     /// 모델이 받는 크기는 32의 배수다.
-    static func size(_ image: CGImage) -> (width: Int, height: Int) {
-        let ratio = Double(image.width) / Double(image.height)
+    static func size(_ image: CGImage, people: Bool = false) -> (width: Int, height: Int) {
+        // 얼굴은 작게 만들면 눈과 입이 뭉개진다.
+        let area = Double(people ? Settings.videoPeoplePixels : Settings.videoPixels), ratio = Double(image.width) / Double(image.height)
         func fit(_ side: Double) -> Int { max(256, Int((side / 32).rounded()) * 32) }
         return (fit((area * ratio).squareRoot()), fit((area / ratio).squareRoot()))
     }

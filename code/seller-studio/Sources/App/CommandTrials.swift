@@ -63,7 +63,7 @@ extension CommandLineTool {
         print("이미지 \(result.images.count)장, \(Int(Date().timeIntervalSince(start)))초\n\((result.notes + ["저장: \(result.folder.path)"]).joined(separator: "\n"))")
     }
 
-    static func cut(_ args: Arguments) throws {
+    @MainActor static func cut(_ args: Arguments) async throws {
         let folder = URL(fileURLWithPath: args.value("--folder"))
         if args.has("--restore") { return try PageCut.restore(folder) }
         var page = try PageCut(folder: folder)
@@ -72,7 +72,21 @@ extension CommandLineTool {
             guard ends.count == 2, ends[0] < ends[1], page.canRemove(ends[0]..<ends[1]) else { throw AppError("제거할 수 없는 영역이에요: \(text) (페이지 높이 \(page.height))") }
             page.remove(ends[0]..<ends[1])
         }
-        try page.save()
+        guard args.has("--texts") || args.has("--edit") else { return try finish(page, nil) }
+        guard let file = page.page else { throw AppError("글자를 고칠 수 없는 페이지예요.") }
+        let (sheet, layouts) = try await TextSheet.open(page, file)
+        page.place(layouts)
+        if args.has("--texts") { for text in sheet.texts.values.sorted(by: { $0.id < $1.id }) { print("\(text.id) | \(Int(text.size)) \(text.color) \(text.accent ?? "-") \(text.weight) | \(text.text.replacingOccurrences(of: "\n", with: "⏎"))") } }
+        guard args.has("--edit") else { return }
+        for (id, edit) in try JSONDecoder().decode([Int: TextEdit].self, from: Data((args.values("--edit").last ?? "").utf8)) { page.edit(id, "") { $0 = edit } }
+        let start = Date(), count = page.stale.count
+        while let i = page.stale.first { page.redraw(i, page.wanted(i), try await sheet.draw(page.texts, section: i)) }
+        print(String(format: "구역 %d개를 %.2f초에 다시 그림", count, Date().timeIntervalSince(start)))
+        try finish(page, page.isWhole ? try await sheet.html(page.texts) : nil)
+    }
+
+    private static func finish(_ page: PageCut, _ text: String?) throws {
+        try page.save(text: text)
         print("높이 \(page.height), 붙인 자리 \(page.seams)")
     }
 

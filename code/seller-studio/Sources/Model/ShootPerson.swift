@@ -65,6 +65,8 @@ struct ShootPerson: Hashable, Sendable {
 
     /// 표정. 적지 않으면 시무룩하게 그려진다. 먹는 입 모양은 바꾸지 않게 눈만 적고, 아픈 얼굴은 그대로 둔다.
     var mood: String {
+        // 동영상에서 웃으라고 하면 눈을 찡그리거나 감는다.
+        if uses { return ", with a relaxed calm face, eyes naturally open, lips gently closed in a faint natural smile" }
         if action == .knee || act.contains(#/(?i)\bsmil/#) { return "" }
         if isEating || (act.isEmpty && action != nil) { return ", with bright cheerful eyes and lifted cheeks" }
         return act.isEmpty ? "" : ", with a bright pleasant face and a soft natural smile"

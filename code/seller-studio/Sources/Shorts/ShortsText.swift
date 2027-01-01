@@ -110,10 +110,10 @@ extension ShortsRenderer {
     }
 
     /// 줄마다 색이 다른 스티커로 붙인다.
-    static func stickers(_ caption: String, look: Look, bottom: CGFloat) -> [Piece] {
-        let words = words(caption), fit = lines(words, look: look, width: textWidth - 110, height: 420, size: 112)
+    static func stickers(_ caption: String, look: Look, top: CGFloat? = nil, bottom: CGFloat = 0, height: CGFloat = 420) -> [Piece] {
+        let words = words(caption), fit = lines(words, look: look, width: textWidth - 110, height: height / 1.22, size: 112)
         let fills = [look.accent, look.pop, .white], step = fit.step * 1.22
-        let top = bottom - CGFloat(fit.lines.count) * step
+        let top = top ?? bottom - CGFloat(fit.lines.count) * step
         return fit.lines.enumerated().map { row, ids in
             let fill = ids.contains { words[$0].strong } ? look.pop : fills[row % 2 == 0 ? 0 : 2]
             let string = NSAttributedString(string: ids.map { words[$0].text }.joined(separator: " "), attributes: attributes(look, size: fit.size, color: fill.textColor))

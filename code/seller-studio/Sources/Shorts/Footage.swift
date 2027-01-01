@@ -15,6 +15,10 @@ struct Footage {
     var joined = false
     /// 처음 모습을 지키는 장면인지. 멈춰 보이지 않게 화면을 천천히 키운다.
     var calm = false
+    /// 첫 사진에서 잘리거나 가리면 안 되는 자리.
+    let keep: KeepArea
+    /// 사람 둘이 겹쳐 보이지 않게, 사람이 나오는 화면은 겹치지 않고 바로 바꾼다.
+    var hasPeople: Bool { !keep.heads.isEmpty }
     var moves: Bool { !clips.isEmpty }
     var size: CGSize { CGSize(width: photos[0].width, height: photos[0].height) }
 
@@ -25,8 +29,9 @@ struct Footage {
     /// 첫 사진의 비율에 나머지 사진을 맞춘다. 사진이 바뀌어도 자리가 흔들리지 않는다.
     init?(_ assets: [Asset], ratio: CGFloat, closest: CGFloat) {
         guard let head = assets.first else { return nil }
-        let area = head.image.productCrop(ratio, closest: closest), first = head.image.cropping(to: area) ?? head.image
+        let area = head.image.productCrop(ratio, closest: closest, keeping: KeepArea(head.image, matte: head.matte).all), first = head.image.cropping(to: area) ?? head.image
         let own = CGFloat(first.width) / CGFloat(first.height)
+        keep = KeepArea(first, matte: head.matte?.cropping(to: area))
         photos = [first] + assets.dropFirst().map { $0.image.filling(own) }
         ending = head.ending.flatMap { $0.width == head.image.width && $0.height == head.image.height ? $0 : $0.resized(to: CGSize(width: head.image.width, height: head.image.height)) }?.cropping(to: area)
         products = [head.matte?.cropping(to: area).flatMap(first.lifted)] + assets.dropFirst().map { _ in nil }
@@ -56,12 +61,12 @@ struct Footage {
                 return CGImage.load(clip[min(clip.count - 1, Int(part * Double(clip.count)))]).map { Self.keep(joined ? nil : products[n], on: $0) } ?? photos[min(n, photos.count - 1)]
             }
             let left = Double(i + 1) * each - time
-            if joined || i + 1 == clips.count || left >= Self.blend { return (frame(i), nil, 0) }
+            if joined || hasPeople || i + 1 == clips.count || left >= Self.blend { return (frame(i), nil, 0) }
             return (frame(i), frame(i + 1), CGFloat(1 - left / Self.blend))
         }
         let each = duration / Double(photos.count), i = min(photos.count - 1, max(0, Int(time / each)))
         let left = Double(i + 1) * each - time
-        guard i + 1 < photos.count, left < Self.blend else { return (photos[i], nil, 0) }
+        guard i + 1 < photos.count, !hasPeople, left < Self.blend else { return (photos[i], nil, 0) }
         let t = 1 - left / Self.blend
         return (photos[i], photos[i + 1], CGFloat(t * t * (3 - 2 * t)))
     }
@@ -79,7 +84,7 @@ private extension CGImage {
 
     /// 상품이 잘리지 않게 비율을 맞춘다. 자를 수 없으면 같은 사진을 흐리게 깐 바탕의 가운데에 놓는다.
     func filling(_ ratio: CGFloat) -> CGImage {
-        let cut = productCropped(ratio)
+        let cut = productCropped(ratio, keeping: KeepArea(self).all)
         let own = CGFloat(cut.width) / CGFloat(cut.height)
         if abs(own - ratio) < 0.03 { return cut }
         let w = CGFloat(own > ratio ? cut.width : Int(CGFloat(cut.height) * ratio)), h = (w / ratio).rounded()

@@ -17,7 +17,7 @@ extension Studio {
         let people: [(ShootFilter, ShootFilter, String)] = [(.female, .forties, "a plain light knit top"), (.male, .fifties, "a plain navy shirt"), (.female, .sixties, "a plain cream cardigan")]
         for (n, i) in chosen.sorted().enumerated() {
             let (sex, age, top) = people[n]
-            shots[i].person = ShootPerson(sex: sex, age: age, action: nil, act: "wearing \(top), smiling gently, holding one clear glass of water in one hand in front of the chest, the other hand out of view")
+            shots[i].person = ShootPerson(sex: sex, age: age, action: nil, act: "wearing \(top), smiling gently, holding one clear glass of water in one hand in front of the chest, the other hand resting on the table")
         }
         return shots
     }

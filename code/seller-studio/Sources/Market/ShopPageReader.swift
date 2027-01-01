@@ -6,9 +6,8 @@ extension ShopPage {
         var page = ShopPage(url: url), found: [URL] = []
         func add(_ raw: String) {
             guard let link = link(raw, on: url), isPublic(link), !link.absoluteString.contains(#/(?i)(logo|icon|banner|btn_|button|sprite|blank|loading|noimg|no_image|share-image|\.svg|\.gif|_static)/#) else { return }
-            // http 이미지는 맥이 막으므로 https로 받는다.
-            let secure = link.scheme == "http" ? URL(string: "https" + link.absoluteString.dropFirst(4)) ?? link : link
-            if !found.contains(secure) { found.append(secure) }
+            let safe = secure(link)
+            if !found.contains(safe) { found.append(safe) }
         }
         // 1. 검색 엔진에 알리려고 적어 둔 상품 정보. 가장 정확하다.
         let product = html.matches(of: #/(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>/#).lazy
@@ -46,7 +45,7 @@ extension ShopPage {
     /// 주소만 보고 상품 하나의 페이지인지 짐작한다.
     static func looksLikeProduct(_ url: URL) -> Bool {
         let address = url.absoluteString.lowercased()
-        return address.contains(#/(product|goods|item|/pd/|prd|deal|shopping)/#) && address.contains(#/\d{3,}/#) && !address.contains(#/(category|categories|/list|search|/brand|/event|exhibition|/plan)/#)
+        return address.contains(#/(product|goods|item|/pd/|prd|deal|shopping)/#) && address.contains(#/\d{3,}/#) && !address.contains(#/(/category/|/categories/|/list|search|/brand|/event|exhibition|/plan)/#)
     }
 
     /// 주소 뒤의 크기 값만 다른 같은 그림은 하나로 친다.

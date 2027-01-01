@@ -13,6 +13,8 @@ enum ShortsRenderer {
 
     /// 앱 버튼에 가리지 않는 글자 영역. y는 위에서부터 잰 값.
     static let textX: CGFloat = 80, textWidth: CGFloat = 860, safeTop: CGFloat = 220, safeBottom: CGFloat = 1510
+    /// 머리 위에 붙이는 짧은 자막은 자리가 좁아 조금 더 위에서 시작한다.
+    static let stickerTop: CGFloat = 170
 
     /// 음성을 녹음하고, 장면을 준비하고, 필요하면 동영상을 만들어 넣은 뒤 파일로 저장한다.
     static func render(copy: ShortsCopy, images: [String: Asset], voice: Voice?, music: Bool, motion: Bool,

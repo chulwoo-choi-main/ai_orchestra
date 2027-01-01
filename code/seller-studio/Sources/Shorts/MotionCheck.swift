@@ -49,7 +49,13 @@ extension Motion {
 
     /// 물잔을 들고 가만히 있어야 할 사람이 입을 벌려 말하는 것처럼 보이는지. 영양 상품에서는 먹어 본 사람의 말로 보인다. 맥이 바로 찾는다.
     static func isTalking(_ clip: Clip, _ files: [URL]) -> Bool {
-        guard clip.people, !clip.acts, clip.product != nil, files.count > 1, let first = files.first.flatMap(CGImage.load).flatMap(mouth) else { return false }
+        guard clip.people, clip.acts || clip.product != nil, files.count > 1, let first = files.first.flatMap(CGImage.load).flatMap(mouth) else { return false }
+        if clip.acts {
+            // 음식을 베어 물 때는 입을 벌리는 것이 맞고, 마실 때는 컵에 가려 잠깐 벌린 것처럼 재어진다. 오래 벌리고 있을 때만 말하는 것으로 본다.
+            if clip.text.contains(#/(?i)\b(bites?|eats?|spoon|fork|chopsticks)\b/#) { return false }
+            let tall = stride(from: 2, to: files.count, by: 4).compactMap { CGImage.load(files[$0]).flatMap(mouth) }
+            return Double(tall.filter { $0 - min(first, 0.02) > 0.028 }.count) > Double(tall.count) * 0.3
+        }
         return stride(from: 2, to: files.count, by: 3).contains { CGImage.load(files[$0]).flatMap(mouth).map { $0 - first > 0.028 } ?? false }
     }
 
@@ -71,7 +77,7 @@ extension Motion {
         let prompt = """
         광고 영상에 쓸 짧은 동영상을 검사합니다. 첨부 이미지 한 장이 동영상 하나이고, 왼쪽부터 시간 순서대로 뽑은 화면 5개입니다. 명령 실행이나 파일 읽기는 하지 말고 바로 답하세요.
         상품: \(product)
-        \(clips.enumerated().map { "\($0.offset + 1)번: \($0.element.clip.acts ? "사람이 상품을 쓰는 동작 장면. 맨 왼쪽이 시작, 맨 오른쪽이 끝이라 팔과 고개와 상품이 움직이고 물잔 같은 소품이 나타나는 것은 괜찮습니다. 손이나 팔이 셋 이상이거나, 손가락이 녹거나, 얼굴이 다른 사람처럼 바뀌거나, 상품의 모양이나 색이 바뀌면 false입니다. 물잔에 든 물이 붉거나 짙은 색이어서 술처럼 보여도 false입니다. 빠른 움직임으로 조금 흐린 것은 괜찮습니다" : $0.element.clip.images.count > 1 ? "판매자가 등록한 사진(맨 왼쪽)에서 다른 등록 사진(맨 오른쪽)으로 변하는 장면. 두 사진의 색과 모양이 다른 것은 판매자가 보여 주려는 변화이므로 괜찮습니다. 가운데 화면 3개만 봅니다" : "맨 왼쪽 화면이 움직이는 장면")" }.joined(separator: "\n"))
+        \(clips.enumerated().map { "\($0.offset + 1)번: \($0.element.clip.acts ? "사람이 상품을 쓰는 동작 장면. 맨 왼쪽이 시작, 맨 오른쪽이 끝이라 팔과 고개와 상품이 움직이고 물잔 같은 소품이 나타나는 것은 괜찮습니다. 손이나 팔이 셋 이상이거나, 손가락이 녹거나, 얼굴이 다른 사람처럼 바뀌거나, 표정이 일그러지거나, 손이 팔에서 떨어지거나 사라지거나, 머리나 상품이 화면 밖으로 잘려 나가거나, 상품의 모양이나 색이 바뀌면 false입니다. 물잔에 든 물이 붉거나 짙은 색이어서 술처럼 보여도 false입니다. 빠른 움직임으로 조금 흐린 것은 괜찮습니다" : $0.element.clip.images.count > 1 ? "판매자가 등록한 사진(맨 왼쪽)에서 다른 등록 사진(맨 오른쪽)으로 변하는 장면. 두 사진의 색과 모양이 다른 것은 판매자가 보여 주려는 변화이므로 괜찮습니다. 가운데 화면 3개만 봅니다" : "맨 왼쪽 화면이 움직이는 장면. 상품을 보는 각도가 바뀌어 맨 왼쪽에서 안 보이던 옆면, 뒷면, 바닥이 드러나면 지어낸 모습이므로 false입니다")" }.joined(separator: "\n"))
         - 맨 왼쪽 화면은 이미 확인을 마쳤으므로 늘 맞습니다. 상품 설명과 달라 보여도 따지지 않습니다. 그 뒤 움직이는 동안 새로 생긴 문제만 봅니다.
         - ok: 새로 생긴 문제가 없으면 true.
         - 다음이면 false: 상품이 뭉개지거나 녹거나 다른 물건이 됨, 맨 왼쪽과 견주어 상품의 색, 무늬, 얼굴, 부품 수가 달라짐, 없던 글자나 로고가 생김, 사람의 얼굴, 입, 손가락이 조금이라도 일그러지거나 뭉개지거나 개수가 달라짐, 손이나 도구가 음식이나 상품과 녹아 붙음, 없던 손이나 사람이 나타남, 상품이 화면에서 거의 사라짐.

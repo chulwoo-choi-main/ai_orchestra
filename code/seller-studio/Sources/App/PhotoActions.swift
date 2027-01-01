@@ -13,6 +13,8 @@ extension AppModel {
     }
 
     func add(_ urls: [URL]) {
+        // 브라우저에서 끌어온 이미지는 파일이 아니라 웹 주소로 온다.
+        if let link = urls.first(where: { !$0.isFileURL }) { addFromWeb(link); return }
         var late = false
         let files = urls.filter { url in
             // 영상을 사진 칸에 놓아도 숏폼의 참고영상으로 받는다.
@@ -25,6 +27,30 @@ extension AppModel {
         var lines = append(files) { Photo.load($0) }
         if late { lines.append("만드는 중에는 참고영상을 바꿀 수 없어요. 다 만든 뒤에 다시 넣어 주세요.") }
         notice = lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    /// 브라우저에서 [이미지 복사]한 것이나 Finder에서 복사한 사진을 넣는다.
+    func pastePhoto() {
+        let board = NSPasteboard.general
+        if let files = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !files.isEmpty { add(files); return }
+        if let data = board.data(forType: .png) ?? board.data(forType: .tiff) { addPicture(data); return }
+        if let text = board.string(forType: .string)?.trimmed, let link = URL(string: text), ShopPage.isPublic(link) { addFromWeb(link); return }
+        notice = "복사한 이미지가 없어요. 브라우저에서 이미지를 오른쪽 클릭하고 [이미지 복사]를 고른 뒤 다시 눌러 주세요."
+    }
+
+    private func addPicture(_ data: Data) {
+        var lines = append([data]) { Photo.load($0) }
+        if lines.isEmpty, let photo = photos.last, min(photo.image.width, photo.image.height) < 400 {
+            lines = ["작은 이미지예요(\(photo.image.width) x \(photo.image.height)). 검색 결과를 눌러 크게 연 뒤 복사하면 더 또렷해요."]
+        }
+        notice = lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
+    private func addFromWeb(_ link: URL) {
+        Task {
+            if let data = await ShopPage.pictureData(link) { addPicture(data) }
+            else { notice = "그 주소에서 이미지를 가져오지 못했어요. 이미지를 오른쪽 클릭하고 [이미지 복사]를 고른 뒤 [붙여넣기]를 눌러 주세요." }
+        }
     }
 
     // MARK: 찾은 상품 이미지

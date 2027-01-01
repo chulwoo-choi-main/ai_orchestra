@@ -72,10 +72,14 @@ final class AppModel: ObservableObject {
     @Published var past: PastPage?
     var shownPage: URL? { past?.folder ?? detailFolder }
 
-    /// 필요 없는 영역을 제거하는 중이면 그 페이지. 저장하기 전에는 파일이 바뀌지 않는다.
+    /// 편집하는 중이면 그 페이지. 저장하기 전에는 파일이 바뀌지 않는다.
     @Published var detailCut: PageCut?
     @Published var detailCutProblem: String?
     @Published var isSavingCut = false
+    /// 글자를 고치려고 열어 둔 원래 페이지.
+    @Published var detailSheet: TextSheet?
+    @Published var isOpeningTexts = false
+    @Published var isDrawingTexts = false
 
     // MARK: 제품 이미지. 필터와 장수는 다음에 켤 때도 이어 쓴다.
 

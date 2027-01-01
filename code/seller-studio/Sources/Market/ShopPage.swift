@@ -28,6 +28,10 @@ struct ShopPage: Sendable {
         guard ["https", "http"].contains(url.scheme?.lowercased()), let host = url.host()?.lowercased(), host.contains(".") else { return false }
         return !host.hasSuffix(".local") && !host.hasSuffix(".localhost") && !host.contains(":") && !host.contains(#/^[0-9.]+$/#)
     }
+    /// http 주소는 맥이 막으므로 https로 연다.
+    static func secure(_ url: URL) -> URL {
+        url.scheme?.lowercased() == "http" ? URL(string: "https" + url.absoluteString.dropFirst(4)) ?? url : url
+    }
     static func isLinkOnly(_ url: URL) -> Bool {
         let host = url.host()?.lowercased() ?? ""
         return Settings.linkOnlyShops.contains { host == $0 || host.hasSuffix("." + $0) }
@@ -37,6 +41,7 @@ struct ShopPage: Sendable {
     static func open(_ start: URL) async throws -> ShopPage {
         var url = start
         for _ in 0..<6 {
+            url = secure(url)
             guard isPublic(url) else { throw Problem.notProduct }
             // 구글 검색이 주는 전달용 주소는 쇼핑몰이 아니다. 다음 주소만 알아낸다.
             if url.host() != "vertexaisearch.cloud.google.com" {

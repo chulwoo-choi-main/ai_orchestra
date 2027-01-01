@@ -4,6 +4,7 @@ import SwiftUI
 struct FindSection: View {
     @ObservedObject var model: AppModel
     @ObservedObject var finder: ProductFinder
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -12,11 +13,28 @@ struct FindSection: View {
                 TextField("상품명", text: $model.info.name, prompt: Text("예: 라탄 무드등")).textFieldStyle(.roundedBorder).labelsHidden().onSubmit(find)
                 Button("상품 찾기", action: find).disabled(model.info.name.trimmed.isEmpty || finder.isWorking)
             }
+            search
             switch finder.state {
             case .idle: EmptyView()
             case .working(let text): WorkingRow(text: text, start: finder.start, cancel: finder.cancel)
             case .failed(let reason): Label(reason, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             case .done: found
+            }
+        }
+    }
+
+    /// 자동으로 가져올 수 없는 곳은 브라우저로 열어 직접 고르게 한다.
+    @ViewBuilder private var search: some View {
+        let pages = ProductSearch.pages(model.info.name)
+        if !pages.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("직접 찾아보기").font(.callout.bold())
+                Flow(spacing: 8) {
+                    ForEach(pages, id: \.name) { page in
+                        Button(page.name) { openURL(page.url) }.help("브라우저에서 '\(model.info.name.trimmed)' 검색 결과를 열어요")
+                    }
+                }
+                Text("브라우저가 열려요. 마음에 드는 이미지를 크게 연 뒤 오른쪽 클릭 → [이미지 복사]를 고르고, 돌아와서 아래 [붙여넣기]를 누르세요. 쓸 권리가 있는 사진만 써 주세요.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -37,7 +55,7 @@ struct FindSection: View {
         if !result.linkOnly.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 Text("링크만 볼 수 있는 상품").font(.callout.bold())
-                Text("쇼핑몰이 이미지를 가져가지 못하게 막은 곳이에요. 링크를 열어 직접 저장한 뒤 아래에 올려 주세요.").font(.caption).foregroundStyle(.secondary)
+                Text("쇼핑몰이 이미지를 가져가지 못하게 막은 곳이에요. 링크를 열어 이미지를 복사한 뒤 [붙여넣기]를 눌러 주세요.").font(.caption).foregroundStyle(.secondary)
                 ForEach(result.linkOnly) { product in
                     HStack {
                         Text(product.name).lineLimit(1)

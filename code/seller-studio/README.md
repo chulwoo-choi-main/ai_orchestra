@@ -67,9 +67,9 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 폴더 | 하는 일 | 파일 |
 | --- | --- | --- |
 | `App` | 앱 시작, 상태, 만드는 순서 | `main`, `AppModel`(화면이 보여 주는 상태만), `MakingRun`(만들기 한 번의 진행, 시간, 멈춤과 실패), `WorkLog`(단계마다 시작하고 끝난 때), `Maker`(파일로 저장하기), `ProductFinder`(상품 찾기 상태), `UsageBoard`(남은 사용량 상태) |
-| | 버튼을 눌렀을 때 하는 일 | `PhotoActions`(사진), `CleanActions`(이물질), `ReferenceActions`(참고영상), `MakeShorts`, `MakeDetail`, `EditDetail`(상세페이지 부분 제거와 전에 만든 페이지 열기), `MakeShoot`(제품 이미지), `CapCut`(캡컷에서 편집), `MakeCopy`(숏폼과 상세페이지가 함께 쓰는 순서) |
+| | 버튼을 눌렀을 때 하는 일 | `PhotoActions`(사진), `CleanActions`(이물질), `ReferenceActions`(참고영상), `MakeShorts`, `MakeDetail`, `EditDetail`(상세페이지 편집 열기와 저장, 전에 만든 페이지 열기), `EditTexts`(상세페이지 글자 고치기와 새 글자 넣기), `MakeShoot`(제품 이미지), `CapCut`(캡컷에서 편집), `MakeCopy`(숏폼과 상세페이지가 함께 쓰는 순서) |
 | | 화면 없이 실행하는 `--cli` | `CommandLineTool`(명령 목록), `Arguments`(적은 값 읽기), `CommandJobs`(숏폼과 상세페이지 만들기), `CommandTrials`(기능 하나만 해 보기) |
-| `Views` | 화면 | `ContentView`(전체 배치), `Sidebar`(왼쪽 정보), `PageEditor`(상세페이지 부분 제거), `PageScroll`(상세페이지 스크롤), `PastPages`(전에 만든 페이지 목록), `PhotoThumbnail`, `UsagePanel`(AI 토큰 잔여량), `CleanPanel`(이물질 지우기와 원본 비교), `ShortsTab`·`DetailTab`(설정과 버튼), `ShortsResult`·`DetailResult`(결과와 문구 고치기), `VoicePicker`(목소리 고르기), `ReferenceBar`(참고영상 칸), `PrepPanel`(연출 이미지, 비교), `ResultViews`(영상과 페이지 미리보기), `ProgressViews`(진행 상황과 걸린 시간), `CommonViews`(함께 쓰는 부품) |
+| `Views` | 화면 | `ContentView`(전체 배치), `Sidebar`(왼쪽 정보), `PageEditor`(상세페이지 편집), `TextEditPanel`(글자의 크기, 색상, 폰트 고치는 칸), `FontPicker`(설치된 폰트를 찾아 고르는 목록), `WordsField`(한글이 끊기지 않게 글을 적는 칸), `PageScroll`(상세페이지 스크롤), `PastPages`(전에 만든 페이지 목록), `PhotoThumbnail`, `UsagePanel`(AI 토큰 잔여량), `CleanPanel`(이물질 지우기와 원본 비교), `ShortsTab`·`DetailTab`(설정과 버튼), `ShortsResult`·`DetailResult`(결과와 문구 고치기), `VoicePicker`(목소리 고르기), `ReferenceBar`(참고영상 칸), `PrepPanel`(연출 이미지, 비교), `ResultViews`(영상과 페이지 미리보기), `ProgressViews`(진행 상황과 걸린 시간), `CommonViews`(함께 쓰는 부품) |
 | `Views/ProductImage` | 제품 이미지 만들기 탭 | `ProductImageTab`(전체 배치), `FindSection`(상품 찾기), `UploadSection`(사진), `FilterSection`(필터), `ShootResults`(결과), `SaveViews`(다운로드 버튼) |
 | `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `Shot`(만들 이미지 하나), `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `DesignHistory`, `Voice`(목소리 목록), `ShootFilter`(제품 이미지 필터), `ShootPerson`(제품 이미지에 나올 사람의 나이, 행동) |
 | `AI` | AI 부르기 | `Assistant`(차례와 이어받기), `Codex`, `Claude`, `Antigravity`, `LocalAI`(이 맥의 AI가 오늘 만든 수), `Usage`(남은 사용량)와 AI마다 읽는 법 `CodexUsage`, `ClaudeUsage`, `AntigravityUsage` |
@@ -81,7 +81,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | `Shorts` | 영상 만들기 | `ShortsRenderer`(시작점), `Reel`(장면 순서와 길이), `ReelMotion`(장면에 동영상 넣기), `SceneBuilder`(장면 구성마다 사진과 글자 놓기), `SceneTypes`(자료형), `Footage`(사진과 동영상을 이어 주기), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `EditParts`(편집 앱용으로 나누어 저장) |
 | | 사진을 동영상으로 | `Motion`(순서), `MotionBatch`(엔진에 맡기기), `MotionCheck`(검사), `MotionText`(움직임 설명), `Smoother`(매끄럽게) |
 | | 소리 | `Audio`(섞기와 저장), `VoiceRecorder`(광고 음성), `Music`(배경음악), `VoicePreview`(미리 듣기) |
-| `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailPlan`(이야기 순서와 모양 뽑기), `PageCut`(만든 페이지에서 영역을 잘라 내고 붙이기), `PastPage`(결과 폴더에 있는 전에 만든 페이지), `DetailSections`(사진이 있는 구역), `DetailTextSections`(글만 있는 구역), `DetailParts`(제목, 본문, 사진), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
+| `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailPlan`(이야기 순서와 모양 뽑기), `PageCut`(만든 페이지에서 영역을 잘라 내고 고친 구역 붙이기), `TextSheet`(페이지의 글자를 찾아 고치고 다시 그리기), `PageText`(글자의 모양과 자리), `PageRecord`(편집 기록), `DetailWeb`(HTML을 열고 그림으로 바꾸기), `PastPage`(결과 폴더에 있는 전에 만든 페이지), `DetailSections`(사진이 있는 구역), `DetailTextSections`(글만 있는 구역), `DetailParts`(제목, 본문, 사진), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
 | `Support` | 함께 쓰는 도구 | `Settings`, `Tool`(외부 프로그램 실행), `Output`(저장 이름), `Downloads`(다운로드 폴더에 저장), `AppFolder`(앱이 기억하는 파일의 자리), `ImageTools`(열기, 크기, 저장), `ImageCrop`(상품에 맞춰 자르기), `ImageMeasure`(밝기와 색 재기), `ImageColor`(색 맞추기), `Box`(사진 속 자리), `RGB`, `Clock`(시간 쓰기), `AppError`, `CommandLog`(`--cli`로 시험할 때 남기는 기록) |
 
 자주 하는 일은 이 파일에서 고친다.
@@ -94,7 +94,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 상세페이지에 새 구역 모양 넣기 | `Detail/DetailPage`(이름), `Detail/DetailSections`나 `Detail/DetailTextSections`(HTML), `Detail/DetailStyle`(CSS), `Writing/DetailPrompt`(쓰는 때) |
 | 등록한 사진을 나누는 규칙, 한 장면에 이을 사진 수 | `Writing/PhotoUse` |
 | 장면이 움직이는 모습, 동영상 검사 기준 | 움직임은 `Writing/ShortsPrompt`의 motions, 사람이 있는 장면의 움직임은 `Shorts/MotionText`, 검사는 `Shorts/MotionCheck`, 길이는 `Shorts/Motion` |
-| 동영상 화질과 속도 | `settings.env`의 `VIDEO_PIXELS`, `VIDEO_STEPS` |
+| 동영상 화질과 속도 | `settings.env`의 `VIDEO_PIXELS`, `VIDEO_PEOPLE_PIXELS`(사람이 나오는 장면), `VIDEO_STEPS` |
 | 비교 결과를 다시 쓰는 날수 | `settings.env`의 `MARKET_KEEP_DAYS` |
 | 사진에서 지울 것과 지우지 않을 것, 확인 기준 | `Images/CleanFind`, `Images/CleanCheck` |
 | 캡컷에 넘기는 파일 | `Shorts/EditParts`(나누어 저장), `App/CapCut`(캡컷 열기) |

@@ -40,7 +40,17 @@ extension ShortsRenderer {
             // 동영상은 32의 배수로 맞추느라 비율이 조금 다르다. 늘이지 않고 자리를 채운다.
             let fill = max(place.width / CGFloat(look.now.width), place.height / CGFloat(look.now.height))
             let w = CGFloat(look.now.width) * fill, h = CGFloat(look.now.height) * fill
-            ctx.draw(look.now, in: CGRect(x: place.midX - w / 2, y: place.midY - h / 2, width: w, height: h))
+            let whole = CGRect(x: place.midX - w / 2, y: place.midY - h / 2, width: w, height: h)
+            if s.drop > 0 {
+                // 머리 위 빈 배경만 위아래로 늘이고, 그 아래는 그대로 내린다.
+                let edge = H - s.clear - s.drop, scale = (s.clear + s.drop) / s.clear
+                ctx.saveGState()
+                ctx.clip(to: CGRect(x: 0, y: edge, width: W, height: H - edge))
+                ctx.draw(look.now, in: CGRect(x: whole.minX, y: H - (H - whole.minY) * scale, width: w, height: h * scale))
+                ctx.restoreGState()
+                ctx.clip(to: CGRect(x: 0, y: 0, width: W, height: edge))
+            }
+            ctx.draw(look.now, in: whole.offsetBy(dx: 0, dy: -s.drop))
             if let next = look.next {
                 ctx.setAlpha(look.mix)
                 ctx.draw(next, in: place)
@@ -134,7 +144,8 @@ extension ShortsRenderer {
     static func drawFrame(_ time: Double, scenes: [Scene], look: Look, in ctx: CGContext) {
         let i = scenes.lastIndex { $0.start <= time } ?? 0
         let now = scenes[i], local = time - now.start
-        guard i > 0, local < transition, now.cut != .none else { return drawScene(now, at: local, look: look, in: ctx, first: i == 0) }
+        // 사람이 있던 장면에서 넘어갈 때 겹치면 얼굴이 다음 그림에 비친다.
+        guard i > 0, local < transition, now.cut != .none, scenes[i - 1].footage?.hasPeople != true else { return drawScene(now, at: local, look: look, in: ctx, first: i == 0) }
         let old = scenes[i - 1]
         drawScene(old, at: old.duration + local, look: look, in: ctx, first: i == 1)
         ctx.saveGState()

@@ -5,20 +5,23 @@ struct DetailResult: View {
     @ObservedObject var model: AppModel
     /// 편집하면서 지우려고 고른 영역.
     @State private var band: Range<Int>?
+    @State private var isText = false
+    @State private var chosen: Int?
+    @State private var fresh: NewText?
     @State private var scroll = PageScroll()
 
     var body: some View {
         if let folder = model.shownPage {
             HStack(alignment: .top, spacing: 20) {
                 Group {
-                    if let cut = model.detailCut { PageEditor(cut: cut, band: $band, scroll: scroll) } else {
+                    if let cut = model.detailCut { PageEditor(model: model, cut: cut, band: $band, chosen: $chosen, fresh: $fresh, isText: isText && model.detailSheet != nil, scroll: scroll) } else {
                         PageView(url: Output.file("jpg", in: folder), scroll: scroll).overlay(alignment: .topTrailing) { editButton }
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.25)))
                 Group {
-                    if let cut = model.detailCut { PageEditPanel(model: model, cut: cut, band: $band) }
+                    if let cut = model.detailCut { PageEditPanel(model: model, cut: cut, band: $band, isText: $isText, chosen: $chosen, fresh: $fresh) }
                     else if let past = model.past { PastDetails(model: model, page: past) }
                     else if let copy = Binding($model.detailCopy) { details(folder, copy) }
                 }
@@ -30,11 +33,11 @@ struct DetailResult: View {
 
     /// 페이지가 흰색이거나 창이 뒤에 있어도 단추가 묻히지 않게 짙은 바탕을 깐다.
     private var editButton: some View {
-        Button { band = nil; model.openDetailCut() } label: {
-            Label("편집", systemImage: "scissors").font(.body.weight(.semibold)).foregroundStyle(.white)
+        Button { (band, isText, chosen, fresh) = (nil, false, nil, nil); model.openDetailCut() } label: {
+            Label("편집", systemImage: "pencil").font(.body.weight(.semibold)).foregroundStyle(.white)
                 .padding(.horizontal, 16).padding(.vertical, 8).background(Color(white: 0.16), in: Capsule()).contentShape(Capsule())
         }
-        .buttonStyle(.plain).padding(12).disabled(model.isWorking).help("필요 없는 부분을 골라 제거해요.")
+        .buttonStyle(.plain).padding(12).disabled(model.isWorking).help("필요 없는 부분을 제거하거나, 글자를 고치고 새로 넣어요.")
     }
 
     private func details(_ folder: URL, _ copy: Binding<DetailCopy>) -> some View {
@@ -50,7 +53,7 @@ struct DetailResult: View {
                 .padding(.trailing, 12)
             }
             UploadHint()
-            if PageCut.hasBackup(folder) { Text("다시 만들면 편집에서 제거한 부분도 새로 나와요.").font(.caption).foregroundStyle(.secondary) }
+            if PageCut.hasBackup(folder) { Text("다시 만들면 편집에서 제거한 부분과 고친 글자는 들어가지 않아요.").font(.caption).foregroundStyle(.secondary) }
             if let problem = model.detailCutProblem { Text(problem).font(.caption).foregroundStyle(.red) }
             HStack {
                 Button("고친 문구로 다시 만들기") { model.makeDetail(.edited) }.disabled(model.photos.isEmpty || model.isWorking)
