@@ -9,6 +9,8 @@ marketTests()
 captionRowTests()
 dosageTests()
 healthFoodTests()
+filterTests()
+featureTests()
 
 print(failures == 0 ? "모두 통과" : "\(failures)개 실패")
 exit(failures == 0 ? 0 : 1)

@@ -68,7 +68,7 @@ extension ImageEngine {
     /// 필터에서 고른 사람을 그리게 하는 말.
     static func portrait(_ person: ShootPerson) -> String {
         """
-        There is only one person in the whole picture: \(person.english), \(person.act.isEmpty ? person.plainAct : person.act)\(person.mood). A fictional ordinary person clearly looking that age, in modest clothes without any print, alone in this place, every seat and path behind is empty. \
+        There is only one person in the whole picture: \(person.english), \(person.act.isEmpty ? person.rest : person.act)\(person.mood). A fictional ordinary person clearly looking that age, in modest clothes without any print, alone in this place, every seat and path behind is empty. \
         The whole head and face are inside the frame with clear empty space above the hair, in focus, realistic skin texture, natural anatomy, natural hands with five fingers.
         """
     }

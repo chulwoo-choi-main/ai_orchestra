@@ -8,7 +8,7 @@ struct LivePerson: Codable {
     func doing(_ act: String) -> ShootPerson {
         let ages: [ShootFilter] = [.twenties, .thirties, .forties, .fifties, .sixties, .seventies, .eighties]
         let clothes = look.trimmed.isEmpty ? "wearing plain everyday clothes" : look.trimmed
-        return ShootPerson(sex: sex == "male" ? .male : .female, age: ages[min(max(age / 10 - 2, 0), ages.count - 1)], action: nil, act: "\(clothes), \(act)", uses: true)
+        return ShootPerson(sex: sex == "male" ? .male : .female, age: ages[min(max(age / 10 - 2, 0), ages.count - 1)], act: "\(clothes), \(act)", uses: true)
     }
 }
 

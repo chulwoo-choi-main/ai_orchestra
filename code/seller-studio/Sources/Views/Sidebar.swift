@@ -64,7 +64,7 @@ struct Sidebar: View {
 }
 
 /// 상품 정보를 적는 칸.
-private struct InfoField: View {
+struct InfoField: View {
     let title: String, hint: String
     @Binding var text: String
     let lines: ClosedRange<Int>
