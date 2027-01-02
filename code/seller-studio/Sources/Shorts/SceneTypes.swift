@@ -11,8 +11,9 @@ extension ShortsRenderer {
         init(_ copy: ShortsCopy) {
             let d = copy.design
             page = RGB(hex: d.background) ?? .white
-            accent = RGB(hex: d.accent) ?? .ink
-            pop = RGB(hex: d.pop) ?? accent.mixed(.white, 0.7)
+            let main = RGB(hex: d.accent) ?? .ink
+            accent = main.deepened
+            pop = (RGB(hex: d.pop) ?? main.mixed(.white, 0.7)).deepened
             (type, shape, motion) = (d.type, d.shape, d.motion)
             seed = copy.productName.unicodeScalars.reduce(0) { $0 + Int($1.value) }
         }

@@ -61,6 +61,10 @@ extension Studio {
                     written.putWordsOnTop()
                     if var short = written as? ShortsCopy, isLive { short.standBehind(food: isFood); if let short = short as? Copy { written = short } }
                 }
+                if isPrinted, !isLive, var short = written as? ShortsCopy {
+                    await CopyWriter.matchStill(&short, food: isFood, plain: made.look?.hasPlain == true)
+                    if let short = short as? Copy { written = short }
+                }
                 let draft = written, shots = isPrinted && isFood && !isLive ? withPeople(draft.shots) : draft.shots, product = made.look?.text ?? draft.productEnglish
                 return try await finish(draft) { try await ShotPainter.paint(shots, spares: made.spares, product: product, name: draft.productName, look: made.look, photos: photos, painter: painter, fast: fast, step: step) }
             }

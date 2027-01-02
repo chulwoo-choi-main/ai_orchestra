@@ -136,7 +136,7 @@ extension ShortsRenderer {
         private mutating func photo(in room: CGRect, round: Bool) {
             footage = shot(round ? 1 : room.width / room.height)
             // 동그란 틀에 얼굴이나 상품이 잘리면 네모난 틀에 놓는다.
-            let round = round && footage.map { $0.keep.fitsCircle(CGRect(origin: .zero, size: $0.size)) } != false
+            let round = round && footage.map { $0.keep.fitsCircle(CGRect(origin: .zero, size: $0.size)) && (!$0.keep.product.isNull || $0.photos.allSatisfy(\.fitsCircle)) } != false
             if round {
                 let side = min(room.width, room.height)
                 (frame, mask) = (CGRect(x: (W - side) / 2, y: room.minY, width: side, height: side), .circle)

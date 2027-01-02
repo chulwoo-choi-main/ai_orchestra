@@ -50,6 +50,15 @@ struct RGB {
     /// 이 색 위에 올릴 글자색. 주황이나 청록처럼 선명한 바탕에서는 먹색보다 흰색이 깨끗해 보이므로, 읽힐 만하면 흰색을 쓴다.
     var textColor: RGB { contrast(.white) >= min(contrast(.ink), saturation > 0.5 ? 3.8 : .infinity) ? .white : .ink }
 
+    /// 초록이나 파랑처럼 흰 글자도 먹색 글자도 또렷하지 않은 중간 밝기의 선명한 색을, 흰 글자가 잘 읽힐 만큼만 짙게 한다.
+    var deepened: RGB {
+        // 초록은 먹색 글자와의 대비가 숫자로는 높아도 눈에는 탁해 보여, 더 밝은 초록까지 짙게 한다.
+        guard saturation > 0.5, ((family == "green" ? 2.3 : 3)..<4.5).contains(contrast(.white)) else { return self }
+        var color = self
+        for _ in 0..<40 where color.contrast(.white) < 4.5 { color = color.mixed(RGB(r: 0, g: 0, b: 0), 0.03) }
+        return color
+    }
+
     /// 바탕 위에서 읽히도록 필요한 만큼 어둡게 하거나 밝게 한다.
     func readable(on background: RGB) -> RGB {
         let target = background.textColor
