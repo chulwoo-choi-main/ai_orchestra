@@ -14,8 +14,10 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
     // 분위기
     case luxury = "명품", dark = "어두운", bright = "화사한", warm = "따뜻한", minimal = "미니멀"
     case natural = "내추럴", vintage = "빈티지", pastel = "파스텔", vivid = "비비드", sunset = "노을"
-    // 계절과 행사
-    case spring = "봄", summer = "여름", autumn = "가을", winter = "겨울", christmas = "크리스마스", party = "파티"
+    // 계절
+    case spring = "봄", summer = "여름", autumn = "가을", winter = "겨울"
+    // 행사
+    case christmas = "크리스마스", party = "파티"
 
     var id: String { rawValue }
 
@@ -24,12 +26,19 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
     static let sexes: [ShootFilter] = [.female, .male]
     static let ages: [ShootFilter] = [.teens, .twenties, .thirties, .forties, .fifties, .sixties, .seventies, .eighties]
     static let moods: [ShootFilter] = [.luxury, .dark, .bright, .warm, .minimal, .natural, .vintage, .pastel, .vivid, .sunset]
-    static let seasons: [ShootFilter] = [.spring, .summer, .autumn, .winter, .christmas, .party]
+    static let seasons: [ShootFilter] = [.spring, .summer, .autumn, .winter]
+    static let events: [ShootFilter] = [.christmas, .party]
     /// 화면에 보여 줄 묶음과 순서.
-    static let groups: [(name: String, filters: [ShootFilter])] = [("장소", places), ("생활 모습", lives), ("성별", sexes), ("연령대", ages), ("분위기", moods), ("계절·행사", seasons)]
+    static let groups: [(name: String, filters: [ShootFilter])] = [("장소", places), ("성별", sexes), ("연령대", ages), ("생활 모습", lives), ("분위기", moods), ("계절", seasons), ("행사", events)]
+
+    /// 사람이 있어야 뜻이 있는 필터. 성별을 골라야 쓴다.
+    var needsSex: Bool { Self.lives.contains(self) || Self.ages.contains(self) }
+    static func hasPeople(_ chosen: Set<ShootFilter>) -> Bool { !chosen.isDisjoint(with: sexes) }
+    /// 고른 것 가운데 실제로 쓰는 필터. 성별을 고르지 않으면 사람을 넣지 않으므로 연령대와 생활 모습은 뺀다.
+    static func used(_ chosen: Set<ShootFilter>) -> Set<ShootFilter> { hasPeople(chosen) ? chosen : chosen.filter { !$0.needsSex } }
 
     /// `guide`는 AI에게 장면을 부탁할 때 쓰는 설명. `scenes`는 AI가 장면을 정하지 못했을 때 쓰는 장면.
-    /// `touch`는 다른 필터의 장면에 이 분위기나 계절을 더하는 말이라 장소에는 없다.
+    /// `touch`는 다른 필터의 장면에 이 분위기나 계절, 행사를 더하는 말이라 장소에는 없다.
     private var detail: (guide: String, scenes: [String], touch: String) {
         switch self {
         case .outdoor: ("공원 벤치, 테라스, 돌계단, 정원의 나무 탁자 같은 바깥. 부드러운 낮 자연광. 붐비는 거리와 간판은 쓰지 않음",
@@ -125,13 +134,13 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
     /// 이미지 하나에 섞은 필터. 묶음마다 하나씩 들어간다.
     struct Mix: Hashable, Sendable {
         /// `place`에는 장소나 생활 모습이 들어간다.
-        var place: ShootFilter?, mood: ShootFilter?, season: ShootFilter?, sex: ShootFilter?, age: ShootFilter?
-        private var all: [ShootFilter] { [place, mood, season].compactMap { $0 } }
+        var place: ShootFilter?, mood: ShootFilter?, season: ShootFilter?, event: ShootFilter?, sex: ShootFilter?, age: ShootFilter?
+        private var all: [ShootFilter] { [place, mood, season, event].compactMap { $0 } }
         var isDark: Bool { mood == .dark }
         /// 사람이 나올 이미지에 넣을 사람.
         var person: ShootPerson? { sex.map { ShootPerson(sex: $0, age: age ?? .forties, action: place.flatMap { ShootFilter.lives.contains($0) ? $0 : nil }) } }
         /// "겨울 어두운 카페", "60대 여성 산책 중 먹기"처럼 읽는 이름.
-        var name: String { [season, mood, age, sex, place].compactMap { $0?.rawValue }.joined(separator: " ") }
+        var name: String { [season, event, mood, age, sex, place].compactMap { $0?.rawValue }.joined(separator: " ") }
         var guide: String { all.map { "\($0.rawValue): \($0.detail.guide)" }.joined(separator: " / ") }
 
         /// 앞의 필터에서 장면을 고르고 나머지 필터의 느낌을 더한다.
@@ -142,9 +151,10 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
     }
 
     /// 고른 필터를 이미지마다 고르게 나눈다. 장수가 넉넉하면 고른 필터가 모두 한 번은 나오고, 짝은 한 바퀴 돌 때마다 바뀐다.
-    static func mixes(_ chosen: Set<ShootFilter>, count: Int) -> [Mix] {
+    static func mixes(_ filters: Set<ShootFilter>, count: Int) -> [Mix] {
+        let chosen = used(filters)
         // 생활 모습에는 장소가 정해져 있어서 장소와 번갈아 쓴다.
-        let places = (places + lives).filter(chosen.contains), sexes = sexes.filter(chosen.contains), ages = ages.filter(chosen.contains), moods = moods.filter(chosen.contains), seasons = seasons.filter(chosen.contains)
+        let places = (places + lives).filter(chosen.contains), sexes = sexes.filter(chosen.contains), ages = ages.filter(chosen.contains), moods = moods.filter(chosen.contains), seasons = seasons.filter(chosen.contains), events = events.filter(chosen.contains)
         guard !chosen.isEmpty else { return [] }
         func pick(_ list: [ShootFilter], _ i: Int, after others: Int...) -> ShootFilter? {
             guard !list.isEmpty else { return nil }
@@ -153,11 +163,11 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
             return list[(i + shift) % list.count]
         }
         return (0..<max(0, count)).map { i in
-            let place = pick(places, i), hasPerson = !sexes.isEmpty || !ages.isEmpty || place.map(lives.contains) == true
-            var mix = Mix(place: place, mood: pick(moods, i, after: places.count), season: pick(seasons, i, after: places.count, moods.count))
-            // 성별이나 연령대를 고르지 않았으면 여성과 남성을 번갈아, 장면에 어울리는 나이로 정한다.
-            if hasPerson {
-                mix.sex = pick(sexes, i, after: places.count) ?? Self.sexes[i % 2]
+            let place = pick(places, i)
+            var mix = Mix(place: place, mood: pick(moods, i, after: places.count), season: pick(seasons, i, after: places.count, moods.count), event: pick(events, i, after: places.count, moods.count, seasons.count))
+            // 사람은 성별을 골랐을 때만, 고른 성별로만 넣는다. 연령대를 고르지 않았으면 장면에 어울리는 나이로 정한다.
+            if let sex = pick(sexes, i, after: places.count) {
+                mix.sex = sex
                 mix.age = pick(ages, i, after: places.count, sexes.count) ?? (place == .knee ? .sixties : .forties)
             }
             return mix
@@ -165,7 +175,7 @@ enum ShootFilter: String, CaseIterable, Codable, Sendable, Identifiable {
     }
 
     /// 고른 필터가 모두 나오는 데 필요한 장수.
-    static func needed(_ chosen: Set<ShootFilter>) -> Int { [places + lives, sexes, ages, moods, seasons].map { $0.filter(chosen.contains).count }.max() ?? 0 }
+    static func needed(_ chosen: Set<ShootFilter>) -> Int { [places + lives, sexes, ages, moods, seasons, events].map { $0.filter(used(chosen).contains).count }.max() ?? 0 }
 
     private static func lcm(_ a: Int, _ b: Int) -> Int {
         var (x, y) = (a, b)

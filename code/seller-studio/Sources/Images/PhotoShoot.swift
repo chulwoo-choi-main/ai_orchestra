@@ -23,6 +23,7 @@ enum PhotoShoot {
 
     static func make(photos: [CGImage], info: ProductInfo, filters: Set<ShootFilter>, count: Int, root: URL = Output.root, step: @escaping @Sendable (String) -> Void) async throws -> Result {
         let mixes = ShootFilter.mixes(filters, count: min(max(1, count), Settings.shootMax))
+        if !filters.isEmpty, mixes.isEmpty { throw AppError("연령대와 생활 모습은 성별을 함께 골라야 쓸 수 있어요.") }
         guard !photos.isEmpty, !mixes.isEmpty else { throw AppError("제품 사진과 필터를 먼저 골라 주세요.") }
         let title = info.name.trimmed.isEmpty ? FailedImages.untitled : info.name.trimmed
         step("상품의 모습을 살펴보고 필터에 맞는 장면을 정하고 있어요")
@@ -67,7 +68,7 @@ enum PhotoShoot {
             let (mix, scene) = one
             var person = mix.person
             person?.act = scene.act
-            return Shot(key: "shoot\(i)", scene: scene.place, text: "쇼핑몰에 올릴 제품 사진. \(mix.guide)\(mix.person.map { ". 사람: \($0.name)" } ?? "")\(person?.isInedible == true ? ". 먹을 수 없는 상품이므로 먹는 모습이 없어도 맞음" : ""). 고친 장면(fix)에도 이 장소, 분위기, 계절을 그대로 지킬 것\(mix.isDark ? ". 일부러 어둡게 찍은 사진이므로 어두운 배경과 그림자 때문에 조금 짙어 보이는 색은 감점하지 말 것. 다만 상품의 큰 부분이 배경에 묻힐 만큼 어두워 색이나 모양을 알아보기 어려우면 fits는 false" : "")",
+            return Shot(key: "shoot\(i)", scene: scene.place, text: "쇼핑몰에 올릴 제품 사진. \(mix.guide)\(mix.person.map { ". 사람: \($0.name)" } ?? "")\(person?.isInedible == true ? ". 먹을 수 없는 상품이므로 먹는 모습이 없어도 맞음" : ""). 고친 장면(fix)에도 이 장소, 분위기, 계절, 행사를 그대로 지킬 것\(mix.isDark ? ". 일부러 어둡게 찍은 사진이므로 어두운 배경과 그림자 때문에 조금 짙어 보이는 색은 감점하지 말 것. 다만 상품의 큰 부분이 배경에 묻힐 만큼 어두워 색이나 모양을 알아보기 어려우면 fits는 false" : "")",
                         ratio: 1, space: mix.person == nil ? "The whole product is large and sharp in the center, fully inside the frame with a small margin on every side." : "The whole product is sharp and clearly visible in the front, fully inside the frame, at its true real-life size next to the person.", solo: true, dark: mix.isDark, person: person)
         }
     }
@@ -89,7 +90,7 @@ enum PhotoShoot {
         \(list)
 
         - 영어 40단어 이내로 "The same <상품 종류>"로 시작해 놓인 곳, 배경, 빛, 소품을 구체적으로 적습니다. 상품의 색과 부품은 적지 않습니다.
-        - 번호에 적힌 장소, 분위기, 계절을 모두 꼭 지키고, 서로 맞지 않아 보여도 한 장면에 자연스럽게 섞습니다. 예를 들어 욕실과 겨울이면 욕실 창밖에 흐린 눈 풍경을 둡니다. 그 안에서 이 상품을 실제로 두거나 쓸 만한 자리를 고릅니다. 음식은 그릇째 탁자 위에, 가구는 바닥에 둡니다. 글자가 인쇄된 상자, 병, 봉지는 쟁반이나 작은 받침에 올리지 않고 넓은 면에 바로 둡니다.
+        - 번호에 적힌 장소, 분위기, 계절, 행사를 모두 꼭 지키고, 서로 맞지 않아 보여도 한 장면에 자연스럽게 섞습니다. 예를 들어 욕실과 겨울이면 욕실 창밖에 흐린 눈 풍경을 둡니다. 그 안에서 이 상품을 실제로 두거나 쓸 만한 자리를 고릅니다. 음식은 그릇째 탁자 위에, 가구는 바닥에 둡니다. 글자가 인쇄된 상자, 병, 봉지는 쟁반이나 작은 받침에 올리지 않고 넓은 면에 바로 둡니다.
         - acts: "넣을 사람"이 적힌 번호에서 그 한 사람의 옷과 행동을 영어 30단어 이내로 적습니다. "wearing"으로 시작하고, 사람이 누구인지(성별, 나이, 얼굴)는 적지 않습니다. 사람이 없는 번호는 빈 문자열입니다. scenes에는 어느 번호든 사람을 적지 않고 장소와 상품만 적습니다.
           · 한 손으로 하는 단순한 자세 하나만 적습니다. 다른 손은 "the other hand out of view"로 둡니다. 물병과 알약을 함께 들게 하지 않습니다.
           · 글자가 인쇄된 상자, 병, 봉지는 앞쪽에 놓여 있고 사람은 들지 않습니다. 그 안에 든 낱개 스틱, 봉지, 포장도 글자가 뭉개지므로 들지 않습니다. 먹는 장면인데 스틱이나 가루 상품, 그릇에 담긴 음식이면 "eating from one small plain teaspoon held to the lips"처럼 작은 숟가락으로 먹습니다. 가늘고 흰 막대를 입에 대면 담배로 보이므로 막대는 절대 쓰지 않습니다.
@@ -118,7 +119,7 @@ enum PhotoShoot {
                 let (scene, plain) = one, act = reply.acts.indices.contains(i) && mixes[i].person != nil ? reply.acts[i].trimmed : ""
                 // 무릎 장면은 선 자세로 그리면 팔이 더 생기거나 무릎이 안 보여서, 늘 앉아서 무릎을 감싼 자세로 그린다.
                 // 장소에도 사람이 적혀 있으면 두 사람을 그린다.
-                let usable = scene.lowercased().hasPrefix("the same") && !scene.contains(#/[가-힣]/#) && (mixes[i].person == nil || !Studio.isTouched(scene)) && !(reply.edible && HealthFood.isRisky(scene: scene))
+                let usable = scene.lowercased().hasPrefix("the same") && !scene.contains(#/[가-힣]/#) && !Studio.showsPerson(scene) && !(reply.edible && HealthFood.isRisky(scene: scene))
                 // 먹는 상품인데 먹는 말을 빼먹은 먹는 장면은 정해 둔 행동으로 바꾼다.
                 let isMissing = reply.edible && [.hike, .walk].contains(mixes[i].place) && !ShootPerson.isEating(act)
                 // 컵처럼 먹을 수 없는 상품으로 마시게 하면 같은 상품을 하나 더 든다.

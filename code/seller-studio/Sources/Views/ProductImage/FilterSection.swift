@@ -6,7 +6,7 @@ struct FilterSection: View {
     /// 만들기를 누른 뒤에 할 일.
     let started: () -> Void
     /// 사람이 나오는 이미지는 꼼꼼히 그려서 더 오래 걸린다.
-    private var people: Bool { model.filters.contains { (ShootFilter.lives + ShootFilter.sexes + ShootFilter.ages).contains($0) } }
+    private var people: Bool { ShootFilter.hasPeople(model.filters) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,7 +19,12 @@ struct FilterSection: View {
                 ForEach(ShootFilter.groups, id: \.name) { group in
                     GridRow {
                         Text(group.name).font(.callout).foregroundStyle(.secondary).padding(.top, 7).gridColumnAlignment(.leading).fixedSize()
-                        Flow(spacing: 8) { ForEach(group.filters, content: chip) }
+                        VStack(alignment: .leading, spacing: 6) {
+                            Flow(spacing: 8) { ForEach(group.filters, content: chip) }
+                            if group.filters == ShootFilter.sexes, !people {
+                                Text("고르지 않으면 사람 없이 만들어요. 연령대와 생활 모습은 성별을 골라야 쓸 수 있어요.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
                     }
                 }
             }
@@ -42,7 +47,7 @@ struct FilterSection: View {
     }
 
     private func chip(_ filter: ShootFilter) -> some View {
-        let isOn = model.filters.contains(filter)
+        let isOn = model.filters.contains(filter), isOff = filter.needsSex && !people
         return Button { model.filters.formSymmetricDifference([filter]) } label: {
             HStack(spacing: 4) {
                 if isOn { Image(systemName: "checkmark").font(.caption.bold()) }
@@ -53,6 +58,6 @@ struct FilterSection: View {
             .overlay(Capsule().strokeBorder(isOn ? Color.accentColor : Color.secondary.opacity(0.45)))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
+        .buttonStyle(.plain).disabled(isOff).opacity(isOff ? 0.4 : 1).accessibilityAddTraits(isOn && !isOff ? .isSelected : [])
     }
 }

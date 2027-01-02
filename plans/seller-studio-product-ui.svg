@@ -188,7 +188,7 @@
 <text x="1019.5" y="876" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">비비드</text>
 <rect x="1060" y="856" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
 <text x="1086.0" y="876" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">노을</text>
-<text x="350" y="914" font-size="12.5" fill="#6b7385" font-weight="500" text-anchor="start">계절·행사</text>
+<text x="350" y="914" font-size="12.5" fill="#6b7385" font-weight="500" text-anchor="start">계절</text>
 <rect x="416" y="894" width="39" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
 <text x="435.5" y="914" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">봄</text>
 <rect x="463" y="894" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
@@ -197,10 +197,11 @@
 <text x="549.0" y="914" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">가을</text>
 <rect x="583" y="894" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
 <text x="609.0" y="914" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">겨울</text>
-<rect x="643" y="894" width="91" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
-<text x="688.5" y="914" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">크리스마스</text>
-<rect x="742" y="894" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
-<text x="768.0" y="914" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">파티</text>
+<text x="659" y="914" font-size="12.5" fill="#6b7385" font-weight="500" text-anchor="start">행사</text>
+<rect x="693" y="894" width="91" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="738.5" y="914" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">크리스마스</text>
+<rect x="792" y="894" width="52" height="30" rx="15" fill="#fff" stroke="#b9c3d8"/>
+<text x="818.0" y="914" font-size="13" fill="#1d2433" font-weight="600" text-anchor="middle">파티</text>
 <rect x="1078" y="754" width="70" height="24" rx="6" fill="#fff" stroke="#b9c3d8"/>
 <text x="1113" y="771" font-size="12" fill="#1d2433" font-weight="600" text-anchor="middle">모두 끄기</text>
 <text x="350" y="958" font-size="13" fill="#1d2433" font-weight="500" text-anchor="start">장수  6장  － ＋</text>

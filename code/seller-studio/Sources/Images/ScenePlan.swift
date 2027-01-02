@@ -11,6 +11,12 @@ extension Studio {
     /// 사람이나 손이 나오는 장면. 사진에서 오려 온 상품은 손에 쥐일 수 없다.
     static func isTouched(_ scene: String) -> Bool { scene.contains(#/(?i)\b(hands?|fingers?|palms?|arms?|person|people|adult|woman|man|someone|worn|wearing|held|holding|eating|drinking|pouring|opened|opening)\b/#) }
 
+    /// 제품 이미지의 장소 설명에 사람이 적혀 있는지. 야자 잎(palm leaf), 낡은 가죽(worn leather), 손으로 짠(hand-woven)은 사람이 아니다.
+    static func showsPerson(_ scene: String) -> Bool {
+        scene.replacing(#/(?i)\b(no|without)( any| visible)* (people|persons?|humans?|hands|faces?)\b/#) { _ in "" }
+            .contains(#/(?i)\b(persons?|people|humans?|adults?|wom[ae]n|m[ae]n|girls?|boys?|child|children|someone|customers?|guests?|hikers?|wearers?|wearing|silhouettes?|holding|held by|eating|fingers?|fingertips?|hands?(?!-)|palms?(?! (leaf|leaves|trees?|fronds?|shadows?)\b))\b/#)
+    }
+
     /// 글자가 인쇄된 상품은 사진 속 모습 그대로 놓고 배경만 그린다. `kept`번 장면을 그렇게 찍을 수 있는 장면으로 바꾼다. 답하지 못하면 처음 장면을 쓴다.
     static func restage(_ shots: [Shot], _ kept: [Int], name: String, photos: [CGImage]) async throws -> [Int: String] {
         struct Reply: Codable { struct Item: Codable { var number: Int; var scene: String }; var items: [Item] }

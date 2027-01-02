@@ -232,14 +232,14 @@ extension PhotoPart {
 
 extension ImageEngine {
     /// 상품은 그대로 두고 배경만 새로 그리게 하는 말.
-    static func prompt(around scene: String, dark: Bool, person: ShootPerson? = nil) -> String {
+    static func prompt(around scene: String, dark: Bool, person: ShootPerson? = nil, empty: Bool = false) -> String {
         // 상자와 낱장이 함께 있는데 장면에 "상자"만 적혀 있으면 모델이 낱장을 지우려다 상품까지 바꾼다.
         let scene = scene.replacing(#/^The same .*?(?=\b(resting|standing|lying|placed|sitting|set|on|in|at|against|beside|next)\b)/#) { _ in "The product " }
         return """
         Put the product from the reference image into a new scene: \(scene) The surface under the product is wide and flat and spans the full width of the frame, and the product really stands on it. \
         The product keeps exactly the same position, size, angle, outline, proportions, number of pieces and printing as in the reference image, but the studio light is gone. \
         It is photographed for real in this place and lit only by the light of this place, with the same light direction, color and softness as everything around it, natural shading on its sides, a soft contact shadow and color bounce from the surface. Nothing overlaps or touches the product. No other text, logos or packages. \
-        \(person.map { "Nobody holds the product. Behind it, on the right side of the picture, is a person. " + portrait($0) + " " } ?? "")\
+        \(person.map { "Nobody holds the product. Behind it, on the right side of the picture, is a person. " + portrait($0) + " " } ?? "")\(empty ? still.trimmed + " " : "")\
         \(dark ? "Moody low-key realistic premium photograph, dark background, one soft light from the side: the product has a lit side and a side falling into shadow, as dim as the things around it but still readable." : "Candid realistic lifestyle photograph, 50mm lens, natural depth of field, bright and well exposed, soft light reaches the front of the product.")
         """
     }
