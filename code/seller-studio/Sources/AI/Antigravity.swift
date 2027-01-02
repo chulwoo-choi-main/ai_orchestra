@@ -15,7 +15,7 @@ extension Assistant {
         try schema.write(to: file, atomically: true, encoding: .utf8)
         let first = paths.isEmpty ? "" : "먼저 다음 이미지 파일을 순서대로 열어 보세요. 아래에서 말하는 첨부 이미지입니다. 다른 파일은 읽지 마세요.\n\(paths.joined(separator: "\n"))\n\n"
         do {
-            let output = try await Studio.gemini(["--effort", effort, "--json-schema", file.path, "-p", first + prompt], in: dir, timeout: Settings.answerTimeout)
+            let output = try await Antigravity.run(["--effort", effort, "--json-schema", file.path, "-p", first + prompt], in: dir, timeout: Settings.answerTimeout)
             guard let root = try? JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any], let value = root["structured_output"], JSONSerialization.isValidJSONObject(value) else {
                 throw Failure(kind: .other, text: "안티그래비티의 답을 읽지 못했어요.")
             }
@@ -24,8 +24,9 @@ extension Assistant {
     }
 }
 
-extension Studio {
-    static func gemini(_ args: [String], in dir: URL, timeout: TimeInterval) async throws -> String {
+/// 안티그래비티 프로그램 실행. 문구, 웹 검색, 이미지가 함께 쓴다.
+enum Antigravity {
+    static func run(_ args: [String], in dir: URL, timeout: TimeInterval) async throws -> String {
         guard let agy = Tool.find(Settings.antigravityPaths) else {
             throw AppError("안티그래비티가 설치되어 있지 않아요")
         }

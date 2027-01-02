@@ -5,17 +5,17 @@ import Foundation
 struct ShotPainter {
     /// 이미지 한 장이 지금 어디까지 왔는지.
     enum Progress { case queued, redo, checking, done, dropped }
-    enum Event { case drawn(Int, CGImage?), checked([Int], Studio.Review), planned([Int: String]), ended(Int, turn: Int, CGImage?) }
+    enum Event { case drawn(Int, CGImage?), checked([Int], Illustrator.Review), planned([Int: String]), ended(Int, turn: Int, CGImage?) }
     typealias Group = ThrowingTaskGroup<Event, Error>
 
-    let shots: [Shot], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter
+    let shots: [Shot], product: String?, title: String, look: ProductLook?, photos: [CGImage], painter: ImageEngine.Painter
     /// 빠르게 만들 때는 다시 그리지 않고 등록한 사진으로 채운다.
     let fast: Bool
     /// 글자가 인쇄된 상품을 오려 둔 것. 장면마다 차례대로 쓴다.
     let printed: [PrintedProduct]
     /// 글자가 없는 상품을 오려 둔 것. 새로 그린 상품이 틀린 장면(`pinned`)에서만 쓴다.
     var cutouts: [Cutout]
-    struct Cutout { let item: CopyWriter.Look.Item?; let product: PrintedProduct; var hangs = false }
+    struct Cutout { let item: ProductLook.Item?; let product: PrintedProduct; var hangs = false }
     var pinned: Set<Int> = []
     var color: RGB? { look?.color }
     var heading: String { shots.contains(where: \.solo) ? "제품 이미지" : "3/4 설명에 어울리는 이미지" }
@@ -31,14 +31,14 @@ struct ShotPainter {
     var drawing = 0, checking = 0
     /// 지금까지 다시 그린 장수. 한 장에 20초쯤 걸리는데 거듭 그려도 거의 못 살리므로 한도를 둔다.
     var redrawn = 0
-    var result = Studio.Drawn()
+    var result = Illustrator.Drawn()
 
-    static func paint(_ shots: [Shot], spares: [Int], product: String?, name title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter, fast: Bool = false, step: @escaping @Sendable (String) -> Void) async throws -> Studio.Drawn {
+    static func paint(_ shots: [Shot], spares: [Int], product: String?, name title: String, look: ProductLook?, photos: [CGImage], painter: ImageEngine.Painter, fast: Bool = false, step: @escaping @Sendable (String) -> Void) async throws -> Illustrator.Drawn {
         var work = ShotPainter(shots: shots, spares: spares, product: product, title: title, look: look, photos: photos, painter: painter, fast: fast)
         return try await work.run(step)
     }
 
-    private init(shots: [Shot], spares: [Int], product: String?, title: String, look: CopyWriter.Look?, photos: [CGImage], painter: ImageEngine.Painter, fast: Bool) {
+    private init(shots: [Shot], spares: [Int], product: String?, title: String, look: ProductLook?, photos: [CGImage], painter: ImageEngine.Painter, fast: Bool) {
         self.fast = fast
         printed = look?.printed(in: photos) ?? []
         cutouts = printed.isEmpty && shots.contains(where: \.solo) ? look?.cutouts(in: photos) ?? [] : []
@@ -52,7 +52,7 @@ struct ShotPainter {
         states = [Progress](repeating: .queued, count: shots.count)
     }
 
-    private mutating func run(_ step: @escaping @Sendable (String) -> Void) async throws -> Studio.Drawn {
+    private mutating func run(_ step: @escaping @Sendable (String) -> Void) async throws -> Illustrator.Drawn {
         if cutouts.isEmpty, printed.isEmpty, look?.isFromAbove == true, shots.contains(where: { $0.solo && $0.person != nil }) {
             cutouts = try await standing()
             result.guessed = true
@@ -92,10 +92,10 @@ struct ShotPainter {
         group.addTask { [shots, title, product, photos] in
             // 사람이 쓰는 장면은 사람을 빼거나 얼굴을 가리게 고치지 않는다.
             if shots.contains(where: \.solo) || (kept.isEmpty && shots.contains { $0.ending != nil }) { return .planned([:]) }
-            if kept.isEmpty { return .planned(try await Studio.plan(shots, name: title, product: product, photos: photos)) }
-            return .planned(try await Studio.restage(shots, kept, name: title, photos: photos))
+            if kept.isEmpty { return .planned(try await Illustrator.plan(shots, name: title, product: product, photos: photos)) }
+            return .planned(try await Illustrator.restage(shots, kept, name: title, photos: photos))
         }
-        let easy = Array(held.filter { $0 > 0 && jobs[$0].printed == nil && !Studio.isHard(shots[$0].scene) }.prefix(2))
+        let easy = Array(held.filter { $0 > 0 && jobs[$0].printed == nil && !Illustrator.isHard(shots[$0].scene) }.prefix(2))
         held.removeAll { easy.contains($0) }
         for i in easy { try await draw(i, in: &group) }
     }
@@ -128,7 +128,7 @@ struct ShotPainter {
         }
     }
 
-    private mutating func checked(_ batch: [Int], _ review: Studio.Review, in group: inout Group) async throws {
+    private mutating func checked(_ batch: [Int], _ review: Illustrator.Review, in group: inout Group) async throws {
         checking -= 1
         result.guessed = result.guessed || review.guessed
         for (n, i) in batch.enumerated() {
@@ -179,12 +179,12 @@ struct ShotPainter {
 
     /// 몇 장씩 모아 검사한다. 더 그릴 것이 없으면 남은 것을 바로 검사한다.
     private mutating func check(in group: inout Group) {
-        while checking < 3, !waiting.isEmpty, waiting.count >= Studio.checkBatch || (drawing == 0 && held.isEmpty) {
-            let batch = Array(waiting.prefix(Studio.checkBatch))
+        while checking < 3, !waiting.isEmpty, waiting.count >= Illustrator.checkBatch || (drawing == 0 && held.isEmpty) {
+            let batch = Array(waiting.prefix(Illustrator.checkBatch))
             waiting.removeFirst(batch.count)
             checking += 1
             let items = batch.map { jobs[$0.0].item }, scenes = batch.map { i, _ in [used[i], jobs[i].person?.act ?? ""].filter { !$0.isEmpty }.joined(separator: " Person: ") }, made = batch.map { n, image in var shot = shots[n]; if jobs[n].printed != nil { (shot.kept, shot.action) = (true, nil) }; return (shot, image) }, order = batch.map(\.0)
-            group.addTask { [title, product, photos, look] in .checked(order, try await Studio.inspect(made, items: items, name: title, scenes: scenes, product: product, photos: photos, isFigure: look?.isIntricate == true)) }
+            group.addTask { [title, product, photos, look] in .checked(order, try await Illustrator.inspect(made, items: items, name: title, scenes: scenes, product: product, photos: photos, isFigure: look?.isIntricate == true)) }
         }
     }
 

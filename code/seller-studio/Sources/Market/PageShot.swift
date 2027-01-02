@@ -14,7 +14,7 @@ enum PageShot {
         config.websiteDataStore = .nonPersistent()
         config.applicationNameForUserAgent = "SellerStudio/1.0"
         config.mediaTypesRequiringUserActionForPlayback = .all
-        let sheet = DetailWeb(width: width, config: config), web = sheet.web, start = Date()
+        let sheet = WebSheet(width: width, config: config), web = sheet.web, start = Date()
         defer { web.stopLoading() }
         web.load(URLRequest(url: url, timeoutInterval: patience))
         func wait(_ seconds: Double, until done: () -> Bool = { false }) async {

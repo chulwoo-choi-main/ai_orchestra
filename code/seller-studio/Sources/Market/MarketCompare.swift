@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// 비슷한 상품을 비교하고, 문구와 이미지를 만드는 순서.
-enum Studio {
+/// 비슷한 상품과 그 영상을 찾아 비교한다.
+enum MarketCompare {
     /// 비슷한 상품과 그 영상을 비교한다. 이미 비교했으면 그대로 쓴다. `search`가 거짓이면 저장한 비교만 쓰고 새로 찾지 않는다.
     static func compare(photos: [CGImage], info: ProductInfo, key: String, reuse: Prep?, search: Bool = true, step: @escaping @Sendable (String) -> Void) async throws -> Prep {
         var prep = Prep(key: key, market: reuse?.market)
@@ -50,7 +50,7 @@ enum Studio {
         appeal은 그 상품이 내세우는 점, hook은 제목이나 설명에서 관심을 끄는 방법, flow는 확인되는 내용의 순서.
         sellingPoints는 여러 상품이 공통으로 내세우는 점, buyerQuestions는 구매자가 궁금해하는 점, pageTips는 상세페이지의 사진과 구성에서 배울 점, videoTips는 판매용 숏폼 구성에 쓸 점(첫 장면, 순서, 쓰는 모습). 각각 최대 4개. 모두 한 문장으로 짧게.
         """
-        var report: MarketReport = try await search(prompt, schema: schema) { !$0.products.isEmpty }
+        var report: MarketReport = try await WebSearch.search(prompt, schema: schema) { !$0.products.isEmpty }
         report.videos = (report.videos ?? []).filter { URL(string: $0.url)?.host()?.contains(#/(^|\.)(youtube\.com|youtu\.be)$/#) == true }
         if report.videos?.isEmpty == true { (report.videos, report.videoTips) = (nil, nil) }
         return report

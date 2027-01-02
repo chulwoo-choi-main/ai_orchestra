@@ -26,11 +26,8 @@ enum Motion {
     /// 판매자에게 알리는 말의 머리. 다시 만들 때 전의 알림을 지우는 데 쓴다.
     static let mark = "동영상 장면: "
 
-    static var engine: URL { Settings.videoEngine }
-    static var python: URL { engine.appendingPathComponent("env/bin/python") }
-    static var isInstalled: Bool {
-        AppFolder.isWhole(engine) && FileManager.default.isExecutableFile(atPath: python.path) && ["model", "config", "text"].allSatisfy { FileManager.default.fileExists(atPath: engine.appendingPathComponent($0).path) }
-    }
+    static var isInstalled: Bool { LocalAI.video.isInstalled }
+
 
     /// 만든 동영상을 앱이 켜져 있는 동안 기억한다. 문구만 고쳐 다시 만들 때 새로 만들지 않는다.
     @MainActor private static var kept: [String: [URL]] = [:]

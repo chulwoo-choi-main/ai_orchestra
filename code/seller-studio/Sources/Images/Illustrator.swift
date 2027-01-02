@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// 숏폼 장면과 상세페이지 구역마다 설명에 맞는 이미지를 새로 만들고, 등록한 사진을 정해진 자리에 놓는다.
-extension Studio {
+enum Illustrator {
     /// 문구를 쓰고 이미지를 만든다. 문구를 쓰는 동안 이미지 모델을 미리 켜 두고, 이미지를 그리는 동안 문구를 사실과 대조한다. `fast`면 떨어진 이미지를 다시 그리지 않는다.
     /// `after`는 문구를 쓰기 전에 끝나야 하는 일(비교)이고, 찾은 사실을 더한 상품 정보를 돌려주면 그것으로 문구를 대조한다. 그동안에도 상품 모습을 읽고 이미지를 미리 그린다.
     static func create<Copy: SellingCopy>(info: ProductInfo, photos: [CGImage], fast: Bool = false, step: @escaping @Sendable (String) -> Void,
@@ -45,8 +45,8 @@ extension Studio {
             return try await ImageEngine.open(photos: photos) { painter in
                 // 부품 색을 잘못 적으면 모든 이미지가 틀리므로, 문구를 쓰는 동안 상품 모습만 따로 자세히 읽는다.
                 // 상품 모습을 알면 어디에나 어울리는 이미지부터 그려 두어, 문구를 기다리는 동안 모델이 놀지 않게 한다.
-                async let ready = { () async throws -> (look: CopyWriter.Look?, spares: [Int]) in
-                    guard let look = await CopyWriter.look(photos: photos, info: info) else { return (nil, []) }
+                async let ready = { () async throws -> (look: ProductLook?, spares: [Int]) in
+                    guard let look = await ProductLook.read(photos: photos, info: info) else { return (nil, []) }
                     // 글자가 인쇄된 상품은 장면마다 자리를 맞춰 놓아야 해서 미리 그려 두지 않는다.
                     return (look, look.prints.isEmpty ? try await spares(look, photos: photos, painter: painter) : [])
                 }()
@@ -119,7 +119,7 @@ extension Studio {
     }
 
     /// 문구가 나오기 전에 그려 두는 이미지. 마무리 장면이나, 두 번 떨어져 비게 된 자리에 쓴다.
-    private static func spares(_ look: CopyWriter.Look, photos: [CGImage], painter: ImageEngine.Painter) async throws -> [Int] {
+    private static func spares(_ look: ProductLook, photos: [CGImage], painter: ImageEngine.Painter) async throws -> [Int] {
         let scenes = ["The same product alone as the clear hero in a bright, tidy real-life setting that suits it, soft daylight from the side, front three-quarter view",
                       "The same product alone on a plain, simple surface against a softly lit pale wall, gentle natural shadow, front view, slightly closer",
                       "The same product alone on a light wooden table beside a bright window with thin white curtains, airy soft daylight, seen from slightly farther away"]

@@ -17,14 +17,12 @@ enum PhotoUse {
         return lists.map { $0.filter { (1...count).contains($0) && seen.insert($0).inserted } }
     }
 
-    /// 숏폼에서 한 장면에 이어 보여 줄 사진 수. 사진이 장면보다 훨씬 많을 때만 이보다 많이 넣는다.
-    static let perScene = 4
 
     /// 사람이 쓰는 영상에서는 AI가 빠뜨린 사진을 사람 장면에 넣지 않고, 등록 사진을 보여 주는 장면이나 마지막 장면에 모은다.
     static func gather(_ copy: inout ShortsCopy, count: Int) {
         var lists = unique(copy.scenes.map { $0.photos ?? [] }, count: count)
         for photo in 1...count where !lists.contains(where: { $0.contains(photo) }) {
-            let i = lists.lastIndex { !$0.isEmpty && $0.count < perScene } ?? (lists[lists.count - 1].isEmpty ? lists.count - 1 : nil)
+            let i = lists.lastIndex { !$0.isEmpty && $0.count < ShortsCopy.photosPerScene } ?? (lists[lists.count - 1].isEmpty ? lists.count - 1 : nil)
                 ?? lists.indices.filter { !lists[$0].isEmpty }.min { lists[$0].count < lists[$1].count }
             if let i { lists[i].append(photo) }
         }
@@ -34,9 +32,9 @@ enum PhotoUse {
     /// AI가 빠뜨린 사진을 이웃한 사진이 있는 장면에 잇거나, 비어 있는 이미지 장면에 놓는다. 장면 수는 바꾸지 않는다.
     static func complete(_ copy: inout ShortsCopy, count: Int) {
         var lists = unique(copy.scenes.map { $0.photos ?? [] }, count: count)
-        let pictured = copy.scenes.indices.filter { ShortsRenderer.imageLayouts[copy.scenes[$0].layout] != nil || !lists[$0].isEmpty }
+        let pictured = copy.scenes.indices.filter { ShortsLayout.images[copy.scenes[$0].layout] != nil || !lists[$0].isEmpty }
         for photo in 1...count where !lists.contains(where: { $0.contains(photo) }) {
-            let beside = pictured.first { lists[$0].contains(photo - 1) && lists[$0].count < perScene }
+            let beside = pictured.first { lists[$0].contains(photo - 1) && lists[$0].count < ShortsCopy.photosPerScene }
             // 쓰는 모습은 새로 그려야 하므로 남겨 둔다.
             let empty = pictured.first { $0 > 0 && lists[$0].isEmpty && copy.scenes[$0].does == nil }
             let least = pictured.min { lists[$0].count < lists[$1].count } ?? copy.scenes.count - 1
@@ -45,7 +43,7 @@ enum PhotoUse {
         }
         for i in copy.scenes.indices {
             copy.scenes[i].photos = lists[i]
-            if !lists[i].isEmpty, ShortsRenderer.imageLayouts[copy.scenes[i].layout] == nil { copy.scenes[i].layout = "card" }
+            if !lists[i].isEmpty, ShortsLayout.images[copy.scenes[i].layout] == nil { copy.scenes[i].layout = "card" }
         }
     }
 
@@ -84,7 +82,7 @@ enum PhotoUse {
 
     /// AI가 한 구역에 몰아넣은 사진을 나눈다. 뒤 구역에는 제목만 짧게 단다.
     private static func pieces(_ section: DetailCopy.Section) -> [DetailCopy.Section] {
-        guard section.scenes.count > perSection, DetailPage.photoLists.contains(section.layout) else { return [section] }
+        guard section.scenes.count > perSection, DetailLayout.photoLists.contains(section.layout) else { return [section] }
         return stride(from: 0, to: section.scenes.count, by: perSection).map { start in
             func part<T>(_ list: [T]) -> [T] { Array(list.dropFirst(start).prefix(perSection)) }
             var piece = section

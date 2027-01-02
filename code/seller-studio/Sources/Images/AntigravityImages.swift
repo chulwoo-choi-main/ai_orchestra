@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// 이미지 모델이 없을 때 안티그래비티로 이미지를 만든다.
-extension Studio {
+extension Illustrator {
     /// 이미지 모델이 없으면 안티그래비티에 맡긴다. 빠진 장면은 한 번 더 만든다.
     static func order(_ shots: [Shot], concept: String, name: String, photos: [CGImage], step: @escaping @Sendable (String) -> Void) async throws -> Drawn {
         var result = Drawn()
@@ -75,7 +75,7 @@ extension Studio {
             실제 사진처럼 자연스럽게. 글자, 로고, 워터마크, 사람 얼굴은 넣지 마. 코드로 그리지 마.
             이미지가 완성될 때까지 기다린 뒤 파일 경로를 답해.
             """
-            let output = try await gemini(["--mode", "accept-edits", "-p", prompt], in: dir, timeout: Settings.antigravityImageTimeout)
+            let output = try await Antigravity.run(["--mode", "accept-edits", "-p", prompt], in: dir, timeout: Settings.antigravityImageTimeout)
             // 만든 이미지는 안티그래비티의 대화 폴더에 저장된다.
             guard let reply = try? JSONDecoder().decode(Reply.self, from: Data(output.utf8)), UUID(uuidString: reply.conversation_id) != nil else { return nil }
             let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".gemini/antigravity-cli/brain/\(reply.conversation_id)")

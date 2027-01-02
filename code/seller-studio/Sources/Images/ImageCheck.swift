@@ -3,14 +3,14 @@ import Foundation
 import Vision
 
 /// 새 이미지를 실제 상품과 견주어 검사한다.
-extension Studio {
+extension Illustrator {
     /// 검사 결과. 열쇠는 검사한 묶음 안의 번호.
     struct Review { var passed: [Int: CGImage] = [:]; var near: [Int: CGImage] = [:]; var fixes: [Int: String] = [:]; var reasons: [Int: String] = [:]; var guessed = false }
 
     /// 검사할 때 보내는 이미지의 긴 변(px). 512px로 줄이면 캐릭터의 얼굴 무늬가 틀린 이미지를 통과시킨다.
     static let checkSide: CGFloat = 768, checkBatch = 6
 
-    static func inspect(_ made: [(Shot, CGImage)], items: [CopyWriter.Look.Item?] = [], name: String, scenes: [String], product: String?, photos: [CGImage], isFigure: Bool = false) async throws -> Review {
+    static func inspect(_ made: [(Shot, CGImage)], items: [ProductLook.Item?] = [], name: String, scenes: [String], product: String?, photos: [CGImage], isFigure: Bool = false) async throws -> Review {
         struct Reply: Codable { struct Item: Codable { var number: Int; var parts: String; var same: Int; var guessed: Bool; var fits: Bool; var clean: Bool; var people: Int; var reason: String; var fix: String }; var items: [Item] }
         // 여러 상품이 찍힌 사진에서는 작은 상품의 표정과 무늬가 안 보이므로, 그린 상품만 크게 잘라 함께 보여 준다.
         let wanted = Array(Set(items.compactMap(\.self)))
@@ -54,7 +54,7 @@ extension Studio {
         - number에는 첨부 순서 번호를 적고, AI 이미지를 하나도 빠뜨리지 마세요.
         """
         let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("parts", Schema.string), ("same", Schema.integer), ("guessed", Schema.bool), ("fits", Schema.bool), ("clean", Schema.bool), ("people", Schema.integer), ("reason", Schema.string), ("fix", Schema.string)])))])
-        func ask() async throws -> Reply { try await CopyWriter.ask(prompt, schema: schema, photos: originals + made.map(\.1), side: checkSide) }
+        func ask() async throws -> Reply { try await Assistant.ask(prompt, schema: schema, photos: originals + made.map(\.1), side: checkSide) }
         let reply: Reply
         // 여러 번 나눠 묻으므로 한 번 끊겼다고 그린 이미지를 모두 버리지 않는다.
         do { reply = try await ask() } catch is CancellationError { throw CancellationError() } catch { reply = try await ask() }

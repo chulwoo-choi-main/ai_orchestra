@@ -65,7 +65,7 @@ struct MotionBatch: Sendable {
             LocalAI.video.add(finished.count)
         }
         do {
-            let result = try await Tool.run(Motion.python, ["-B", script.path, Motion.engine.path, list.path], in: root, timeout: Settings.videoEngineTimeout, name: "동영상 엔진")
+            let result = try await Tool.run(LocalAI.video.python, ["-B", script.path, LocalAI.video.folder.path, list.path], in: root, timeout: Settings.videoEngineTimeout, name: "동영상 엔진")
             if result.status != 0 { CommandLog.note("[동영상 엔진] \(result.errors.suffix(600))") }
         } catch is CancellationError { throw CancellationError() } catch { CommandLog.note("[동영상 엔진] \(error.localizedDescription)") }
     }

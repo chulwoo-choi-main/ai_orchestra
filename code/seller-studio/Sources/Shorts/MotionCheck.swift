@@ -82,7 +82,7 @@ extension Motion {
         """
         let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("ok", Schema.bool), ("reason", Schema.string)])))])
         do {
-            let reply: Reply = try await CopyWriter.ask(prompt, schema: schema, photos: sheets)
+            let reply: Reply = try await Assistant.ask(prompt, schema: schema, photos: sheets)
             var bad: [Int: String] = [:]
             for item in reply.items where !item.ok && clips.indices.contains(item.number - 1) {
                 bad[clips[item.number - 1].number] = item.reason

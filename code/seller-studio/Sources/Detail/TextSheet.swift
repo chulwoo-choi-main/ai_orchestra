@@ -7,7 +7,7 @@ final class TextSheet {
     struct Drawn { let image: CGImage, layout: TextLayout }
     private struct Opened: Decodable { let texts: [PageText], layouts: [TextLayout], fonts: String }
 
-    private let web: DetailWeb
+    private let web: WebSheet
     private(set) var texts: [Int: PageText] = [:]
     private(set) var heights: [Int] = []
     /// 새로 넣는 글자에 쓰는 페이지 본문의 폰트.
@@ -19,7 +19,7 @@ final class TextSheet {
 
     /// `heights`는 저장된 구역 이미지의 높이이고, 글자를 고친 구역은 nil이다. 다르면 글자의 자리가 어긋나므로 열지 않는다.
     init(page: URL, width: Int, heights: [Int?]) async throws {
-        web = DetailWeb(width: width)
+        web = WebSheet(width: width)
         guard FileManager.default.fileExists(atPath: page.path) else { throw Self.unfit }
         try await web.open(page)
         let opened: Opened = try await web.ask(Self.setup)

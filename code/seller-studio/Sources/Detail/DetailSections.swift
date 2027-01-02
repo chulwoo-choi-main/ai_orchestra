@@ -31,7 +31,7 @@ struct DetailSections {
         let head = heading(label, name, body, hero: hero)
         if layout == "stage", let cut { return stage(cut, head, kind: hero ? " hero" : "") }
         guard let pic = pics.first else { return textBlock(layout, head, items, i) }
-        let calm = ground(i).calm, ratio = DetailPage.imageLayouts[layout] ?? 1
+        let calm = ground(i).calm, ratio = DetailLayout.images[layout] ?? 1
         // 첫 화면에서는 같은 구성도 더 짙은 바탕을 쓴다.
         let kind = hero ? " hero" : format != nil && i % 2 == 0 ? " flip" : "", soft = palette.tone(hero ? pop : calm), deep = palette.tone(hero ? accent : calm)
         switch layout {

@@ -27,12 +27,12 @@ enum PhotoShoot {
         guard !photos.isEmpty, !mixes.isEmpty else { throw AppError("제품 사진과 필터를 먼저 골라 주세요.") }
         let title = info.name.trimmed.isEmpty ? FailedImages.untitled : info.name.trimmed
         step("상품의 모습을 살펴보고 필터에 맞는 장면을 정하고 있어요")
-        let shots: [Shot], made: Studio.Drawn, mixed: Bool, planning = "상품 살펴보기와 장면 정하기", drawing = "이미지 \(mixes.count)장 그리기와 검사"
+        let shots: [Shot], made: Illustrator.Drawn, mixed: Bool, planning = "상품 살펴보기와 장면 정하기", drawing = "이미지 \(mixes.count)장 그리기와 검사"
         if ImageEngine.isInstalled {
             // 모델을 켜는 동안 상품 모습을 읽고 장면을 정한다.
             (shots, made, mixed) = try await ImageEngine.open(photos: photos) { painter in
                 let (shots, look) = try await WorkLog.step(planning) {
-                    async let looking = CopyWriter.look(photos: photos, info: info)
+                    async let looking = ProductLook.read(photos: photos, info: info)
                     async let writing = scenes(mixes, info: info, photos: photos)
                     return (Self.shots(mixes, try await writing), await looking)
                 }
@@ -45,7 +45,7 @@ enum PhotoShoot {
         } else {
             shots = Self.shots(mixes, try await WorkLog.step(planning) { try await scenes(mixes, info: info, photos: photos) })
             mixed = false
-            made = try await WorkLog.step(drawing) { try await Studio.order(shots, concept: "", name: title, photos: photos, step: step) }
+            made = try await WorkLog.step(drawing) { try await Illustrator.order(shots, concept: "", name: title, photos: photos, step: step) }
         }
         try Task.checkCancellation()
         let images = shots.enumerated().compactMap { i, shot in made.images[shot.key].map { ShootImage(image: $0, name: mixes[i].name) } }
@@ -113,13 +113,13 @@ enum PhotoShoot {
         - scenes와 acts는 번호 순서대로 각각 정확히 \(mixes.count)개입니다.
         """
         do {
-            let reply: Reply = try await CopyWriter.ask(prompt, schema: Schema.object([("scenes", Schema.strings), ("acts", Schema.strings), ("edible", Schema.bool)]), photos: Array(photos.prefix(2)), side: 640)
+            let reply: Reply = try await Assistant.ask(prompt, schema: Schema.object([("scenes", Schema.strings), ("acts", Schema.strings), ("edible", Schema.bool)]), photos: Array(photos.prefix(2)), side: 640)
             guard reply.scenes.count == mixes.count else { return plain }
             let scenes = zip(reply.scenes, plain).enumerated().map { i, one in
                 let (scene, plain) = one, act = reply.acts.indices.contains(i) && mixes[i].person != nil ? reply.acts[i].trimmed : ""
                 // 무릎 장면은 선 자세로 그리면 팔이 더 생기거나 무릎이 안 보여서, 늘 앉아서 무릎을 감싼 자세로 그린다.
                 // 장소에도 사람이 적혀 있으면 두 사람을 그린다.
-                let usable = scene.lowercased().hasPrefix("the same") && !scene.contains(#/[가-힣]/#) && !Studio.showsPerson(scene) && !(reply.edible && HealthFood.isRisky(scene: scene))
+                let usable = scene.lowercased().hasPrefix("the same") && !scene.contains(#/[가-힣]/#) && !Illustrator.showsPerson(scene) && !(reply.edible && HealthFood.isRisky(scene: scene))
                 // 먹는 상품인데 먹는 말을 빼먹은 먹는 장면은 정해 둔 행동으로 바꾼다.
                 let isMissing = reply.edible && [.hike, .walk].contains(mixes[i].place) && !ShootPerson.isEating(act)
                 // 컵처럼 먹을 수 없는 상품으로 마시게 하면 같은 상품을 하나 더 든다.

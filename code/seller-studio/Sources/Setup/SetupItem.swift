@@ -42,9 +42,9 @@ enum SetupItem: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .fonts: Settings.fontFiles.allSatisfy { FileManager.default.fileExists(atPath: Self.home("Library/Fonts/\($0)-Regular.otf").path) }
         case .claude, .codex, .antigravity: assistant?.program != nil
-        case .voice: Audio.Engine.isInstalled
-        case .image: ImageEngine.isInstalled
-        case .video: Motion.isInstalled
+        case .voice: LocalAI.voice.isInstalled
+        case .image: LocalAI.image.isInstalled
+        case .video: LocalAI.video.isInstalled
         }
     }
 

@@ -57,8 +57,8 @@ enum ProductSearch {
             func add(_ order: Int, _ work: @escaping @Sendable () async throws -> Reply) {
                 group.addTask { do { return (order, .success(try await work())) } catch { return (order, .failure(error)) } }
             }
-            add(0) { try await Studio.searchByGemini(prompt, schema: schema) }
-            add(1) { try await Studio.searchByClaude(prompt, schema: schema) }
+            add(0) { try await WebSearch.searchByGemini(prompt, schema: schema) }
+            add(1) { try await WebSearch.searchByClaude(prompt, schema: schema) }
             var all: [(Int, Swift.Result<Reply, Error>)] = []
             for await one in group { all.append(one) }
             return all.sorted { $0.0 < $1.0 }.map(\.1)

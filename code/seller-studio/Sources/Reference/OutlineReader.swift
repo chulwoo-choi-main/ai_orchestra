@@ -1,13 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// 참고영상에서 읽은 구성. 화면을 그대로 옮기지 않고, 장면 순서와 길이, 구도, 글자 자리, 움직임만 따른다.
-struct ReferenceOutline: Sendable {
-    struct Scene: Sendable { var role: String; var layout: String; var visual: String; var action: String; var guide: ShortsCopy.Guide }
-    var mood: String
-    var scenes: [Scene]
-    var merged = false
-
+/// 참고영상에서 장면마다의 구성을 읽는다.
+extension ReferenceOutline {
     /// AI에게 참고영상의 장면마다 무엇을 어떻게 보여 주는지 묻고, 등록한 상품으로 바꾼 장면을 받는다.
     static func read(_ video: ReferenceVideo, info: ProductInfo, photos: [CGImage]) async throws -> ReferenceOutline {
         struct Reply: Codable { struct Item: Codable { var number: Int; var role: String; var layout: String; var visual: String; var action: String; var move: String; var distance: String; var photo: Int; var left: Int; var top: Int; var right: Int; var bottom: Int }; var mood: String; var scenes: [Item] }
@@ -37,19 +32,19 @@ struct ReferenceOutline: Sendable {
           - move: 처음과 끝 화면을 견주어 카메라 움직임 하나. in(다가감), out(멀어짐), left, right, up, down(그쪽으로 이동), still(거의 그대로).
         """
         let schema = Schema.object([("mood", Schema.string), ("scenes", Schema.array(Schema.object([
-            ("number", Schema.integer), ("role", Schema.string), ("layout", Schema.oneOf(ShortsRenderer.layouts)), ("visual", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("move", Schema.oneOf(["in", "out", "left", "right", "up", "down", "still"])), ("distance", Schema.oneOf(["whole", "close", "part"])),
+            ("number", Schema.integer), ("role", Schema.string), ("layout", Schema.oneOf(ShortsLayout.all)), ("visual", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("move", Schema.oneOf(["in", "out", "left", "right", "up", "down", "still"])), ("distance", Schema.oneOf(["whole", "close", "part"])),
             ("photo", Schema.integer), ("left", Schema.integer), ("top", Schema.integer), ("right", Schema.integer), ("bottom", Schema.integer),
         ])))])
         for round in 1...2 {
-            let reply: Reply = try await CopyWriter.ask(prompt, schema: schema, photos: own + video.sheets)
+            let reply: Reply = try await Assistant.ask(prompt, schema: schema, photos: own + video.sheets)
             let items = Dictionary(reply.scenes.map { ($0.number, $0) }, uniquingKeysWith: { a, _ in a })
             guard (1...count).allSatisfy({ items[$0] != nil }) else { continue }
             // 쓰는 모습이 없으면 한 번만 다시 읽는다. 글자만 있는 영상은 그대로 둔다.
-            if round == 1, !reply.scenes.contains(where: { $0.action != "none" && ShortsRenderer.imageLayouts[$0.layout] != nil }) { continue }
+            if round == 1, !reply.scenes.contains(where: { $0.action != "none" && ShortsLayout.images[$0.layout] != nil }) { continue }
             let voices = voiceRoom(video.cuts.map(\.seconds))
             let scenes = video.cuts.enumerated().map { i, cut in
-                let item = items[i + 1]!, layout = ShortsRenderer.layouts.contains(item.layout) ? item.layout : "bottom"
-                let visual = ShortsRenderer.imageLayouts[layout] == nil ? "" : item.visual.trimmed.isEmpty ? CopyWriter.plainScene : item.visual.trimmed
+                let item = items[i + 1]!, layout = ShortsLayout.all.contains(item.layout) ? item.layout : "bottom"
+                let visual = ShortsLayout.images[layout] == nil ? "" : item.visual.trimmed.isEmpty ? CopyWriter.plainScene : item.visual.trimmed
                 let box = CGRect(left: item.left, top: item.top, right: item.right, bottom: item.bottom)
                     .intersection(.unit)
                 // 너무 작게 잘라 흐려지거나, 자리를 잘못 읽었으면 쓰지 않는다.
@@ -74,17 +69,4 @@ struct ReferenceOutline: Sendable {
         return rooms
     }
     private static func room(_ seconds: Double) -> Int { min(60, max(10, Int((seconds - 0.5) * 6))) }
-
-    /// 판매자에게 보여 주는 구성.
-    var notes: [String] {
-        ["참고영상의 분위기: \(mood)"] + scenes.enumerated().map { "장면 \($0.offset + 1) (\(String(format: "%.1f", $0.element.guide.seconds))초) \($0.element.role)" + ($0.element.action == "use" ? ", 쓰는 모습" : $0.element.action == "eat" ? ", 먹는 모습" : "") }
-    }
-
-    /// 문구를 쓸 AI에게 알려 줄 장면표.
-    var table: String {
-        scenes.enumerated().map { i, s in
-            let words = s.guide.seconds < 1.3 ? 8 : s.guide.seconds < 2.2 ? 12 : 18
-            return "\(i + 1). \(String(format: "%.1f", s.guide.seconds))초 | \(s.role) | action \(s.action) | layout \(s.layout) | 자막 \(words)자 이내 | 음성 \(s.guide.voice == 0 ? "빈 문자열(앞 문장이 이어짐)" : "\(s.guide.voice)자 이내") | 거리 \(s.guide.distance)\(s.guide.part == nil ? "" : "(부분)") | 화면: \(s.visual.isEmpty ? "글자만" : s.visual)"
-        }.joined(separator: "\n")
-    }
 }

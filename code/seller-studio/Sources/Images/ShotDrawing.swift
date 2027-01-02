@@ -40,7 +40,7 @@ extension ShotPainter {
 
     /// 다시 그릴 장면. 검사에서 받은 더 쉬운 장면(`fix`)으로 바꾸고, 쓸 수 없으면 처음 장면이나 가장 단순한 장면으로 그린다.
     private func scene(_ i: Int, fix: String) -> String {
-        let shot = shots[i], first = jobs[i].scene, usable = !fix.isEmpty && !fix.contains(#/[가-힣]/#) && !(shot.isEmpty && Studio.showsPerson(fix))
+        let shot = shots[i], first = jobs[i].scene, usable = !fix.isEmpty && !fix.contains(#/[가-힣]/#) && !(shot.isEmpty && Illustrator.showsPerson(fix))
         // 가까이 찍은 장면은 전체 모습으로 바꾸지 않고, 같은 장면을 더 가까이 그린다.
         if shot.part != nil { return first }
         // 사람이 있는 장면은 장소를 그대로 두고, 행동만 가장 그리기 쉬운 것으로 바꾼다.
@@ -79,7 +79,7 @@ extension ShotPainter {
             jobs[i].part = shots[i].part?.closer
         }
         if let printed = jobs[i].printed, let stage = printed.reference(), let cover = printed.cover() {
-            let scene = !shots[i].solo && shots[i].person == nil && Studio.isTouched(scene) ? (Studio.isTouched(jobs[i].scene) ? CopyWriter.plainScene : jobs[i].scene) : scene
+            let scene = !shots[i].solo && shots[i].person == nil && Illustrator.isTouched(scene) ? (Illustrator.isTouched(jobs[i].scene) ? CopyWriter.plainScene : jobs[i].scene) : scene
             // 치수를 적을 흰 배경 사진은 그릴 것이 없다.
             if shots[i].space.contains("pure white") {
                 (used[i], drawing, states[i]) = (scene, drawing + 1, .queued)

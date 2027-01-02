@@ -87,7 +87,7 @@ extension CopyWriter {
         let last = copy.scenes.count - 1
         for i in copy.scenes.indices {
             var layout = copy.scenes[i].layout
-            if !ShortsRenderer.layouts.contains(layout) { layout = "full" }
+            if !ShortsLayout.all.contains(layout) { layout = "full" }
             // 사람이 쓰는 장면의 자리는 따로 정한다.
             if copy.person != nil, copy.scenes[i].isLive { continue }
             if i == 0 {
@@ -95,12 +95,12 @@ extension CopyWriter {
                 if let old = recent.last, old.contains("첫 장면 \(layout),"), let n = ShortsPrompt.openers.firstIndex(of: layout) { layout = ShortsPrompt.openers[(n + 1) % ShortsPrompt.openers.count] }
             }
             // 등록한 사진과 쓰는 모습은 글자 장면으로 바뀌지 않게 한다.
-            if copy.scenes[i].shows || (copy.scenes[i].does != nil && !copy.scenes[i].visual.isEmpty), ShortsRenderer.imageLayouts[layout] == nil { layout = "bottom" }
+            if copy.scenes[i].shows || (copy.scenes[i].does != nil && !copy.scenes[i].visual.isEmpty), ShortsLayout.images[layout] == nil { layout = "bottom" }
             // 먹는 표정이 자막과 그늘에 가리지 않게, 글자와 사진이 따로 놓이는 구성을 쓴다.
             if copy.scenes[i].does == .eat, ["full", "bottom", "sticker", before].contains(layout) { layout = before == "split" ? "card" : "split" }
-            if i == last, ShortsRenderer.imageLayouts[layout] == nil { layout = "card" }
-            if layout == before { layout = ShortsRenderer.imageLayouts[layout] == nil ? (layout == "type" ? "band" : "type") : ["bottom", "split", "card", "full"].first { $0 != before } ?? layout }
-            if ShortsRenderer.imageLayouts[layout] != nil {
+            if i == last, ShortsLayout.images[layout] == nil { layout = "card" }
+            if layout == before { layout = ShortsLayout.images[layout] == nil ? (layout == "type" ? "band" : "type") : ["bottom", "split", "card", "full"].first { $0 != before } ?? layout }
+            if ShortsLayout.images[layout] != nil {
                 if copy.scenes[i].shows { copy.scenes[i].visual = "" } else if copy.scenes[i].visual.isEmpty { copy.scenes[i].visual = plainScene }
             } else { copy.scenes[i].visual = "" }
             copy.scenes[i].layout = layout

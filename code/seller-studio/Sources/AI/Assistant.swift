@@ -41,7 +41,7 @@ enum Assistant: String, CaseIterable {
     /// 코덱스 대신 다른 AI가 답했으면 판매자에게 알리는 말.
     static var note: String? { memory.latest == .codex ? nil : "코덱스를 쓸 수 없어 이번 문구는 \(memory.latest.rawValue)가 썼어요." }
 
-    static func ask<T: Decodable>(_ prompt: String, schema: String, photos: [CGImage], effort: String, side: CGFloat = 1024) async throws -> T {
+    static func ask<T: Decodable>(_ prompt: String, schema: String, photos: [CGImage], effort: String = "low", side: CGFloat = 1024) async throws -> T {
         var failures: [(Assistant, Failure)] = []
         for ai in memory.ready {
             try Task.checkCancellation()

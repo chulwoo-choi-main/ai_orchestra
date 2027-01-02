@@ -37,9 +37,9 @@ extension AppModel {
     func compare(_ photos: [Photo], _ info: ProductInfo, search: Bool = true, step: @escaping @MainActor (String) -> Void) async throws -> Prep {
         guard enhance else { return Prep(key: "") }
         let key = prepKey(photos, info), old = prep?.key == key ? prep : nil
-        let result = try await Studio.compare(photos: photos.map(\.image), info: info, key: key, reuse: old, search: search) { text in Task { @MainActor in step(text) } }
+        let result = try await MarketCompare.compare(photos: photos.map(\.image), info: info, key: key, reuse: old, search: search) { text in Task { @MainActor in step(text) } }
         prep = result
-        if result.outOfQuota, !ImageEngine.isInstalled { throw AppError("\(result.notes.last ?? "") \(Studio.photoOnly)") }
+        if result.outOfQuota, !ImageEngine.isInstalled { throw AppError("\(result.notes.last ?? "") \(Illustrator.photoOnly)") }
         return result
     }
 
@@ -48,7 +48,7 @@ extension AppModel {
                                             write: @escaping @Sendable () async throws -> Copy, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
         var copy: Copy, images: [String: Asset]
         if enhance {
-            (copy, images) = try await Studio.create(info: info, photos: photos, fast: fast, step: { text in Task { @MainActor in step(text) } }, after: {
+            (copy, images) = try await Illustrator.create(info: info, photos: photos, fast: fast, step: { text in Task { @MainActor in step(text) } }, after: {
                 // 취소하면 비교가 끝나기를 기다리지 않고 함께 멈춘다.
                 let market = try await withTaskCancellationHandler { try await comparing.value } onCancel: { comparing.cancel() }.market
                 return studied ? info.told(market) : info.dosed(market)

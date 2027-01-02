@@ -64,7 +64,7 @@ extension CommandLineTool {
     /// 상품의 모습을 읽고, `--out`이 있으면 사진에서 오린 상품을 저장한다.
     static func look(_ args: Arguments) async throws {
         let photos = try args.photos()
-        guard let look = await CopyWriter.look(photos: photos, info: args.info) else { return print("읽지 못했어요.") }
+        guard let look = await ProductLook.read(photos: photos, info: args.info) else { return print("읽지 못했어요.") }
         print(look.text)
         guard !args.value("--out").isEmpty else { return }
         let out = URL(fileURLWithPath: args.value("--out"))
@@ -141,9 +141,9 @@ extension CommandLineTool {
     /// 상품 모습과 장면을 직접 적어 이미지만 그려 본다. AI에 묻지 않는다.
     static func draw(_ args: Arguments) async throws {
         let photos = try args.photos()
-        struct Given: Decodable { var text: String; var items: [CopyWriter.Look.Item]; var marked: Bool }
+        struct Given: Decodable { var text: String; var items: [ProductLook.Item]; var marked: Bool }
         let given = try JSONDecoder().decode(Given.self, from: Data(args.value("--look").utf8))
-        let look = CopyWriter.Look(text: given.text, color: nil, items: given.items, marked: given.marked), scenes = args.values("--scene"), folder = args.value("--out")
+        let look = ProductLook(text: given.text, color: nil, items: given.items, marked: given.marked), scenes = args.values("--scene"), folder = args.value("--out")
         let space = args.values("--space").last ?? "Product large as the hero, fully inside the frame."
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         for (i, item) in look.items.enumerated() { print("상품 \(i + 1): \(ImageEngine.holdsProduct(photos[item.photo], item.box) ? "자리 맞음" : "자리 틀림")") }

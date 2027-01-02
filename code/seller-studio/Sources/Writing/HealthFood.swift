@@ -225,3 +225,10 @@ extension HealthFood {
         (HealthFood(info, name: name)?.warning(for: text) ?? []) + items.filter { !$0.hasPrefix(warningMark) }
     }
 }
+
+extension ShortsCopy {
+    /// 건강기능식품이면 올릴 글 끝에 의약품이 아니라는 안내를 붙인다.
+    mutating func addDisclaimer() {
+        for path in [\ShortsCopy.youtubeDescription, \.instagramCaption] where !self[keyPath: path].contains(HealthFood.disclaimer) { self[keyPath: path] += "\n\n" + HealthFood.disclaimer }
+    }
+}

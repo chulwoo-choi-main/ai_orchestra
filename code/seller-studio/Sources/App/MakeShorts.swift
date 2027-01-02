@@ -25,7 +25,7 @@ extension AppModel {
         case .basic:
             var copy = try CopyWriter.basicShorts(photos: order.photos.map(picture), info: order.info)
             if order.reference != nil { copy.checkItems.insert("AI 없이 만들어서 참고영상의 구성은 따르지 못했어요.", at: 0) }
-            return basic(copy, order.photos, images: Studio.fallback(copy, photos: real(order.photos)))
+            return basic(copy, order.photos, images: Illustrator.fallback(copy, photos: real(order.photos)))
         case .edited:
             guard var copy = shortsCopy else { throw CancellationError() }
             copy.checkItems = HealthFood.rechecked(copy.checkItems, text: CopyWriter.text(of: copy), info: order.info, name: copy.productName)
@@ -46,7 +46,7 @@ extension AppModel {
         try Task.checkCancellation()
         let pictures = photos.map(picture), recent = outline == nil ? DesignHistory.shorts.recent : []
         let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info.dosed(comparing.value.market), market: comparing.value.market, recent: recent, outline: outline, fast: fast, motion: order.motion, live: order.live) }
-        let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, write: write) { Studio.fallback($0, photos: real(photos)) }
+        let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, write: write) { Illustrator.fallback($0, photos: real(photos)) }
         return Draft(copy: copy, images: images, market: try await comparing.value.market)
     }
 }

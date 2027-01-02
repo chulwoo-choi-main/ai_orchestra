@@ -4,26 +4,22 @@ import AVFoundation
 extension Audio {
     /// 말하듯 읽는 음성 엔진 VoxCPM2. `install-voice.sh`가 설치한다.
     enum Engine {
-        static let python = Settings.voiceEngine.appendingPathComponent("env/bin/python"), model = Settings.voiceEngine.appendingPathComponent("model")
+        static let model = LocalAI.voice.folder.appendingPathComponent("model")
         /// 이 목소리의 기준 소리 파일.
         static func reference(_ voice: Voice) -> URL? { Bundle.main.url(forResource: voice.id, withExtension: "wav", subdirectory: "voices/reference") }
-
-        static var isInstalled: Bool {
-            AppFolder.isWhole(Settings.voiceEngine) && FileManager.default.isExecutableFile(atPath: python.path) && FileManager.default.fileExists(atPath: model.appendingPathComponent("model.safetensors").path)
-        }
     }
 
     /// 고른 목소리와 빠르기로 한국어를 읽는다. 앞뒤의 빈 소리는 잘라 낸다.
     /// 맥 기본 음성은 약관에서 상업적 이용을 허용하지 않으므로 대신 쓰지 않는다.
     static func speak(_ lines: [String], voice: Voice) async throws -> [[Float]] {
         guard lines.contains(where: { !$0.trimmed.isEmpty }) else { return lines.map { _ in [] } }
-        guard let script = Bundle.main.url(forResource: "voice", withExtension: "py"), let reference = Engine.reference(voice), Engine.isInstalled else {
+        guard let script = Bundle.main.url(forResource: "voice", withExtension: "py"), let reference = Engine.reference(voice), LocalAI.voice.isInstalled else {
             throw AppError("음성 모델이 설치되어 있지 않아요. 왼쪽 아래 [필요한 것 설치]에서 설치하거나 음성 안내를 꺼 주세요.")
         }
         return try await Tool.withFolder { dir in
             let file = dir.appendingPathComponent("lines.json")
             try JSONEncoder().encode(lines.map(\.trimmed)).write(to: file)
-            let result = try await Tool.run(Engine.python, [script.path, Engine.model.path, file.path, dir.path, reference.path, String(format: "%.2f", voice.speed)], in: dir, timeout: Settings.voiceEngineTimeout, name: "음성 엔진")
+            let result = try await Tool.run(LocalAI.voice.python, [script.path, Engine.model.path, file.path, dir.path, reference.path, String(format: "%.2f", voice.speed)], in: dir, timeout: Settings.voiceEngineTimeout, name: "음성 엔진")
             guard result.status == 0 else { throw AppError("음성을 만들지 못했어요. 다시 시도하거나 음성 안내를 꺼 주세요. (\(result.errors.trimmed.suffix(160)))") }
             LocalAI.voice.add(lines.count { !$0.trimmed.isEmpty })
             return try lines.enumerated().map { i, _ in

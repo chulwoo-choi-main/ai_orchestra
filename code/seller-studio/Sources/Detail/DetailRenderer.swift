@@ -16,7 +16,7 @@ final class DetailRenderer {
 
     /// 페이지를 그리고, 구역마다 높이를 잰다.
     private func picture(of page: URL, width: Int) async throws -> (whole: CGImage, heights: [Int]) {
-        let sheet = DetailWeb(width: width)
+        let sheet = WebSheet(width: width)
         try await sheet.open(page)
         // 구역 경계가 소수점이면 이미지 사이에 선이 보이므로 높이를 정수로 맞춘다.
         let heights: [Int] = try await sheet.ask("""

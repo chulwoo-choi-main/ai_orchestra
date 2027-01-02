@@ -1,6 +1,6 @@
 /// 상자나 병에 담긴 영양 상품은 사진 속 모습 그대로 놓이므로 이미지마다 상자만 나온다.
 /// 챙겨 먹는 순간을 말하는 자리 몇 곳에는 상품 뒤에 물잔을 든 평범한 어른을 함께 그린다.
-extension Studio {
+extension Illustrator {
     static func withPeople(_ shots: [Shot]) -> [Shot] {
         // 첫 이미지, 위쪽에 자막이 놓여 얼굴을 가리는 자리, 상품이 끝에서 잘리는 동그란 자리, 글자를 가까이 보여 주는 자리, 치수 그림, 참고영상의 구도를 따르는 장면에는 넣지 않는다.
         let free = shots.indices.filter { i in
