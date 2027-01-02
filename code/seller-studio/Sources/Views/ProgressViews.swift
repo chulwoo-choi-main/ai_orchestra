@@ -77,6 +77,8 @@ struct StepSummary: View {
 struct StatusArea<Result: View>: View {
     let run: MakingRun
     let hasPhotos: Bool
+    /// 다른 탭에서 만드는 중인지.
+    let isBusy: Bool
     let guide: String
     let retry: () -> Void
     let basic: () -> Void
@@ -86,7 +88,14 @@ struct StatusArea<Result: View>: View {
     var body: some View {
         switch run.phase {
         case .done: result()
-        case .idle: center { Text(hasPhotos ? guide : "왼쪽에 상품 사진을 먼저 추가해 주세요.").foregroundStyle(.secondary) }
+        case .idle:
+            center {
+                Text(hasPhotos ? guide : "왼쪽에 상품 사진을 먼저 추가해 주세요.").foregroundStyle(.secondary)
+                if hasPhotos {
+                    Button("AI 없이 만들기", action: basic).disabled(isBusy)
+                        .help("AI를 쓰지 않고, 올린 사진과 적은 상품 정보만으로 몇 초 만에 만들어요.")
+                }
+            }
         case .working(let text, let value):
             center {
                 if let value { ProgressView(value: value).frame(width: 260) } else { ProgressView() }

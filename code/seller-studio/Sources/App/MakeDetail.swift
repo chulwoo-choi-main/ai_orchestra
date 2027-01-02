@@ -20,7 +20,7 @@ extension AppModel {
         switch source {
         case .ai: return try await newDetail(photos, info, step)
         case .basic:
-            let copy = CopyWriter.basicDetail(photos: photos.map(picture), info: info)
+            let copy = try CopyWriter.basicDetail(photos: photos.map(picture), info: info)
             return basic(copy, photos, images: Studio.fallback(copy, photos: real(photos)))
         case .edited:
             guard var copy = detailCopy else { throw CancellationError() }

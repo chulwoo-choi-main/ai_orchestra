@@ -16,6 +16,8 @@ extension ShortsRenderer {
         func build() -> Scene {
             var work = self
             work.place(layout)
+            // 사진에 적힌 글자 위에 자막이 놓이면 둘 다 읽을 수 없으므로, 사진과 자막을 따로 놓는다.
+            if work.coversWords { work = self; work.place("card") }
             // 사진을 돌리거나 옆으로 밀지 않는다. 멈춘 사진은 카메라가 천천히 다가가는 정도로만 움직인다.
             // 사람이 있으면 머리나 손이 화면 밖으로 밀려나지 않게 덜 다가간다.
             let people = work.footage?.hasPeople == true, reach: CGFloat = people ? 0.02 : 0.05, push = scene.guide?.move == "out" ? -reach : reach
@@ -35,6 +37,16 @@ extension ShortsRenderer {
                 if abs(CGFloat(cut.width) / CGFloat(cut.height) - W / H) > 0.03 { return "card" }
             }
             return scene.layout
+        }
+
+        /// 화면을 채운 등록 사진에서, 사진에 적힌 글자를 자막이 가리는지. 새로 그린 이미지는 글자 자리를 비워 두고 그렸으므로 보지 않는다.
+        private var coversWords: Bool {
+            guard let footage, frame.width == W, frame.height == H else { return false }
+            return zip(footage.photos, assets).contains { photo, asset in
+                guard !asset.staged else { return false }
+                let scale = CGFloat(photo.width) / W, words = photo.textBoxes
+                return pieces.contains { piece in words.contains { $0.intersects(piece.frame.insetBy(dx: -12, dy: -12).applying(.init(scaleX: scale, y: scale))) } }
+            }
         }
 
         private mutating func place(_ layout: String) {

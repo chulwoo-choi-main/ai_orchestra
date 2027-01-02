@@ -51,7 +51,7 @@ extension CommandLineTool {
         let outline = try await args.values("--reference").last.asyncMap { try await ReferenceOutline.read(ReferenceVideo.load(URL(fileURLWithPath: $0)), info: info, photos: photos) }
         if let outline { print("[참고영상] \(outline.mood)\n\(outline.table)") }
         let (copy, images) = try await job.make({
-            basic ? CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info, market: prep.value.market, recent: recent, outline: outline, fast: args.has("--fast"), motion: args.has("--motion") || args.has("--live"), live: args.has("--live"))
+            basic ? try CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info, market: prep.value.market, recent: recent, outline: outline, fast: args.has("--fast"), motion: args.has("--motion") || args.has("--live"), live: args.has("--live"))
         }, fallback: { Studio.fallback($0, photos: job.real) })
         print("장면 \(copy.scenes.count)개, 이미지 \(images.count)/\(copy.shots.count)장\n디자인: \(copy.signature)")
         let made = try await Maker.shorts(copy: copy, info: info, images: images, market: try await prep.value.market, voice: voice, music: !args.has("--no-music"), motion: args.has("--motion") || args.has("--live"), root: job.root, step: { print($0) }) { _ in }
@@ -63,7 +63,7 @@ extension CommandLineTool {
     static func detail(_ args: Arguments) async throws {
         let job = try await Job(args), info = job.info, photos = job.photos, prep = job.prep, recent = job.recent, basic = job.basic
         var (copy, images) = try await job.make({
-            basic ? CopyWriter.basicDetail(photos: photos, info: info) : try await CopyWriter.detail(photos: photos, info: info, market: prep.value.market, recent: recent)
+            basic ? try CopyWriter.basicDetail(photos: photos, info: info) : try await CopyWriter.detail(photos: photos, info: info, market: prep.value.market, recent: recent)
         }, studied: true, fallback: { Studio.fallback($0, photos: job.real) })
         // `--format`은 문구와 이미지를 그대로 두고 양식만 바꿔 본다.
         if let format = DetailFormat.named(args.values("--format").last) {
