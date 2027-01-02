@@ -30,7 +30,29 @@ struct PrintedProduct: @unchecked Sendable {
     /// `box`는 사진에서 상품이 있는 자리. 상품만 온전히 오려 낼 수 없으면 nil이다.
     init?(_ whole: CGImage, box: CGRect) {
         guard let cut = ProductCut(whole, box: box)?.grounded() else { return nil }
-        (photo, mask, score) = (cut.photo, cut.mask, cut.score)
+        self.init(cut)
+    }
+
+    private init(_ cut: ProductCut) { (photo, mask, score) = (cut.photo, cut.mask, cut.score) }
+
+    /// 오린 그대로와, 잘못 딸려 온 것으로 보이는 곳을 지운 것들. 오려 낼 수 없으면 비어 있다.
+    static func choices(_ whole: CGImage, box: CGRect) -> [PrintedProduct] {
+        ProductCut.choices(whole, box: box).map { PrintedProduct($0.grounded()) }
+    }
+
+    /// 검사하지 않고도 쓸 수 있을 만큼 온전한지.
+    var isWhole: Bool { score >= ProductCut.enough }
+
+    /// 검사할 때 보여 줄, 연두색 바탕에 놓은 모습. 흰 조각과 검은 조각이 모두 잘 보이는 색이다.
+    func sample() -> CGImage? {
+        let edge = max(photo.width, photo.height) / 12, w = photo.width + edge * 2, h = photo.height + edge * 2
+        guard let ctx = makeContext(w, h) else { return nil }
+        ctx.setFillColor(CGColor(red: 0.6, green: 0.85, blue: 0.6, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        let place = CGRect(x: edge, y: edge, width: photo.width, height: photo.height)
+        ctx.clip(to: place, mask: mask)
+        ctx.draw(photo, in: place)
+        return ctx.makeImage()
     }
 
     /// 이 크기의 화면에 상품을 놓는다. `space`에 글자 자리가 적혀 있으면 그 자리를 비운다.

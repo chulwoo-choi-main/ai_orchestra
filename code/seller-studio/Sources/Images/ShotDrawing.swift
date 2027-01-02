@@ -5,17 +5,20 @@ extension ShotPainter {
     /// 사진 속 상품을 그대로 두고 배경만 그릴 장면인지. 먹는 모습은 봉지가 아니라 담긴 음식을 보여 주므로, 음식만 찍은 사진이 따로 있으면 새로 그린다.
     func keeps(_ i: Int) -> Bool { !printed.isEmpty && !(shots[i].action == .eat && look?.hasPlain == true) }
 
+    /// 오린 상품을 고르는 차례. 다시 그릴 때는 다른 사진에서 오린 것을 쓴다. 오린 것에 흠이 있었으면 같은 것으로는 또 떨어진다.
+    private func turn(_ i: Int) -> Int { i + tries[i] - 1 }
+
     /// 이 장면에 그대로 놓을, 사진에서 오린 상품. 여러 상품이 찍힌 사진이면 이 장면에서 고른 상품이다.
     func cutout(_ i: Int) -> Cutout? {
         guard let look, !cutouts.isEmpty else { return nil }
-        guard !look.items.isEmpty else { return cutouts[i % cutouts.count] }
+        guard !look.items.isEmpty else { return cutouts[turn(i) % cutouts.count] }
         let item = look.pick(shots[i].scene, turn: i, solo: true).item
         return cutouts.first { $0.item == item }
     }
 
     func job(_ i: Int, _ scene: String) -> ImageEngine.Job {
         if keeps(i) || pinned.contains(i) {
-            let shot = shots[i], size = shot.pixels, stage = (cutout(i)?.product ?? printed[i % printed.count]).stage(size.0, size.1, space: shot.space, small: shot.small, turn: shot.solo && shot.person == nil ? 0 : i, person: shot.person != nil)
+            let shot = shots[i], size = shot.pixels, stage = (cutout(i)?.product ?? printed[turn(i) % printed.count]).stage(size.0, size.1, space: shot.space, small: shot.small, turn: shot.solo && shot.person == nil ? 0 : i, person: shot.person != nil)
             return ImageEngine.Job(scene: scene, space: "", width: stage.width, height: stage.height, dark: shot.dark, person: shot.person, empty: shot.isEmpty, printed: stage)
         }
         let shot = shots[i], size = shot.pixels, chosen = look?.pick(scene, turn: i, solo: shot.solo), wanted = chosen?.scene ?? scene
@@ -58,6 +61,12 @@ extension ShotPainter {
             result.cropped += 1
             result.real.insert(shots[i].key)
             states[i] = .done
+            return
+        }
+        // 글자가 있는데 깨끗하게 오린 것이 없으면 글자까지 새로 그리게 되고, 그러면 거의 다 떨어진다. 첫 장면만 그려 보고 나머지는 등록한 사진으로 채우거나 비운다.
+        // 꺼내 담은 음식을 먹는 장면과 사람이 쓰는 영상은 포장의 글자가 중심이 아니므로 그대로 그린다.
+        if i > 0, result.isUncut, shots[i].person == nil, shots[i].ending == nil, !(shots[i].action == .eat && look?.hasPlain == true) {
+            if !useReal(i) { drop(i) }
             return
         }
         let scene = tries[i] == 1 ? jobs[i].scene : scene(i, fix: fix)

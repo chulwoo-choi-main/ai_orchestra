@@ -47,7 +47,7 @@ enum CommandLineTool {
         case "usage": await usage()
         case "voices": try await voices(args)
         case "cuts": try await cuts(args)
-        case "look": print(await CopyWriter.look(photos: try args.photos(), info: args.info)?.text ?? "읽지 못했어요.")
+        case "look": try await look(args)
         case "clean": try await clean(args)
         case "draw": try await draw(args)
         case "cut": try await cut(args)

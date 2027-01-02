@@ -46,6 +46,7 @@ struct ShotPainter {
         unused = Array(photos.indices)
         result.printed = printed
         result.isCovered = look?.isCovered == true
+        result.isUncut = look?.cannotCut(in: photos) == true
         tries = [Int](repeating: 1, count: shots.count)
         used = shots.map(\.scene)
         states = [Progress](repeating: .queued, count: shots.count)
@@ -57,7 +58,8 @@ struct ShotPainter {
             result.guessed = true
         }
         // 사람 앞에 놓기만 하는 상품은 새로 그릴 까닭이 없다. 새로 그리면 눈이나 뿔의 수가 바뀌곤 한다.
-        pinned = Set(shots.indices.filter { shots[$0].solo && shots[$0].person.map { !$0.isWearing } == true && cutout($0).map { !$0.hangs } == true })
+        // 얼굴과 잔무늬가 많은 피규어도 그렇다. 새로 그린 것은 거의 다 떨어지고 결국 오린 상품으로 다시 그리게 된다.
+        pinned = Set(shots.indices.filter { shots[$0].solo && (shots[$0].person.map { !$0.isWearing } ?? (look?.isIntricate == true)) && cutout($0).map { !$0.hangs } == true })
         jobs = shots.indices.map { job($0, shots[$0].scene) }
         prompts = try await ImageEngine.prompts(jobs, product: product, photos: photos)
         return try await withThrowingTaskGroup(of: Event.self) { group in
@@ -182,7 +184,7 @@ struct ShotPainter {
             waiting.removeFirst(batch.count)
             checking += 1
             let items = batch.map { jobs[$0.0].item }, scenes = batch.map { i, _ in [used[i], jobs[i].person?.act ?? ""].filter { !$0.isEmpty }.joined(separator: " Person: ") }, made = batch.map { n, image in var shot = shots[n]; if jobs[n].printed != nil { (shot.kept, shot.action) = (true, nil) }; return (shot, image) }, order = batch.map(\.0)
-            group.addTask { [title, product, photos] in .checked(order, try await Studio.inspect(made, items: items, name: title, scenes: scenes, product: product, photos: photos)) }
+            group.addTask { [title, product, photos, look] in .checked(order, try await Studio.inspect(made, items: items, name: title, scenes: scenes, product: product, photos: photos, isFigure: look?.isIntricate == true)) }
         }
     }
 

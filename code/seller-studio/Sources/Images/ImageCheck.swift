@@ -10,7 +10,7 @@ extension Studio {
     /// 검사할 때 보내는 이미지의 긴 변(px). 512px로 줄이면 캐릭터의 얼굴 무늬가 틀린 이미지를 통과시킨다.
     static let checkSide: CGFloat = 768, checkBatch = 6
 
-    static func inspect(_ made: [(Shot, CGImage)], items: [CopyWriter.Look.Item?] = [], name: String, scenes: [String], product: String?, photos: [CGImage]) async throws -> Review {
+    static func inspect(_ made: [(Shot, CGImage)], items: [CopyWriter.Look.Item?] = [], name: String, scenes: [String], product: String?, photos: [CGImage], isFigure: Bool = false) async throws -> Review {
         struct Reply: Codable { struct Item: Codable { var number: Int; var parts: String; var same: Int; var guessed: Bool; var fits: Bool; var clean: Bool; var people: Int; var reason: String; var fix: String }; var items: [Item] }
         // 여러 상품이 찍힌 사진에서는 작은 상품의 표정과 무늬가 안 보이므로, 그린 상품만 크게 잘라 함께 보여 준다.
         let wanted = Array(Set(items.compactMap(\.self)))
@@ -58,8 +58,8 @@ extension Studio {
         let reply: Reply
         // 여러 번 나눠 묻으므로 한 번 끊겼다고 그린 이미지를 모두 버리지 않는다.
         do { reply = try await ask() } catch is CancellationError { throw CancellationError() } catch { reply = try await ask() }
-        // 마네킹이나 인형처럼 상품 자체를 사람으로 보는 사진이면 맥의 사람 찾기는 쓰지 않는다.
-        let canFind = made.contains { $0.0.isEmpty } && !photos.contains(where: hasHuman)
+        // 마네킹이나 피규어처럼 상품 자체를 사람으로 볼 수 있으면 맥의 사람 찾기는 쓰지 않는다. 사람 수는 AI가 센다.
+        let canFind = !isFigure && made.contains { $0.0.isEmpty } && !photos.contains(where: hasHuman)
         var review = Review()
         for (n, item) in made.enumerated() {
             guard let result = reply.items.first(where: { $0.number == first + n }) else { continue }

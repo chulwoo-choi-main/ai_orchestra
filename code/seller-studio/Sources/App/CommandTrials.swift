@@ -61,6 +61,17 @@ extension CommandLineTool {
         print("\(study.fileText)\n\(Int(Date().timeIntervalSince(start)))초\n\(study.summary)")
     }
 
+    /// 상품의 모습을 읽고, `--out`이 있으면 사진에서 오린 상품을 저장한다.
+    static func look(_ args: Arguments) async throws {
+        let photos = try args.photos()
+        guard let look = await CopyWriter.look(photos: photos, info: args.info) else { return print("읽지 못했어요.") }
+        print(look.text)
+        guard !args.value("--out").isEmpty else { return }
+        let out = URL(fileURLWithPath: args.value("--out"))
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        for (i, cut) in (look.printed(in: photos) + look.cutouts(in: photos).map(\.product)).enumerated() { try cut.sample()?.jpeg(quality: 0.9)?.write(to: out.appendingPathComponent("cut\(i + 1).jpg")) }
+    }
+
     static func shoot(_ args: Arguments) async throws {
         let filters = try args.values("--filter").map { name in
             guard let filter = ShootFilter(rawValue: name) else { throw AppError("없는 필터예요: \(name)") }
