@@ -7,7 +7,7 @@ enum CutCheck {
     private static let most = 4
 
     /// 자리마다 쓸 만하게 오린 것. 모두 잘못 오려졌으면 그 자리는 빠진다. AI가 답하지 못하면 오린 그대로 쓴다.
-    static func pick(_ items: [CopyWriter.Look.Item], in photos: [CGImage]) async -> [CopyWriter.Look.Item: PrintedProduct] {
+    static func pick(_ items: [ProductLook.Item], in photos: [CGImage]) async -> [ProductLook.Item: PrintedProduct] {
         let cuts = items.compactMap { item in (item: item, choices: PrintedProduct.choices(photos[item.photo], box: item.box)) }.filter { !$0.choices.isEmpty }
         // 잘 오려진 것부터 검사한다.
         let asked = cuts.sorted { $0.choices[0].score > $1.choices[0].score }.prefix(most)
@@ -41,8 +41,8 @@ enum CutCheck {
         - product에는 상품 번호를 적고, 하나도 빠뜨리지 마세요.
         """
         let schema = Schema.object([("products", Schema.array(Schema.object([("product", Schema.integer), ("seen", Schema.string), ("best", Schema.integer), ("left", Schema.string), ("flaw", Schema.string)])))])
-        guard let reply: Reply = try? await CopyWriter.ask(prompt, schema: schema, photos: images, side: Studio.checkSide) else { return asIs }
-        var picked = asIs, spotless: Set<CopyWriter.Look.Item> = []
+        guard let reply: Reply = try? await Assistant.ask(prompt, schema: schema, photos: images, side: Illustrator.checkSide) else { return asIs }
+        var picked = asIs, spotless: Set<ProductLook.Item> = []
         for (n, cut) in asked.enumerated() {
             guard let one = reply.products.first(where: { $0.product == n + 1 }) else { continue }
             if let i = numbers[n].firstIndex(of: one.best) {

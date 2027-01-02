@@ -76,7 +76,7 @@ extension ImageEngine {
     private static func english(_ scenes: [String], photos: [CGImage]) async throws -> (String, [String]) {
         struct Reply: Codable { var product: String; var scenes: [String] }
         let list = scenes.enumerated().map { "[\($0.offset + 1)]\n\($0.element)" }.joined(separator: "\n\n")
-        let reply: Reply = try await CopyWriter.ask("""
+        let reply: Reply = try await Assistant.ask("""
         첨부한 실제 상품 사진을 참고 이미지로 넣어 이미지 생성 모델에 보낼 영어 설명을 쓰세요. 명령 실행이나 파일 읽기는 하지 말고 바로 답하세요.
         - product: 판매 상품의 종류, 색, 재질, 모양, 부품을 눈에 보이는 대로 영어 40단어 이내로 씁니다. 한 가지 색이면 색 이름 대신 "in exactly the same color as the reference image"라고 씁니다. 배경, 소품, 종이, 가격표, 번호표는 빼세요.
         - scenes: 아래 장면마다 순서대로 하나씩, 영어 70단어 이내로 씁니다. 첫머리에 "The same <상품>"처럼 무엇을 찍는지 밝히고 장소, 빛, 움직임, 소품, 구도, 거리를 구체적으로 적습니다.
@@ -87,5 +87,20 @@ extension ImageEngine {
         """, schema: Schema.object([("product", Schema.string), ("scenes", Schema.strings)]), photos: Array(photos.prefix(2)))
         guard reply.scenes.count == scenes.count else { throw AppError("이미지 장면을 정하지 못했어요. 다시 시도해 주세요.") }
         return (reply.product, reply.scenes)
+    }
+}
+
+extension ImageEngine {
+    /// 상품은 그대로 두고 배경만 새로 그리게 하는 말.
+    static func prompt(around scene: String, dark: Bool, person: ShootPerson? = nil, empty: Bool = false) -> String {
+        // 상자와 낱장이 함께 있는데 장면에 "상자"만 적혀 있으면 모델이 낱장을 지우려다 상품까지 바꾼다.
+        let scene = scene.replacing(#/^The same .*?(?=\b(resting|standing|lying|placed|sitting|set|on|in|at|against|beside|next)\b)/#) { _ in "The product " }
+        return """
+        Put the product from the reference image into a new scene: \(scene) The surface under the product is wide and flat and spans the full width of the frame, and the product really stands on it. \
+        The product keeps exactly the same position, size, angle, outline, proportions, number of pieces and printing as in the reference image, but the studio light is gone. \
+        It is photographed for real in this place and lit only by the light of this place, with the same light direction, color and softness as everything around it, natural shading on its sides, a soft contact shadow and color bounce from the surface. Nothing overlaps or touches the product. No other text, logos or packages. \
+        \(person.map { "Nobody holds the product. Behind it, on the right side of the picture, is a person. " + portrait($0) + " " } ?? "")\(empty ? still.trimmed + " " : "")\
+        \(dark ? "Moody low-key realistic premium photograph, dark background, one soft light from the side: the product has a lit side and a side falling into shadow, as dim as the things around it but still readable." : "Candid realistic lifestyle photograph, 50mm lens, natural depth of field, bright and well exposed, soft light reaches the front of the product.")
+        """
     }
 }

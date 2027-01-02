@@ -52,7 +52,7 @@ struct ShortsCopy: Codable, Sendable {
     var signature: String { "첫 장면 \(scenes.first?.layout ?? ""), 글씨 \(design.type), 움직임 \(design.motion), 강조색 \(design.accent), 구성 \(scenes.map(\.layout).joined(separator: ">"))" }
 
     /// 상품을 쓰거나 먹는 이미지 장면의 수.
-    var actions: Int { scenes.filter { $0.does != nil && ShortsRenderer.imageLayouts[$0.layout] != nil }.count }
+    var actions: Int { scenes.filter { $0.does != nil && ShortsLayout.images[$0.layout] != nil }.count }
     /// 참고영상의 구성을 따르는지.
     var follows: Bool { scenes.contains { $0.guide != nil } }
 
@@ -61,7 +61,7 @@ struct ShortsCopy: Codable, Sendable {
     /// 새로 그릴 이미지 목록. 열쇠는 장면 번호(0부터)이고, 등록한 사진을 쓰는 장면은 뺀다.
     var shots: [Shot] {
         scenes.enumerated().compactMap { i, s in
-            guard !s.shows, let ratio = ShortsRenderer.imageLayouts[s.layout] else { return nil }
+            guard !s.shows, let ratio = ShortsLayout.images[s.layout] else { return nil }
             if let person, s.isLive, s.guide?.part == nil {
                 let place = ratio < 0.6 ? "Vertical frame, camera a few steps back, the person seen from the head to the hips. The head begins about one quarter of the way down, with the same place softly blurred above it. \(s.isOnShoulder ? "The product hangs at the side of the body under that one shoulder, its straps lie together over the same shoulder and do not cross the chest, nothing hangs around the neck. The whole product is inside the frame" : "The whole product is inside the frame with its complete front turned to the camera"), nothing is cut off by the frame edges." : "The whole head, both shoulders and both hands of the person and the whole product are inside the frame, nothing is cut off by the frame edges."
                 // 책상이 몸을 가로지르거나 손이 셋이 되는 일이 있다. 쓰지 않는 손을 화면 밖에 두라고 하면 손목에서 잘린 것처럼 그린다.
@@ -94,8 +94,10 @@ struct ShortsCopy: Codable, Sendable {
         keep(kept, &images)
     }
 
+    /// 숏폼에서 한 장면에 이어 보여 줄 사진 수. 사진이 장면보다 훨씬 많을 때만 이보다 많이 넣는다.
+    static let photosPerScene = 4
     /// 이 장면에 이어 보여 줄 수 있는 이미지 수.
-    func steps(_ scene: Int) -> Int { max(PhotoUse.perScene, scenes[scene].photos?.count ?? 0) }
+    func steps(_ scene: Int) -> Int { max(Self.photosPerScene, scenes[scene].photos?.count ?? 0) }
 
     /// 이 번호의 장면만 남기고 이미지의 열쇠도 새 번호로 옮긴다.
     mutating func keep(_ kept: [Int], _ images: inout [String: Asset]) {
@@ -111,11 +113,6 @@ struct ShortsCopy: Codable, Sendable {
     mutating func rewrite(_ f: (_ kind: String, _ text: String) -> String) {
         for i in scenes.indices { scenes[i].label = f("작은 말", scenes[i].label); scenes[i].caption = f("자막", scenes[i].caption); scenes[i].sub = f("작은 설명", scenes[i].sub); scenes[i].narration = f("음성", scenes[i].narration) }
         youtubeTitle = f("영상 제목", youtubeTitle); youtubeDescription = f("올릴 글", youtubeDescription); instagramCaption = f("올릴 글", instagramCaption); hashtags = hashtags.map { f("해시태그", $0) }
-    }
-
-    /// 건강기능식품이면 올릴 글 끝에 의약품이 아니라는 안내를 붙인다.
-    mutating func addDisclaimer() {
-        for path in [\ShortsCopy.youtubeDescription, \.instagramCaption] where !self[keyPath: path].contains(HealthFood.disclaimer) { self[keyPath: path] += "\n\n" + HealthFood.disclaimer }
     }
 
     var youtubeText: String { "\(youtubeTitle)\n\n\(youtubeDescription)\n\n\(tagLine)" }

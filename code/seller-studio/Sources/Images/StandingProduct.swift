@@ -15,7 +15,7 @@ extension ShotPainter {
         var made: [CGImage] = []
         for number in numbers { if let image = try await Self.finished(number, color: color, painter: painter) { made.append(image) } }
         guard !made.isEmpty else { return [] }
-        let review = try await Studio.inspect(made.map { (shot, $0) }, items: made.map { _ in nil }, name: title, scenes: made.map { _ in scene }, product: product, photos: photos)
+        let review = try await Illustrator.inspect(made.map { (shot, $0) }, items: made.map { _ in nil }, name: title, scenes: made.map { _ in scene }, product: product, photos: photos)
         // 상품을 화면 한가운데에 그렸으므로 가장자리만 빼고 오린다.
         return review.passed.sorted { $0.key < $1.key }.prefix(1).compactMap {
             var cup = PrintedProduct($0.value, box: CGRect(x: 0.05, y: 0.05, width: 0.9, height: 0.9))

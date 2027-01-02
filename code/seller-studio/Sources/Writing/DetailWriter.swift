@@ -32,7 +32,7 @@ extension CopyWriter {
         PhotoUse.complete(&copy, count: photos.count)
         // 등록한 사진에 치수 화살표를 그을 수 있으면 크기 그림을 새로 그리지 않는다.
         for i in copy.sections.indices where copy.sections[i].layout == "size" && copy.sections[i].photos?.first ?? 0 == 0 {
-            if let n = photos.firstIndex(where: { SizeChart.html($0, items: copy.sections[i].items, inner: 740, source: { _ in "" }, text: { $0 }) != nil }) {
+            if let n = photos.firstIndex(where: { SizeMeasure($0, items: copy.sections[i].items) != nil }) {
                 (copy.sections[i].scenes, copy.sections[i].photos) = ([PhotoUse.registered], [n + 1])
             }
         }

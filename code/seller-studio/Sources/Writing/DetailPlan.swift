@@ -72,22 +72,3 @@ struct DetailPlan {
         """
     }
 }
-
-extension DetailCopy.Look {
-    /// 전에 저장한 문구에 없는 모양은 기본값으로 읽는다.
-    init(from decoder: Decoder) throws {
-        self.init()
-        let saved = try [String: String](from: decoder)
-        for (name, key) in [("marks", \Self.marks), ("point", \.point), ("rhythm", \.rhythm), ("align", \.align), ("photo", \.photo), ("list", \.list), ("label", \.label), ("group", \.group), ("part", \.part)] {
-            if let value = saved[name] { self[keyPath: key] = value }
-        }
-    }
-    /// 최근 디자인 기록에 남기는 이름.
-    func name(of key: WritableKeyPath<Self, String>) -> String {
-        let names: [WritableKeyPath<Self, String>: String] = [\.marks: "띠", \.point: "번호", \.rhythm: "바탕", \.align: "정렬", \.photo: "사진", \.list: "목록", \.label: "이름표", \.group: "묶음", \.part: "부분"]
-        return "\(names[key]!)=\(self[keyPath: key]);"
-    }
-    var signature: String { [\Self.marks, \.point, \.rhythm, \.align, \.photo, \.list, \.label, \.group, \.part].map(name).joined() }
-    /// `DetailStyle`이 알아보는 이름.
-    var classes: String { "m-\(marks) p-\(point) r-\(rhythm) a-\(align) f-\(photo) l-\(list) t-\(label) g-\(group) d-\(part)" }
-}

@@ -3,16 +3,6 @@ import Foundation
 
 /// 상품마다 다른 상세페이지의 HTML을 만든다. 색, 글씨 느낌, 구역의 종류와 순서는 `DetailCopy`가 정한다.
 enum DetailPage {
-    /// 이미지가 들어가는 구성과, 만들 이미지의 가로÷세로 비율.
-    static let imageLayouts: [String: CGFloat] = ["poster": 0.8, "caption": 0.8, "split": 0.62, "overlap": 1, "frame": 1.25, "circle": 1, "slant": 0.95, "scenes": 0.85, "point": 1, "gallery": 1, "worn": 0.85, "detail": 1, "process": 1, "size": 1, "tiles": 1.25]
-    /// 사진마다 설명이 하나씩 붙는 구성.
-    static let photoLists = ["scenes", "gallery", "worn", "detail", "process"]
-    static let heroLayouts = ["poster", "caption", "split", "overlap", "circle", "slant", "frame"]
-    /// 크게 강조하거나 사실을 모아 보여 주는 구성. 양식이 있는 페이지에서만 쓴다.
-    static let strongLayouts = ["spotlight", "meter", "reasons", "around"]
-    static let itemLayouts = ["cards", "steps", "bubbles", "stickers", "checks", "compare", "number", "table"]
-    static let layouts = ["poster", "caption", "split", "overlap", "frame", "circle", "slant", "scenes", "point", "gallery", "worn", "detail", "process", "size", "tiles", "statement"] + itemLayouts + strongLayouts
-
     static func html(copy: DetailCopy, info: ProductInfo, images: [String: Asset], width: Int) -> String {
         let palette = DetailPalette(copy.design), look = copy.design.look ?? .init()
         let parts = story(copy, images: images, palette: palette, look: look, width: width)
@@ -54,7 +44,7 @@ enum DetailPage {
         // 쓰는 모습을 보여 줄 사진이 모두 빠졌으면 사진 설명만 남으므로 구역을 뺀다.
         if pics.isEmpty, ["worn", "scenes"].contains(s.layout), images.count > 3 { return nil }
         // 빠진 사진이 있어도 설명이 다른 사진에 붙지 않게 한다.
-        let items = photoLists.contains(s.layout) && !pics.isEmpty ? slots.map { s.items.indices.contains($0) ? s.items[$0] : "" } : s.items
+        let items = DetailLayout.photoLists.contains(s.layout) && !pics.isEmpty ? slots.map { s.items.indices.contains($0) ? s.items[$0] : "" } : s.items
         // 이미지가 하나만 남은 장면 모음은 한 장짜리 구성으로 보여 준다.
         if ["scenes", "gallery", "detail", "process"].contains(s.layout), pics.count == 1 { return ("frame", items, pics) }
         return (["size", "detail"].contains(s.layout) && pics.isEmpty ? "table" : s.layout, items, pics)

@@ -70,14 +70,9 @@ extension DetailSections {
 
     /// 비율을 막대의 길이로 보여 준다. 가장 큰 값이 꽉 찬 막대이고, 나머지는 그에 견준 길이 그대로다.
     private func meter(_ items: [String]) -> String {
-        let rows = items.compactMap { item in pair(item).flatMap { p in Self.percent(p.1).map { (name: p.0, text: p.1.replacing(#/[0-9]{4,}(?=\s*%)/#) { (Int($0.output) ?? 0).formatted(.number.locale(Locale(identifier: "ko_KR"))) }, value: $0) } } }
+        let rows = items.compactMap { item in pair(item).flatMap { p in DetailLayout.percent(p.1).map { (name: p.0, text: p.1.replacing(#/[0-9]{4,}(?=\s*%)/#) { (Int($0.output) ?? 0).formatted(.number.locale(Locale(identifier: "ko_KR"))) }, value: $0) } } }
         let most = max(1, rows.map(\.value).max() ?? 1, rows.allSatisfy { $0.value <= 100 } ? 100 : 1)
         return "<ul>\(rows.map { "<li><p><span>\(rich($0.name))</span><b>\(rich($0.text))</b></p><div><i style=\"width:\(String(format: "%.1f", max(1.5, $0.value / most * 100)))%\"></i></div></li>" }.joined())</ul>"
-    }
-
-    /// "1,000%"의 1000. 비율이 아니면 nil.
-    static func percent(_ text: String) -> Double? {
-        text.firstMatch(of: #/([0-9][0-9,]*(?:\.[0-9]+)?)\s*%/#).flatMap { Double($0.output.1.replacingOccurrences(of: ",", with: "")) }
     }
 
     private func compareRows(_ items: [String]) -> String {

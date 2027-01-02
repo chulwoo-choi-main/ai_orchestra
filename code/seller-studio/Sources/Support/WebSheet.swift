@@ -3,7 +3,7 @@ import WebKit
 
 /// 상세페이지 HTML을 보이지 않는 창에 열고, 원하는 높이만큼 이미지로 바꾼다.
 @MainActor
-final class DetailWeb: NSObject, WKNavigationDelegate {
+final class WebSheet: NSObject, WKNavigationDelegate {
     let web: WKWebView, width: Int
     private var loaded: CheckedContinuation<Void, Error>?
 

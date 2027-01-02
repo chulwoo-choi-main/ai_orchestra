@@ -18,7 +18,7 @@ extension CommandLineTool {
             root = args.value("--out").isEmpty ? Output.root : URL(fileURLWithPath: args.value("--out"))
             FailedImages.root = root
             prep = Task { [photos, info] in
-                var prep = args.has("--full") || args.has("--study") ? try await Studio.compare(photos: photos, info: info, key: "", reuse: nil, search: !args.has("--fast")) { print($0) } : Prep(key: "")
+                var prep = args.has("--full") || args.has("--study") ? try await MarketCompare.compare(photos: photos, info: info, key: "", reuse: nil, search: !args.has("--fast")) { print($0) } : Prep(key: "")
                 if prep.outOfQuota, !ImageEngine.isInstalled { throw AppError(prep.notes.last ?? "") }
                 prep.notes += PhotoCleaner.notes(results)
                 return prep
@@ -31,7 +31,7 @@ extension CommandLineTool {
             let saved = saved
             let write: @Sendable () async throws -> Copy = { if let saved { try JSONDecoder().decode(Copy.self, from: saved) } else { try await write() } }
             var made: (Copy, [String: Asset])
-            if args.has("--full") { made = try await Studio.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep, info] in let market = try await prep.value.market; return studied ? info.told(market) : info.dosed(market) }, write: write) } else {
+            if args.has("--full") { made = try await Illustrator.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep, info] in let market = try await prep.value.market; return studied ? info.told(market) : info.dosed(market) }, write: write) } else {
                 var copy = try await write()
                 if saved == nil || args.has("--check"), !basic { copy = try await copy.checked(info: studied ? info.told(prep.value.market) : info.dosed(prep.value.market), photos: photos) }
                 let staged = args.values("--staged").compactMap { Photo.load(URL(fileURLWithPath: $0)).map { Asset(image: $0.image, staged: true) } }
@@ -52,7 +52,7 @@ extension CommandLineTool {
         if let outline { print("[참고영상] \(outline.mood)\n\(outline.table)") }
         let (copy, images) = try await job.make({
             basic ? try CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info.dosed(prep.value.market), market: prep.value.market, recent: recent, outline: outline, fast: args.has("--fast"), motion: args.has("--motion") || args.has("--live"), live: args.has("--live"))
-        }, fallback: { Studio.fallback($0, photos: job.real) })
+        }, fallback: { Illustrator.fallback($0, photos: job.real) })
         print("장면 \(copy.scenes.count)개, 이미지 \(images.count)/\(copy.shots.count)장\n디자인: \(copy.signature)")
         let made = try await Maker.shorts(copy: copy, info: info, images: images, market: try await prep.value.market, voice: voice, music: !args.has("--no-music"), motion: args.has("--motion") || args.has("--live"), root: job.root, step: { print($0) }) { _ in }
         if args.has("--capcut") { print("캡컷 편집용: \(try await made.parts.save(for: made.folder) { _ in }.path)") }
@@ -64,7 +64,7 @@ extension CommandLineTool {
         let job = try await Job(args), info = job.info, photos = job.photos, prep = job.prep, recent = job.recent, basic = job.basic
         var (copy, images) = try await job.make({
             basic ? try CopyWriter.basicDetail(photos: photos, info: info) : try await CopyWriter.detail(photos: photos, info: info, market: prep.value.market, recent: recent)
-        }, studied: true, fallback: { Studio.fallback($0, photos: job.real) })
+        }, studied: true, fallback: { Illustrator.fallback($0, photos: job.real) })
         // `--format`은 문구와 이미지를 그대로 두고 양식만 바꿔 본다.
         if let format = DetailFormat.named(args.values("--format").last) {
             (copy.design.format, copy.design.cut) = (format.id, StageCut.able(photos).first)
@@ -73,7 +73,7 @@ extension CommandLineTool {
             images.merge(copy.placed(job.real)) { old, _ in old }
         }
         // `--shuffle`은 문구와 이미지를 그대로 두고 모양만 다시 뽑는다.
-        if args.has("--shuffle") { copy.design.look = DetailPlan.random(recent: recent).look; copy.design.hero = DetailPage.heroLayouts.randomElement()! }
+        if args.has("--shuffle") { copy.design.look = DetailPlan.random(recent: recent).look; copy.design.hero = DetailLayout.heroes.randomElement()! }
         print("구역 \(copy.sections.count)개, 이미지 \(images.count)/\(copy.shots.count)장\n디자인: \(copy.signature)")
         let folder = try await Maker.detail(copy: copy, info: info, images: images, market: try await prep.value.market, width: Int(args.value("--width")) ?? Settings.detailWidth, root: job.root)
         print("저장: \(folder.path)")

@@ -47,7 +47,7 @@ extension CopyWriter {
 
     private static func tidyHero(_ copy: inout DetailCopy, recent: [String]) {
         // 오려 낸 상품이 없으면 그것으로 꾸미는 첫 화면을 쓸 수 없다.
-        let heroes = (DetailFormat.named(copy.design.format)?.heroes ?? DetailPage.heroLayouts).filter { $0 != "stage" || copy.design.cut != nil }
+        let heroes = (DetailFormat.named(copy.design.format)?.heroes ?? DetailLayout.heroes).filter { $0 != "stage" || copy.design.cut != nil }
         if !heroes.contains(copy.design.hero) { copy.design.hero = heroes.randomElement() ?? "poster" }
         if let last = recent.last, last.contains("첫 화면 \(copy.design.hero),"), let i = heroes.firstIndex(of: copy.design.hero) {
             copy.design.hero = heroes[(i + 1) % heroes.count]
@@ -67,7 +67,7 @@ extension CopyWriter {
     private static func filled(_ section: DetailCopy.Section) -> DetailCopy.Section {
         var s = section
         s.body = withoutGaps(s.body)
-        s.items = s.items.map(\.trimmed).filter { !$0.isEmpty && (!showsGap($0) || DetailPage.photoLists.contains(s.layout)) }
+        s.items = s.items.map(\.trimmed).filter { !$0.isEmpty && (!showsGap($0) || DetailLayout.photoLists.contains(s.layout)) }
         // 장면과 사진 번호의 짝을 지키며 빈 자리를 뺀다.
         let slots = s.scenes.indices.map { n in (scene: s.scenes[n].trimmed, photo: s.photos.map { $0.indices.contains(n) ? $0[n] : 0 } ?? 0, spot: s.spots.flatMap { $0.indices.contains(n) ? $0[n] : nil }) }.filter { !$0.scene.isEmpty || $0.photo > 0 }
         s.scenes = slots.map { $0.photo > 0 ? PhotoUse.registered : $0.scene }
@@ -81,18 +81,18 @@ extension CopyWriter {
     /// 내용에 맞지 않는 구성을 바꾼다. `once`는 이미 쓴 눈에 띄는 구성이다.
     private static func chooseLayout(_ s: inout DetailCopy.Section, once: inout Set<String>) {
         if s.layout == "point" { s.label = "" }
-        if !DetailPage.layouts.contains(s.layout) { s.layout = s.scenes.isEmpty ? "statement" : "frame" }
+        if !DetailLayout.all.contains(s.layout) { s.layout = s.scenes.isEmpty ? "statement" : "frame" }
         if s.layout == "compare" { s.items.removeAll { $0.split(separator: ">").count != 2 } }
         // 큰 숫자 자리에 숫자가 없으면 카드로 보여 준다.
         if s.layout == "number", !s.items.allSatisfy({ $0.contains(":") && $0.contains(#/[0-9]/#) }) { s.layout = "cards" }
         // 막대는 모두 비율일 때만 길이를 견줄 수 있다.
-        if s.layout == "meter", s.items.count < 2 || !s.items.allSatisfy({ $0.contains(":") && DetailSections.percent($0) != nil }) { s.layout = "cards" }
+        if s.layout == "meter", s.items.count < 2 || !s.items.allSatisfy({ $0.contains(":") && DetailLayout.percent($0) != nil }) { s.layout = "cards" }
         if s.layout == "spotlight", s.items.isEmpty { s.layout = "statement" }
         if s.layout == "tiles", s.items.count < 2 { s.layout = "frame" }
         // 눈에 띄는 구성은 한 번만 써야 힘이 있다.
         if ["compare", "number", "stickers", "bubbles", "meter", "around", "tiles", "reasons"].contains(s.layout), !once.insert(s.layout).inserted { s.layout = s.layout == "compare" ? "statement" : s.layout == "tiles" ? "frame" : "cards" }
         if s.layout == "statement", s.items.contains(where: { $0.contains(">") }) { s.items = [] }
-        if DetailPage.itemLayouts.contains(s.layout), s.layout != "spotlight", s.items.count < 2 { s.layout = "statement" }
+        if DetailLayout.items.contains(s.layout), s.layout != "spotlight", s.items.count < 2 { s.layout = "statement" }
         if ["scenes", "gallery", "detail", "process"].contains(s.layout), s.scenes.count < 2 { s.layout = "frame" }
         if s.layout == "size", s.items.isEmpty { s.layout = "frame" }
         // 두 칸씩 놓으므로 홀수면 빈칸이 생긴다.
@@ -110,11 +110,11 @@ extension CopyWriter {
 
     /// 구성에 맞게 이미지 수를 맞춘다. `before`는 바로 앞 구역의 구성이다.
     private static func choosePictures(_ s: inout DetailCopy.Section, before: String) {
-        if DetailPage.imageLayouts[s.layout] != nil {
+        if DetailLayout.images[s.layout] != nil {
             if s.scenes.isEmpty { s.scenes = [plainScene] }
-            if !DetailPage.photoLists.contains(s.layout) { s.scenes = Array(s.scenes.prefix(1)) }
+            if !DetailLayout.photoLists.contains(s.layout) { s.scenes = Array(s.scenes.prefix(1)) }
             // 이웃한 구역이 같은 모양이면 바꾼다.
-            if s.layout == before, !(DetailPage.photoLists + ["point", "size"]).contains(s.layout) { s.layout = ["split", "overlap", "slant", "frame"].first { $0 != before } ?? "frame" }
+            if s.layout == before, !(DetailLayout.photoLists + ["point", "size"]).contains(s.layout) { s.layout = ["split", "overlap", "slant", "frame"].first { $0 != before } ?? "frame" }
         } else { s.scenes = [] }
     }
 

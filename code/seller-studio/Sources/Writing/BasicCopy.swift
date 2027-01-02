@@ -61,7 +61,7 @@ extension CopyWriter {
 
     /// 첫 화면의 구성 가운데 이 사진의 상품이나 사람이 잘리지 않는 것. 나눈 화면(split)은 세로로 긴 사진에만, 동그란 틀은 안에 다 들어가는 사진에만 쓴다.
     static func heroes(for photo: CGImage) -> [String] {
-        DetailPage.heroLayouts.filter { layout in
+        DetailLayout.heroes.filter { layout in
             switch layout {
             case "split": CGFloat(photo.width) / CGFloat(photo.height) <= 0.5
             case "circle": photo.productCropped(1).fitsCircle

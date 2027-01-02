@@ -5,7 +5,7 @@ enum DetailPrompt {
     static func text(photoCount: Int, info: ProductInfo, market: MarketReport?, recent: [String], plan: DetailPlan, cuts: [Int]) -> String {
         let used = recent.isEmpty ? "" : "\n- 최근에 만든 디자인입니다. 첫 화면, 글씨 느낌, 색, 구역 순서가 이것들과 확실히 달라야 합니다: \(recent.joined(separator: " / "))"
         let formats = plan.formats.map { f in "  - \(f.id)(\(f.name)): \(f.fit)에 어울림. \(f.guide) 첫 화면(design.hero): \(f.hero(recent: recent, hasCut: !cuts.isEmpty)). 쓰지 않는 구성: \(f.avoid.joined(separator: ", "))." }.joined(separator: "\n")
-        let featured = DetailPage.layouts.filter { !(DetailPage.strongLayouts + ["tiles", "point", "table", "worn", "detail", "size", "process", "compare", "number"] + plan.rest).contains($0) }.shuffled().prefix(3)
+        let featured = DetailLayout.all.filter { !(DetailLayout.strong + ["tiles", "point", "table", "worn", "detail", "size", "process", "compare", "number"] + plan.rest).contains($0) }.shuffled().prefix(3)
         return CopyWriter.rules(photoCount, info, market) + (market?.study?.summary ?? "") + """
 
         [만들 것] 이 상품만을 위한 상세페이지. 당신은 카피라이터이면서 아트 디렉터입니다.
@@ -77,9 +77,9 @@ enum DetailPrompt {
         ("wear", Schema.string),
         ("design", Schema.object([("concept", Schema.string), ("background", Schema.string), ("surface", Schema.string), ("accent", Schema.string), ("pop", Schema.string),
                                   ("type", Schema.oneOf(["impact", "elegant", "friendly", "modern", "cute"])), ("shape", Schema.oneOf(["sharp", "soft", "round"])),
-                                  ("format", Schema.string), ("cut", Schema.integer), ("hero", Schema.oneOf(DetailPage.heroLayouts + ["stage"])), ("story", Schema.oneOf(DetailPlan.stories.map(\.id)))])),
+                                  ("format", Schema.string), ("cut", Schema.integer), ("hero", Schema.oneOf(DetailLayout.heroes + ["stage"])), ("story", Schema.oneOf(DetailPlan.stories.map(\.id)))])),
         ("headline", Schema.string), ("subheadline", Schema.string), ("highlights", Schema.strings), ("heroScene", Schema.string), ("productEnglish", Schema.string),
-        ("sections", Schema.array(Schema.object([("layout", Schema.oneOf(DetailPage.layouts)), ("label", Schema.string), ("title", Schema.string), ("body", Schema.string),
+        ("sections", Schema.array(Schema.object([("layout", Schema.oneOf(DetailLayout.all)), ("label", Schema.string), ("title", Schema.string), ("body", Schema.string),
                                                  ("items", Schema.strings), ("scenes", Schema.strings), ("photos", Schema.array(Schema.integer)),
                                                  ("spots", Schema.array(Schema.object([("photo", Schema.integer), ("x", Schema.number), ("y", Schema.number), ("width", Schema.number), ("height", Schema.number)])))]))),
         ("faqs", Schema.array(Schema.object([("question", Schema.string), ("answer", Schema.string)]))),

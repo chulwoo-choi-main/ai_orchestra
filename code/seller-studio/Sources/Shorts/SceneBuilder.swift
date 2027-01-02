@@ -29,7 +29,7 @@ extension ShortsRenderer {
         /// 실제로 쓸 구성. 사진이 없거나 비율이 맞지 않으면 바꾼다.
         private var layout: String {
             if isLast, scene.guide == nil { return "closing" }
-            guard imageLayouts[scene.layout] != nil else { return scene.layout }
+            guard ShortsLayout.images[scene.layout] != nil else { return scene.layout }
             guard let photo = assets.first?.image else { return "type" }
             // 화면을 채우면 상품이 잘리는 사진은 카드로 보여 준다.
             if ["full", "bottom", "sticker"].contains(scene.layout) {

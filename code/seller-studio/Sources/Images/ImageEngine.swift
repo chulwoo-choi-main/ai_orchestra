@@ -3,20 +3,16 @@ import Foundation
 
 /// 이 맥에 설치한 이미지 모델(FLUX.2 klein). 사용 한도가 없고 이 맥 안에서만 만든다. `install-image.sh`가 설치한다.
 enum ImageEngine {
-    struct Job { let scene: String; let space: String; let width: Int; let height: Int; var item: CopyWriter.Look.Item?; var spare = 0; var part: PhotoPart?; var action: Action?; var dark = false; var person: ShootPerson?
+    struct Job { let scene: String; let space: String; let width: Int; let height: Int; var item: ProductLook.Item?; var spare = 0; var part: PhotoPart?; var action: Action?; var dark = false; var person: ShootPerson?
         /// 사람을 넣지 않기로 정한 제품 이미지인지. 장면의 낱말만 보고 사람을 그리지 않는다.
         var empty = false
         /// 글자가 인쇄된 상품. 있으면 상품은 그리지 않고 배경만 그린다.
         var printed: PrintedProduct.Stage?
     }
 
-    private static var python: URL { Settings.imageEngine.appendingPathComponent("env/bin/python") }
-    private static var model: URL { Settings.imageEngine.appendingPathComponent("model") }
+    static var isInstalled: Bool { LocalAI.image.isInstalled }
+    private static var model: URL { LocalAI.image.folder.appendingPathComponent("model") }
 
-    static var isInstalled: Bool {
-        AppFolder.isWhole(Settings.imageEngine) && FileManager.default.isExecutableFile(atPath: python.path)
-            && ["transformer/1.safetensors", "text_encoder/1.safetensors", "vae/0.safetensors"].allSatisfy { FileManager.default.fileExists(atPath: model.appendingPathComponent($0).path) }
-    }
 
     /// 한 장에 메모리를 7GB쯤 쓰므로 숏폼과 상세페이지를 함께 만들어도 한 번에 하나만 돌린다.
     private actor Gate {
@@ -32,7 +28,7 @@ enum ImageEngine {
     /// 켜 둔 이미지 모델. 장면을 하나씩 맡기고 다 그린 것부터 받는다. 모델을 읽는 시간이 한 번만 든다.
     actor Painter {
         private let dir: URL, photos: [CGImage]
-        private var saved: [CopyWriter.Look.Item?: [String]] = [:]
+        private var saved: [ProductLook.Item?: [String]] = [:]
         private var count = 0, stopped: String?
 
         fileprivate init(dir: URL, photos: [CGImage]) { self.dir = dir; self.photos = photos }
@@ -41,7 +37,7 @@ enum ImageEngine {
         /// 참고 사진. 여러 상품이 찍힌 사진이면 그릴 상품 하나만 잘라 준다. 함께 넣으면 서로 섞여 없는 상품이 된다.
         private func references(_ job: Job) throws -> [String] {
             // 모델은 참고 사진의 구도를 따라 그린다. 가까이 찍은 장면은 그 부분만 잘라 주어야 가까이 그린다.
-            let item = job.part.map { CopyWriter.Look.Item(text: "", photo: $0.photo, box: $0.box) } ?? job.item
+            let item = job.part.map { ProductLook.Item(text: "", photo: $0.photo, box: $0.box) } ?? job.item
             if let paths = saved[item] { return paths }
             let crops: [CGImage?] = item.map { [ImageEngine.crop(photos[$0.photo], to: $0.box)] } ?? photos.prefix(2).map { photo in
                 photo.productCropped(CGFloat(photo.width) / CGFloat(photo.height), closest: 0.6)
@@ -135,7 +131,7 @@ enum ImageEngine {
                 let painter = Painter(dir: dir, photos: photos)
                 let engine = Task {
                     do {
-                        let result = try await Tool.run(python, [script.path, model.path, dir.path], in: dir, timeout: Settings.imageEngineTimeout, name: "이미지 엔진")
+                        let result = try await Tool.run(LocalAI.image.python, [script.path, model.path, dir.path], in: dir, timeout: Settings.imageEngineTimeout, name: "이미지 엔진")
                         await painter.stop(String(result.errors.trimmed.suffix(160)))
                     } catch { await painter.stop(error.localizedDescription) }
                 }

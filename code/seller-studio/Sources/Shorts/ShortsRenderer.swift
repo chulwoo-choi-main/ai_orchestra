@@ -7,10 +7,6 @@ enum ShortsRenderer {
     static let transition = 0.45
     static let W = CGFloat(width), H = CGFloat(height)
 
-    /// 이미지가 들어가는 구성과 알맞은 가로세로 비율.
-    static let imageLayouts: [String: CGFloat] = ["full": 0.5625, "bottom": 0.5625, "sticker": 0.5625, "split": 1, "card": 0.8, "circle": 1]
-    static let layouts = ["full", "bottom", "sticker", "split", "card", "circle", "type", "band"]
-
     /// 앱 버튼에 가리지 않는 글자 영역. y는 위에서부터 잰 값.
     static let textX: CGFloat = 80, textWidth: CGFloat = 860, safeTop: CGFloat = 220, safeBottom: CGFloat = 1510
     /// 머리 위에 붙이는 짧은 자막은 자리가 좁아 조금 더 위에서 시작한다.

@@ -47,7 +47,7 @@ extension CopyWriter {
         if copy.headline.isEmpty { copy.headline = copy.productName }
         copy.highlights?.removeAll(where: \.isEmpty)
         // 다듬다가 같은 말이 겹친 항목은 하나만 남긴다. 사진 설명은 사진과 짝이므로 그대로 둔다.
-        for i in copy.sections.indices where !DetailPage.photoLists.contains(copy.sections[i].layout) {
+        for i in copy.sections.indices where !DetailLayout.photoLists.contains(copy.sections[i].layout) {
             var seen = Set<String>()
             copy.sections[i].items = copy.sections[i].items.filter { !$0.isEmpty && seen.insert($0).inserted }
         }

@@ -14,7 +14,7 @@ enum ShortsPrompt {
         let used = recent.isEmpty ? "" : "\n- 최근에 만든 디자인입니다. 첫 장면, 글씨 느낌, 움직임, 색, 장면 순서가 이것들과 확실히 달라야 합니다: \(recent.joined(separator: " / "))"
         // AI는 늘 비슷한 구성을 고르므로, 최근에 쓰지 않은 첫 장면 중 몇 가지만 무작위로 보여 준다.
         let openers = openers.filter { o in !recent.contains { $0.contains("첫 장면 \(o),") } }.shuffled().prefix(2)
-        let featured = ShortsRenderer.layouts.shuffled().prefix(3)
+        let featured = ShortsLayout.all.shuffled().prefix(3)
         return CopyWriter.rules(photoCount, info, market) + """
 
         [만들 것] 유튜브 쇼츠와 인스타그램 릴스에 올릴 세로 광고 영상. 당신은 카피라이터이면서 영상 감독입니다.
@@ -39,7 +39,7 @@ enum ShortsPrompt {
           이미지 장면: full(화면 가득한 사진, 위에 글자), bottom(화면 가득한 사진, 아래에 글자), sticker(화면 가득한 사진에 줄마다 붙는 스티커 글자), split(위는 사진, 아래는 색면과 글자), card(색 바탕에 사진 카드), circle(색 바탕에 동그란 사진)
           글자 장면: type(화면을 채우는 큰 한마디), band(큰 한마디와 흐르는 글자 띠). 글자 장면은 네 장면에 하나 이하. 마지막 장면은 이미지 장면으로 합니다.
         - photos: \(PhotoUse.rule(photoCount))
-          - 이어지는 과정의 사진은 한 장면에 [2, 3]처럼 \(PhotoUse.perScene)장까지 함께 적습니다. 그 장면 안에서 동영상처럼 이어집니다. 과정이 길면 이웃한 장면으로 나눕니다. 서로 관계없는 사진은 장면을 나눕니다. 새로 그릴 장면과 글자 장면은 빈 배열입니다.
+          - 이어지는 과정의 사진은 한 장면에 [2, 3]처럼 \(ShortsCopy.photosPerScene)장까지 함께 적습니다. 그 장면 안에서 동영상처럼 이어집니다. 과정이 길면 이웃한 장면으로 나눕니다. 서로 관계없는 사진은 장면을 나눕니다. 새로 그릴 장면과 글자 장면은 빈 배열입니다.
           - photos가 있는 장면은 이미지 장면으로 하고 visual은 빈 문자열로 둡니다.
         - visual: photos가 빈 이미지 장면은 새로 만들 이미지를 영어로 씁니다(이미지 모델이 영어를 가장 잘 따릅니다). 50단어 이내로 "The same <상품>"으로 시작합니다. 장면에는 상품의 색을 적지 않습니다. 첨부 사진에 없는 색, 종류, 구성품은 판매자가 적었어도 그리지 말고 글로만 알립니다. 저녁이나 밤 장면도 방 전체와 상품이 환히 보이게 "evening, room lit brightly by soft neutral white lamps"처럼 쓰고, dark, night, dim은 쓰지 않습니다. 글자 장면은 빈 문자열. 이미지 수에는 제한이 없습니다.
           - 그 장면의 자막과 음성이 말하는 내용을 눈으로 보여 주는 장면이어야 합니다. 소리를 꺼도 뜻이 통해야 합니다.
@@ -121,7 +121,7 @@ enum ShortsPrompt {
         ("design", Schema.object([("concept", Schema.string), ("background", Schema.string), ("accent", Schema.string), ("pop", Schema.string),
                                   ("type", Schema.oneOf(["impact", "elegant", "friendly", "modern"])), ("shape", Schema.oneOf(["sharp", "soft", "round"])),
                                   ("motion", Schema.oneOf(["bold", "playful", "smooth"]))])),
-        ("scenes", Schema.array(Schema.object([("layout", Schema.oneOf(ShortsRenderer.layouts)), ("label", Schema.string), ("caption", Schema.string), ("detail", Schema.string), ("narration", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("photos", Schema.array(Schema.integer)), ("visual", Schema.string), ("motions", Schema.strings)] + (live ? LivePrompt.acts : [])))),
+        ("scenes", Schema.array(Schema.object([("layout", Schema.oneOf(ShortsLayout.all)), ("label", Schema.string), ("caption", Schema.string), ("detail", Schema.string), ("narration", Schema.string), ("action", Schema.oneOf(["none", "use", "eat"])), ("photos", Schema.array(Schema.integer)), ("visual", Schema.string), ("motions", Schema.strings)] + (live ? LivePrompt.acts : [])))),
         ("productEnglish", Schema.string), ("youtubeTitle", Schema.string), ("youtubeDescription", Schema.string), ("instagramCaption", Schema.string),
         ("hashtags", Schema.strings), ("checkItems", Schema.strings),
     ] + (live ? LivePrompt.cast : [])) }

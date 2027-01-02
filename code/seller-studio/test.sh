@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-SOURCES=(tests/main.swift)
-while IFS= read -r file; do SOURCES+=("$file"); done < <(find Sources -name "*.swift" ! -path "Sources/App/main.swift" | sort)
+python3 -B tools/check-layers.py
+SOURCES=()
+while IFS= read -r file; do SOURCES+=("$file"); done < <(find Sources tests -name "*.swift" ! -path "Sources/Start/main.swift" | sort)
 swiftc -Onone -num-threads 6 -suppress-warnings -swift-version 5 -target arm64-apple-macosx14.0 -o "$WORK/test" "${SOURCES[@]}"
 cp settings.env "$WORK/"
 "$WORK/test"

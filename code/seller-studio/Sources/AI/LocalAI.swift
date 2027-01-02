@@ -6,7 +6,20 @@ enum LocalAI: String, CaseIterable, Sendable {
 
     var name: String { switch self { case .image: "이미지"; case .video: "동영상"; case .voice: "음성" } }
     var model: String { switch self { case .image: "FLUX.2"; case .video: "LTX-Video"; case .voice: "VoxCPM2" } }
-    var isInstalled: Bool { switch self { case .image: ImageEngine.isInstalled; case .video: Motion.isInstalled; case .voice: Audio.Engine.isInstalled } }
+    /// 설치된 폴더. `install-*.sh`가 만든다.
+    var folder: URL { switch self { case .image: Settings.imageEngine; case .video: Settings.videoEngine; case .voice: Settings.voiceEngine } }
+    var python: URL { folder.appendingPathComponent("env/bin/python") }
+    /// 폴더 안에 꼭 있어야 하는 모델 파일.
+    private var parts: [String] {
+        switch self {
+        case .image: ["model/transformer/1.safetensors", "model/text_encoder/1.safetensors", "model/vae/0.safetensors"]
+        case .video: ["model", "config", "text"]
+        case .voice: ["model/model.safetensors"]
+        }
+    }
+    var isInstalled: Bool {
+        AppFolder.isWhole(folder) && FileManager.default.isExecutableFile(atPath: python.path) && parts.allSatisfy { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
+    }
 
     /// "오늘 12장"처럼 화면에 보여 줄 말.
     var today: String {
@@ -41,4 +54,9 @@ enum LocalAI: String, CaseIterable, Sendable {
         let now = Calendar.current.dateComponents([.year, .month, .day], from: Date())
         return "\(now.year ?? 0)-\(now.month ?? 0)-\(now.day ?? 0)"
     }
+}
+
+extension LivePerson {
+    /// 이미지 모델과 동영상 모델이 모두 있어야 만들 수 있다.
+    static var isReady: Bool { LocalAI.image.isInstalled && LocalAI.video.isInstalled }
 }

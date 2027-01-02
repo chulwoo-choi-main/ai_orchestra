@@ -92,7 +92,7 @@ struct DetailCopy: Codable, Sendable {
         default: "Product large as the hero, fully inside the frame."
         }
         let scene = layout == "size" ? "The same product standing alone on a seamless pure white studio background, straight front view" : scene
-        return Shot(key: key, scene: scene, text: text, ratio: DetailPage.imageLayouts[layout] ?? 1, space: space, small: key != "hero" && ["split", "scenes", "gallery", "detail", "part"].contains(layout), captioned: ["worn", "scenes"].contains(layout), action: eaten ? .eat : nil)
+        return Shot(key: key, scene: scene, text: text, ratio: DetailLayout.images[layout] ?? 1, space: space, small: key != "hero" && ["split", "scenes", "gallery", "detail", "part"].contains(layout), captioned: ["worn", "scenes"].contains(layout), action: eaten ? .eat : nil)
     }
     var shots: [Shot] {
         // 오려 낸 상품으로 꾸미는 첫 화면은 그릴 이미지가 없다.
@@ -101,10 +101,29 @@ struct DetailCopy: Codable, Sendable {
                 s.scenes.enumerated().compactMap { n, scene in
                     if let photos = s.photos, photos.indices.contains(n), photos[n] > 0 { return nil }
                     if let spots = s.spots, spots.indices.contains(n), spots[n].photo > 0 { return nil }
-                    var made = shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailPage.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
+                    var made = shot("\(i)-\(n)", scene, "\(s.title) \(s.body) \(s.items.indices.contains(n) && DetailLayout.photoLists.contains(s.layout) ? s.items[n] : "")", s.layout == "detail" && n > 0 ? "part" : s.layout)
                     if let spots = s.spots, spots.indices.contains(n), spots[n].photo < 0 { made.spot = PhotoPart(photo: -spots[n].photo - 1, box: spots[n].part.box) }
                     return made
                 }
             }
     }
+}
+
+extension DetailCopy.Look {
+    /// 전에 저장한 문구에 없는 모양은 기본값으로 읽는다.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let saved = try [String: String](from: decoder)
+        for (name, key) in [("marks", \Self.marks), ("point", \.point), ("rhythm", \.rhythm), ("align", \.align), ("photo", \.photo), ("list", \.list), ("label", \.label), ("group", \.group), ("part", \.part)] {
+            if let value = saved[name] { self[keyPath: key] = value }
+        }
+    }
+    /// 최근 디자인 기록에 남기는 이름.
+    func name(of key: WritableKeyPath<Self, String>) -> String {
+        let names: [WritableKeyPath<Self, String>: String] = [\.marks: "띠", \.point: "번호", \.rhythm: "바탕", \.align: "정렬", \.photo: "사진", \.list: "목록", \.label: "이름표", \.group: "묶음", \.part: "부분"]
+        return "\(names[key]!)=\(self[keyPath: key]);"
+    }
+    var signature: String { [\Self.marks, \.point, \.rhythm, \.align, \.photo, \.list, \.label, \.group, \.part].map(name).joined() }
+    /// `DetailStyle`이 알아보는 이름.
+    var classes: String { "m-\(marks) p-\(point) r-\(rhythm) a-\(align) f-\(photo) l-\(list) t-\(label) g-\(group) d-\(part)" }
 }

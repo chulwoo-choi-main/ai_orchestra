@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// 그리기 전에 장면을 살펴 자주 틀리는 장면을 바꾼다.
-extension Studio {
+extension Illustrator {
     /// 손, 사람, 여러 동작, 김처럼 이미지 모델이 자주 틀리는 것이 나오는 장면.
     static func isHard(_ scene: String) -> Bool {
         scene.contains(#/(?i)\b(hands?|fingers?|palm|arms?|person|people|adult|woman|man|someone|worn|wearing|wearer|held|holding|steam|steaming|smoke|splash|pouring|laptop|phone|smartphone|screen|card|ticket|papers?|documents?|magazine|cover|extreme|eating|bite|chopsticks|spoon|fork|face|sunlight|sunset|golden|backlit)\b/#)
@@ -36,7 +36,7 @@ extension Studio {
         """
         let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("scene", Schema.string)])))])
         do {
-            let reply: Reply = try await CopyWriter.ask(prompt, schema: schema, photos: Array(photos.prefix(1)), side: 640)
+            let reply: Reply = try await Assistant.ask(prompt, schema: schema, photos: Array(photos.prefix(1)), side: 640)
             var scenes: [Int: String] = [:]
             for item in reply.items where kept.contains(item.number - 1) && item.scene.lowercased().contains("the same") && !item.scene.contains(#/[가-힣]/#) && (!HealthFood.isRisky(scene: item.scene) || HealthFood.isRisky(scene: shots[item.number - 1].scene)) { scenes[item.number - 1] = item.scene.trimmed }
             for (i, scene) in scenes.sorted(by: { $0.key < $1.key }) { CommandLog.note("[배경만 그릴 장면 \(i + 1)] \(scene)") }
@@ -92,7 +92,7 @@ extension Studio {
         """
         let schema = Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("risk", Schema.string), ("scene", Schema.string)])))])
         do {
-            let reply: Reply = try await CopyWriter.ask(prompt, schema: schema, photos: Array(photos.prefix(2)), side: 640)
+            let reply: Reply = try await Assistant.ask(prompt, schema: schema, photos: Array(photos.prefix(2)), side: 640)
             var scenes: [Int: String] = [:]
             for item in reply.items where shots.indices.contains(item.number - 1) && !item.risk.trimmed.isEmpty && item.scene.lowercased().contains("the same") { scenes[item.number - 1] = item.scene.trimmed }
             for (i, scene) in scenes.sorted(by: { $0.key < $1.key }) { CommandLog.note("[미리 바꿈 \(i + 1)] \(reply.items.first { $0.number == i + 1 }?.risk ?? "") / \(scene)") }
