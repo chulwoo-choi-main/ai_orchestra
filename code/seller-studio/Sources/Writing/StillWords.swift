@@ -17,7 +17,7 @@ extension CopyWriter {
         - caption과 detail에서는 뜯기, 한 입, 씹기, 마시기, 들기, 메기처럼 화면에 보이지 않는 동작을 말하지 않습니다. 그 상품을 두는 자리와 챙기는 때로 바꿉니다. 예: "뜯어서 *바로 한 입*" → "점심 뒤 *책상 위에*".
         - caption은 공백 포함 6~18자의 짧은 카피이고, 강조할 낱말 하나를 *별표*로 감쌉니다. detail은 26자 이내이고 별표를 쓰지 않습니다. 이미 맞는 말과 숫자는 그대로 둡니다.
         - narration은 공백 포함 18~42자의 해요체 한 문장입니다. 언제 어디서 챙기는지 말하고, 지금 화면에서 먹거나 쓰고 있는 것처럼 말하지 않습니다.
-        - 원래 문구에 없는 사실, 효능, 숫자는 더하지 않습니다.
+        - 원래 문구에 없는 사실, 효능, 숫자, 먹는 횟수와 양("하루 한 번", "한 포씩")은 더하지 않습니다.
         """
         let item = Schema.object([("number", Schema.integer), ("caption", Schema.string), ("detail", Schema.string), ("narration", Schema.string)])
         let reply: Reply? = try? await ask(prompt, schema: Schema.object([("items", Schema.array(item))]), photos: [])

@@ -31,9 +31,9 @@ extension CommandLineTool {
             let saved = saved
             let write: @Sendable () async throws -> Copy = { if let saved { try JSONDecoder().decode(Copy.self, from: saved) } else { try await write() } }
             var made: (Copy, [String: Asset])
-            if args.has("--full") { made = try await Studio.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep, info] in let market = try await prep.value.market; return studied ? info.told(market) : nil }, write: write) } else {
+            if args.has("--full") { made = try await Studio.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep, info] in let market = try await prep.value.market; return studied ? info.told(market) : info.dosed(market) }, write: write) } else {
                 var copy = try await write()
-                if saved == nil || args.has("--check"), !basic { copy = try await copy.checked(info: studied ? info.told(prep.value.market) : info, photos: photos) }
+                if saved == nil || args.has("--check"), !basic { copy = try await copy.checked(info: studied ? info.told(prep.value.market) : info.dosed(prep.value.market), photos: photos) }
                 let staged = args.values("--staged").compactMap { Photo.load(URL(fileURLWithPath: $0)).map { Asset(image: $0.image, staged: true) } }
                 made = (copy, staged.isEmpty ? fallback(copy) : copy.placed(real).merging(zip(copy.shots.map(\.key), staged)) { a, _ in a })
             }
@@ -51,7 +51,7 @@ extension CommandLineTool {
         let outline = try await args.values("--reference").last.asyncMap { try await ReferenceOutline.read(ReferenceVideo.load(URL(fileURLWithPath: $0)), info: info, photos: photos) }
         if let outline { print("[참고영상] \(outline.mood)\n\(outline.table)") }
         let (copy, images) = try await job.make({
-            basic ? try CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info, market: prep.value.market, recent: recent, outline: outline, fast: args.has("--fast"), motion: args.has("--motion") || args.has("--live"), live: args.has("--live"))
+            basic ? try CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info.dosed(prep.value.market), market: prep.value.market, recent: recent, outline: outline, fast: args.has("--fast"), motion: args.has("--motion") || args.has("--live"), live: args.has("--live"))
         }, fallback: { Studio.fallback($0, photos: job.real) })
         print("장면 \(copy.scenes.count)개, 이미지 \(images.count)/\(copy.shots.count)장\n디자인: \(copy.signature)")
         let made = try await Maker.shorts(copy: copy, info: info, images: images, market: try await prep.value.market, voice: voice, music: !args.has("--no-music"), motion: args.has("--motion") || args.has("--live"), root: job.root, step: { print($0) }) { _ in }

@@ -51,7 +51,7 @@ extension AppModel {
             (copy, images) = try await Studio.create(info: info, photos: photos, fast: fast, step: { text in Task { @MainActor in step(text) } }, after: {
                 // 취소하면 비교가 끝나기를 기다리지 않고 함께 멈춘다.
                 let market = try await withTaskCancellationHandler { try await comparing.value } onCancel: { comparing.cancel() }.market
-                return studied ? info.told(market) : nil
+                return studied ? info.told(market) : info.dosed(market)
             }, write: write)
         } else {
             step("이 상품만의 디자인과 문구를 정하고 있어요")

@@ -45,7 +45,7 @@ extension AppModel {
         let outline = try await reading
         try Task.checkCancellation()
         let pictures = photos.map(picture), recent = outline == nil ? DesignHistory.shorts.recent : []
-        let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: comparing.value.market, recent: recent, outline: outline, fast: fast, motion: order.motion, live: order.live) }
+        let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info.dosed(comparing.value.market), market: comparing.value.market, recent: recent, outline: outline, fast: fast, motion: order.motion, live: order.live) }
         let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, write: write) { Studio.fallback($0, photos: real(photos)) }
         return Draft(copy: copy, images: images, market: try await comparing.value.market)
     }
