@@ -27,11 +27,11 @@ extension CommandLineTool {
         }
 
         /// 문구와 이미지를 만든다. 저장한 문구를 쓰면 사실 확인은 건너뛴다.
-        func make<Copy: SellingCopy & Codable>(_ write: @escaping @Sendable () async throws -> Copy, studied: Bool = false, ready: @escaping @Sendable (Copy) async -> Void = { _ in }, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
+        func make<Copy: SellingCopy & Codable>(_ write: @escaping @Sendable () async throws -> Copy, studied: Bool = false, fallback: (Copy) -> [String: Asset]) async throws -> (Copy, [String: Asset]) {
             let saved = saved
             let write: @Sendable () async throws -> Copy = { if let saved { try JSONDecoder().decode(Copy.self, from: saved) } else { try await write() } }
             var made: (Copy, [String: Asset])
-            if args.has("--full") { made = try await Studio.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep, info] in let market = try await prep.value.market; return studied ? info.told(market) : nil }, ready: ready, write: write) } else {
+            if args.has("--full") { made = try await Studio.create(info: info, photos: photos, fast: args.has("--fast"), step: { print($0) }, after: { [prep, info] in let market = try await prep.value.market; return studied ? info.told(market) : nil }, write: write) } else {
                 var copy = try await write()
                 if saved == nil || args.has("--check"), !basic { copy = try await copy.checked(info: studied ? info.told(prep.value.market) : info, photos: photos) }
                 let staged = args.values("--staged").compactMap { Photo.load(URL(fileURLWithPath: $0)).map { Asset(image: $0.image, staged: true) } }
@@ -52,7 +52,7 @@ extension CommandLineTool {
         if let outline { print("[참고영상] \(outline.mood)\n\(outline.table)") }
         let (copy, images) = try await job.make({
             basic ? CopyWriter.basicShorts(photos: photos, info: info) : try await CopyWriter.shorts(photos: photos, info: info, market: prep.value.market, recent: recent, outline: outline, fast: args.has("--fast"), motion: args.has("--motion") || args.has("--live"), live: args.has("--live"))
-        }, ready: { copy in if let voice { await copy.record(voice) } }, fallback: { Studio.fallback($0, photos: job.real) })
+        }, fallback: { Studio.fallback($0, photos: job.real) })
         print("장면 \(copy.scenes.count)개, 이미지 \(images.count)/\(copy.shots.count)장\n디자인: \(copy.signature)")
         let made = try await Maker.shorts(copy: copy, info: info, images: images, market: try await prep.value.market, voice: voice, music: !args.has("--no-music"), motion: args.has("--motion") || args.has("--live"), root: job.root, step: { print($0) }) { _ in }
         if args.has("--capcut") { print("캡컷 편집용: \(try await made.parts.save(for: made.folder) { _ in }.path)") }

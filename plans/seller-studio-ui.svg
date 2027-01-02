@@ -40,7 +40,7 @@
 <text x="72" y="744" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">LTX-Video</text>
 <text x="310" y="744" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9장면</text>
 <text x="20" y="762" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">음성</text>
-<text x="72" y="762" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Supertonic</text>
+<text x="72" y="762" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">VoxCPM2</text>
 <text x="310" y="762" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9문장</text>
 <text x="20" y="40" font-size="16" fill="#1d2433" font-weight="700" text-anchor="start">상품 사진</text>
 <text x="310" y="40" font-size="12" fill="#6b7385" font-weight="500" text-anchor="end">2 / 10</text>
@@ -81,7 +81,7 @@
 <text x="839" y="40" font-size="13" fill="#1d2433" font-weight="500" text-anchor="middle">상세페이지 만들기</text>
 <rect x="350" y="104" width="810" height="20" rx="6" fill="#f0f2f6" stroke="none" />
 <text x="362" y="118" font-size="11" fill="#1d2433" font-weight="700" text-anchor="start">AI 목소리</text>
-<text x="462" y="118" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">차분한 여자 · 1.00배 (만들기 전에는 목소리 카드 10개가 펼쳐진다)</text>
+<text x="462" y="118" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">친구 같은 여자 · 1.00배 (만들기 전에는 목소리 카드 8개가 펼쳐진다)</text>
 <text x="1054" y="119" font-size="13" fill="#1f4fd8" font-weight="700" text-anchor="middle">▶</text>
 <rect x="1070" y="106" width="84" height="16" rx="5" fill="#fff" stroke="#c9ced8" />
 <text x="1112" y="118" font-size="10" fill="#1d2433" font-weight="500" text-anchor="middle">목소리 고르기</text>
@@ -193,7 +193,7 @@
 <text x="72" y="744" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">LTX-Video</text>
 <text x="310" y="744" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9장면</text>
 <text x="20" y="762" font-size="11" fill="#1d2433" font-weight="500" text-anchor="start">음성</text>
-<text x="72" y="762" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">Supertonic</text>
+<text x="72" y="762" font-size="11" fill="#6b7385" font-weight="500" text-anchor="start">VoxCPM2</text>
 <text x="310" y="762" font-size="11" fill="#1d2433" font-weight="700" text-anchor="end">오늘 9문장</text>
 <text x="20" y="40" font-size="16" fill="#1d2433" font-weight="700" text-anchor="start">상품 사진</text>
 <text x="310" y="40" font-size="12" fill="#6b7385" font-weight="500" text-anchor="end">2 / 10</text>

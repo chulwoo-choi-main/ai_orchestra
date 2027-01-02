@@ -35,7 +35,7 @@ extension AppModel {
 
     /// 비교, 사진 살피기, 참고영상 읽기를 함께 한 뒤 문구와 이미지를 만든다.
     private func newShorts(_ order: ShortsOrder, _ step: @escaping Step) async throws -> Draft<ShortsCopy> {
-        let photos = order.photos, info = order.info, voice = order.voice, fast = order.fast, shown = photos.map(\.image)
+        let photos = order.photos, info = order.info, fast = order.fast, shown = photos.map(\.image)
         async let reading = order.reference.asyncMap { video in try await WorkLog.step("참고영상 구성 읽기") { try await ReferenceOutline.read(video, info: info, photos: shown) } }
         async let cleaning = clean(photos, step: step)
         let comparing = Task { try await compare(photos, info, search: !fast, step: step) }
@@ -46,7 +46,7 @@ extension AppModel {
         try Task.checkCancellation()
         let pictures = photos.map(picture), recent = outline == nil ? DesignHistory.shorts.recent : []
         let write: @Sendable () async throws -> ShortsCopy = { try await CopyWriter.shorts(photos: pictures, info: info, market: comparing.value.market, recent: recent, outline: outline, fast: fast, motion: order.motion, live: order.live) }
-        let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, ready: { copy in if let voice { await copy.record(voice) } }, write: write) { Studio.fallback($0, photos: real(photos)) }
+        let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, fast: fast, step: step, write: write) { Studio.fallback($0, photos: real(photos)) }
         return Draft(copy: copy, images: images, market: try await comparing.value.market)
     }
 }
