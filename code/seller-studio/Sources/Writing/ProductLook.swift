@@ -22,16 +22,20 @@ extension CopyWriter {
         var hasPlain = false
         /// 위에서 내려다보고 찍은 컵인지. 사람 앞에 세워 그리면 손잡이가 두 개로 나오므로, 컵만 먼저 세워 그린다.
         var isFromAbove = false
+        /// 얼굴이나 잔무늬가 많아 새로 그리면 꼭 어딘가 틀리는 상품인지. 피규어의 흉터나 눈동자 같은 것이다.
+        var isIntricate = false
         /// `standing` 가운데 매달린 채 찍힌 인형. 오려 놓으면 조금 떠 보이므로, 새로 그린 것이 틀렸을 때만 오린 것을 쓴다.
         var hanging: Set<Item> = []
         /// 글자는 없지만 오려서 탁자에 놓아도 자연스러운 상품의 사진과 자리. 새로 그린 상품의 모양이 틀렸을 때 대신 쓴다.
         var standing: [Item] = []
+        /// 자리마다 미리 오려서 검사까지 마친 상품. 잘못 오려진 자리는 없다.
+        var cuts: [Item: PrintedProduct] = [:]
         /// 글자가 잘 보이는 상품인데 오려 낼 수 있는 사진이 한 장도 없는지.
         func cannotCut(in photos: [CGImage]) -> Bool { !prints.isEmpty && printed(in: photos).isEmpty }
 
         /// 온전히 오려지고 크게 찍힌 사진이 있으면 그보다 못한 것은 쓰지 않는다. 작은 것을 키우면 글자가 뭉개진다.
         func printed(in photos: [CGImage]) -> [PrintedProduct] {
-            let cuts = prints.compactMap { PrintedProduct(photos[$0.photo], box: $0.box) }, best = cuts.map(\.score).max() ?? 0
+            let cuts = prints.compactMap { cuts[$0] }, best = cuts.map(\.score).max() ?? 0
             let whole = cuts.filter { $0.score >= min(0.85, best - 0.02) }, side = min(whole.map(\.side).max() ?? 0, PrintedProduct.clearSide)
             let large = whole.filter { Double($0.side) >= Double(side) * 0.75 }, flat = large.filter { $0.footing > 0.93 }
             return flat.isEmpty ? large : flat
@@ -41,7 +45,7 @@ extension CopyWriter {
             standing.compactMap { one in
                 let photo = photos[one.photo], side = max(one.box.width * CGFloat(photo.width), one.box.height * CGFloat(photo.height))
                 guard items.isEmpty || side >= 300 else { return nil }
-                return PrintedProduct(photo, box: one.box).map { .init(item: items.isEmpty ? nil : one, product: $0, hangs: hanging.contains(one)) }
+                return cuts[one].map { .init(item: items.isEmpty ? nil : one, product: $0, hangs: hanging.contains(one)) }
             }
         }
 
@@ -84,7 +88,7 @@ extension CopyWriter {
     static func look(photos: [CGImage], info: ProductInfo) async -> Look? {
         struct Reply: Codable { struct Part: Codable { var part: String; var share: Int; var hex: String; var color: String }
             struct Thing: Codable { var look: String; var photo: Int; var left: Int; var top: Int; var right: Int; var bottom: Int; var state: String }
-            var product: String; var oneColor: Bool; var parts: [Part]; var things: [Thing]; var marked: Bool; var printed: [Place]; var fromAbove: Bool; var squat: Bool }
+            var product: String; var oneColor: Bool; var parts: [Part]; var things: [Thing]; var marked: Bool; var printed: [Place]; var fromAbove: Bool; var squat: Bool; var intricate: Bool }
         struct Place: Codable { var photo: Int; var left: Int; var top: Int; var right: Int; var bottom: Int; var state: String; var person: Bool }
         let sent = clearest(photos)
         guard var reply: Reply = try? await ask("""
@@ -108,13 +112,14 @@ extension CopyWriter {
         - marked: true if number circles, stickers, price tags, paper tags or other marks were put on or next to the products in the photos.
         - squat: true only for a jar, glass, cup or tub seen from the side whose height is less than 1.5 times its width. Otherwise false.
         - fromAbove: true only if the product is one empty or filled cup, mug or pitcher with a handle and the photo looks down into it, so that its side wall is hardly visible. Otherwise false.
+        - intricate: true only for a figure, statue or model with a detailed face, costume or many small irregular parts (hair strands, flames, armor, weapons), where an artist copying it by eye would surely get a mark, an eye or a part wrong. false for plush toys, simple characters with dot eyes, and all everyday goods.
         - printed: exactly one entry for every attached photo, in order, even when the photos show different products. state is about the product in that one photo.
           Everything sold that stands whole in the photo belongs together: judge it and box it as one group, also several boxes stacked or standing side by side, or a box with its blister pack, pouch or stick.
           Only when a piece is cut off by the edge of the photo or lies apart in another arrangement (a lid in a corner, loose pouches on a plate) while another piece is whole: leave those pieces out, and give state and box for the whole piece that shows its printed front best and looks most like what the buyer receives (an opened gift set or a full box before a lid, a loose pouch or a shopping bag). A lid cut off by the edge never makes a whole box elsewhere in the photo "covered". The box must not include any part of the pieces left out.
           A flat package or an opened gift set photographed straight from above, so that its printed face looks like an undistorted rectangle, counts as readable from the front.
           "clear": its surface carries printed words a buyer reads (medicine box, supplement box, food pouch, bottle, cosmetic tube, book), the printed front is readable and nothing hides it.
           "covered": no piece of it in the photo is whole. It carries such printed words, but a fruit, hand, prop or other object that is not sold stands in front of it and hides part of it, or the edge of the photo cuts it off. Things behind or beside it do not count.
-          "stands": no such printed words, and the photo shows exactly one product that is whole, upright and seen from the front or slightly from the side at about its own height, so that cutting it out and setting it on a table would look natural (a doll, figure, lamp, standing bag, bottle without words). Never for clear glass or any see-through product, because the old background shows through it; never for a view from above, a flat lay, food, clothes, furniture, several products, or a product held or worn by a person.
+          "stands": no such printed words, and the photo shows exactly one product that is whole, upright and seen from the front or slightly from the side at about its own height, so that cutting it out and setting it on a table would look natural (a doll, figure, lamp, standing bag, bottle without words). An action figure on its base counts even in a dynamic pose, with translucent effect parts (flames, water) or in front of a dark or colored studio background. Never for clear glass or any see-through product, because the old background shows through it; never for a view from above, a flat lay, food, clothes, furniture, several products, or a product held or worn by a person.
           "hangs": like "stands", but a plush toy that hangs from its ring or strap.
           "none": no such printed words in any other case, for example clothes, furniture, dishes seen from above, loose capsules.
           A tiny logo alone does not count as printed words.
@@ -122,7 +127,7 @@ extension CopyWriter {
           left, top, right, bottom: 0 to 1000 box tightly around the product with everything sold with it that stands next to it (the box together with its blister pack or sticks), but without people, ingredients or decoration. A stick, pack or bottle in a person's hand is not part of it: leave it out and box only the pack that stands on its own, so that no face, hand or arm is inside the box. All 0 for "none".
         """, schema: Schema.object([("product", Schema.string), ("oneColor", Schema.bool), ("parts", Schema.array(Schema.object([("part", Schema.string), ("share", Schema.integer), ("hex", Schema.string), ("color", Schema.string)]))),
             ("things", Schema.array(Schema.object([("look", Schema.string), ("photo", Schema.integer), ("left", Schema.integer), ("top", Schema.integer), ("right", Schema.integer), ("bottom", Schema.integer), ("state", Schema.string)]))), ("marked", Schema.bool),
-            ("printed", Schema.array(Schema.object([("photo", Schema.integer), ("left", Schema.integer), ("top", Schema.integer), ("right", Schema.integer), ("bottom", Schema.integer), ("state", Schema.string), ("person", Schema.bool)]))), ("fromAbove", Schema.bool), ("squat", Schema.bool)]), photos: sent.map { photos[$0] }) else { return nil }
+            ("printed", Schema.array(Schema.object([("photo", Schema.integer), ("left", Schema.integer), ("top", Schema.integer), ("right", Schema.integer), ("bottom", Schema.integer), ("state", Schema.string), ("person", Schema.bool)]))), ("fromAbove", Schema.bool), ("squat", Schema.bool), ("intricate", Schema.bool)]), photos: sent.map { photos[$0] }) else { return nil }
         // AI는 보낸 사진의 순서로 답하므로 등록한 사진의 순서로 바꾼다.
         func own(_ number: Int) -> Int { sent.indices.contains(number - 1) ? sent[number - 1] + 1 : 0 }
         for i in reply.things.indices { reply.things[i].photo = own(reply.things[i].photo) }
@@ -172,7 +177,10 @@ extension CopyWriter {
         // 비율을 숫자로 적으면 듣지 않고, 적지 않으면 길쭉하게 그린다.
         let text = parts.isEmpty ? "\(reply.product.trimmed): \(items[0].text)." : "\(reply.product.trimmed): \(list)\(one ? "; all in exactly the same color as the reference image" : "").\(reply.squat ? " It is low, wide and squat, nearly as wide as it is tall." : "")"
         CommandLog.note("[상품 모습] \(text) \(parts.map(\.hex))")
-        return Look(text: text, color: one && !found ? colors.first : nil, items: found ? items : [], marked: reply.marked, prints: prints, isCovered: prints.isEmpty && reply.printed.contains { $0.state == "covered" }, hasPlain: reply.printed.contains { ["none", "stands", "hangs"].contains($0.state) }, isFromAbove: !found && reply.fromAbove, hanging: found ? hanging : Set(places("hangs")), standing: found ? upright : places("stands").isEmpty ? places("hangs") : places("stands"))
+        var look = Look(text: text, color: one && !found ? colors.first : nil, items: found ? items : [], marked: reply.marked, prints: prints, isCovered: prints.isEmpty && reply.printed.contains { $0.state == "covered" }, hasPlain: reply.printed.contains { ["none", "stands", "hangs"].contains($0.state) }, isFromAbove: !found && reply.fromAbove, isIntricate: reply.intricate, hanging: found ? hanging : Set(places("hangs")), standing: found ? upright : places("stands").isEmpty ? places("hangs") : places("stands"))
+        // 글자가 있으면 글자가 있는 상품만 오려서 쓴다.
+        look.cuts = await CutCheck.pick(prints.isEmpty ? look.standing : prints, in: photos)
+        return look
     }
 }
 

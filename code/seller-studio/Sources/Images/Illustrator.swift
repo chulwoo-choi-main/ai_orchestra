@@ -78,13 +78,14 @@ extension Studio {
         }
         // 등록한 사진으로 몰래 대신하지 않고 알린다.
         if result.images.isEmpty, !shots.isEmpty, placed.isEmpty { throw AppError("설명에 어울리는 새 이미지를 만들지 못했어요. \(result.reasons.first.map { "까닭: \($0) " } ?? "")다시 시도해 주세요. \(photoOnly)") }
-        if result.images.count < shots.count {
+        if result.images.count < shots.count, !result.isUncut {
             notes.append("이미지 \(shots.count)장 중 \(shots.count - result.images.count)장은 상품이나 설명과 맞지 않아 뺐어요.")
         }
         let acts = shots.filter { $0.action != nil }
         if !acts.isEmpty, acts.allSatisfy({ result.images[$0.key] == nil || result.real.contains($0.key) }) {
             notes.append("상품을 \(acts.contains { $0.action == .eat } ? "먹는" : "쓰는") 모습은 상품이 달라 보여 넣지 못했어요. [숏폼 생성]을 다시 눌러 보세요.")
         }
+        if result.isUncut { notes.append("올린 사진에서 상품만 깨끗하게 오려 낼 수 없어서 새 이미지를 거의 만들지 않았어요. 흰 배경에 상품만 크게 나온 사진을 함께 넣으면 더 많이 만들어요.") }
         if result.isCovered { notes.append("상품이 다른 물건에 가려져 있거나 잘려 있어서, 새 이미지에서는 상품의 글자가 다를 수 있어요. 상품 전체가 보이는 사진을 넣으면 글자를 그대로 옮겨요.") }
         if !result.printed.isEmpty {
             notes.append("상품에 적힌 글자가 바뀌지 않도록, 새 이미지에서도 사진 속 상품은 그대로 두고 배경만 새로 만들었어요.\(acts.isEmpty || result.hasPeople ? "" : " 사람이 들거나 쓰는 장면은 상품을 놓은 모습으로 바꿨어요.")")
@@ -105,6 +106,8 @@ extension Studio {
         /// 사진 속 상품을 그대로 얹었으면 그 상품들.
         var printed: [PrintedProduct] = []
         var isCovered = false
+        /// 글자가 있는 상품인데 깨끗하게 오려 낼 수 있는 사진이 없는지.
+        var isUncut = false
         /// 상품 곁에 사람을 그린 이미지가 있는지.
         var hasPeople = false
         /// 이미지마다 사진 속 상품이 놓인 자리.
