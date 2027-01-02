@@ -34,7 +34,7 @@ extension CopyWriter {
         guard copy.scenes.count >= 2 else { throw AppError("AI가 장면을 충분히 만들지 못했어요. 다시 시도해 주세요.") }
         if !info.name.trimmed.isEmpty { copy.productName = info.name.trimmed }
         if let outline { apply(outline, to: &copy) }
-        if let food = HealthFood(info) { for i in copy.scenes.indices { copy.scenes[i].visual = food.safe(scene: copy.scenes[i].visual) } }
+        if let food = HealthFood(info, name: copy.productName) { for i in copy.scenes.indices { copy.scenes[i].visual = food.safe(scene: copy.scenes[i].visual) } }
         if live { PhotoUse.gather(&copy, count: photos.count) }
         PhotoUse.complete(&copy, count: photos.count)
         tidy(&copy, photo: photos[0], recent: recent)

@@ -24,7 +24,7 @@ extension CopyWriter {
                 return spot
             } : nil
         }
-        if let food = HealthFood(info) {
+        if let food = HealthFood(info, name: copy.productName) {
             copy.heroScene = food.safe(scene: copy.heroScene)
             for i in copy.sections.indices { copy.sections[i].scenes = copy.sections[i].scenes.map(food.safe) }
         }

@@ -9,10 +9,10 @@ extension CopyWriter {
         let better = await polish(copy.lines, info: info, photos: photos)
         copy.rewrite { polished.contains($0) ? better[$1.trimmed] ?? $1 : $1 }
         await then(&copy)
+        let food = HealthFood(info, name: copy.productName)
         let dosage = Dosage(info, name: copy.productName), before = copy.lines.map(\.text)
-        let (fixes, note) = await fixes(before, info: info, dosage: dosage, photos: photos)
+        let (fixes, note) = await fixes(before, info: info, food: food, dosage: dosage, photos: photos)
         try Task.checkCancellation()
-        let food = HealthFood(info)
         copy.rewrite { _, text in
             let text = withoutForeign(withoutGaps(withoutLimit(fixes[text.trimmed] ?? text, info: info)), info: info)
             let safe = food?.withoutBanned(text) ?? text
@@ -35,7 +35,7 @@ extension CopyWriter {
         // 마지막 장면은 상품명을 따로 보여 주므로 작은 설명에서 되풀이하지 않는다.
         if let last = copy.scenes.indices.last, copy.scenes[last].sub.trimmed == copy.productName.trimmed { copy.scenes[last].detail = "" }
         if copy.youtubeTitle.isEmpty { copy.youtubeTitle = copy.productName }
-        let food = HealthFood(info)
+        let food = HealthFood(info, name: copy.productName)
         if food?.kind == .functional { copy.addDisclaimer() }
         let text = text(of: copy)
         copy.checkItems = (food?.notes(for: text) ?? []) + note + unsupportedClaims(in: text, info: info) + copy.checkItems
@@ -56,7 +56,7 @@ extension CopyWriter {
         // 표에는 값만 적는다. "흰색으로 보여요"처럼 사진을 보고 짐작한 말은 뺀다.
         copy.specs.removeAll { $0.value.isEmpty || $0.label.isEmpty || $0.value.contains(#/보여요|보입니다|보이는|보임/#) }
         copy.faqs.removeAll { $0.question.isEmpty || $0.answer.isEmpty }
-        let food = HealthFood(info), text = text(of: copy)
+        let food = HealthFood(info, name: copy.productName), text = text(of: copy)
         if let food { copy.specs = food.complete(copy.specs) }
         copy.checkItems = (food?.notes(for: text) ?? []) + note + unsupportedClaims(in: text, info: info) + copy.checkItems
         return copy

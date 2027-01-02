@@ -24,7 +24,7 @@ extension AppModel {
             return basic(copy, photos, images: Studio.fallback(copy, photos: real(photos)))
         case .edited:
             guard var copy = detailCopy else { throw CancellationError() }
-            copy.checkItems = HealthFood.rechecked(copy.checkItems, text: CopyWriter.text(of: copy), info: info.told(prep?.market))
+            copy.checkItems = HealthFood.rechecked(copy.checkItems, text: CopyWriter.text(of: copy), info: info.told(prep?.market), name: copy.productName)
             return Draft(copy: copy, images: detailImages, market: prep?.market)
         }
     }
