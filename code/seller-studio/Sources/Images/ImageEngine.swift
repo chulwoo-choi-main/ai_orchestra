@@ -4,6 +4,8 @@ import Foundation
 /// 이 맥에 설치한 이미지 모델(FLUX.2 klein). 사용 한도가 없고 이 맥 안에서만 만든다. `install-image.sh`가 설치한다.
 enum ImageEngine {
     struct Job { let scene: String; let space: String; let width: Int; let height: Int; var item: CopyWriter.Look.Item?; var spare = 0; var part: PhotoPart?; var action: Action?; var dark = false; var person: ShootPerson?
+        /// 사람을 넣지 않기로 정한 제품 이미지인지. 장면의 낱말만 보고 사람을 그리지 않는다.
+        var empty = false
         /// 글자가 인쇄된 상품. 있으면 상품은 그리지 않고 배경만 그린다.
         var printed: PrintedProduct.Stage?
     }

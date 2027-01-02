@@ -22,7 +22,7 @@ extension ImageEngine {
         let scene = scene.replacing(#/(?i),?\s*\b(no|without)( any| visible)* (people|persons?|humans?|hands|faces?|text|labels|logos)( visible)?\b/#) { _ in "" }
             // 비스듬히 찍은 상품을 정면으로 돌리면 안 보이던 뿔이나 눈을 지어낸다. 상품은 참고 사진의 각도를 지킨다.
             .replacing(#/(?i),?\s*\b(straight |close |neck-down |side-)*front(-high| three-quarter)? (view|angle)\b/#) { job.action == .eat ? String($0.output.0) : $0.output.0.contains("neck-down") ? ", neck-down view" : $0.output.0.contains("lose") ? ", close view" : "" }
-        let person = job.person != nil || hasPerson(scene)
+        let person = job.person != nil || !job.empty && hasPerson(scene)
         // 흰 배경 사진은 새 장소를 그리라는 말을 빼야 흰 배경이 된다.
         let studio = job.space.contains("pure white")
         let part = job.space.contains("close-up")
@@ -34,10 +34,10 @@ extension ImageEngine {
         """
         // 키링처럼 작은 상품에 화면을 채우라고 하면 몸통만 하게 그린다.
         let tiny = scene.contains(#/(?i)\bsame (small|tiny|little)\b/#)
-        let tinyHand = scene.contains(#/(?i)\b(palm|thumb|fingertips?|one adult hand)\b/#)
+        let tinyHand = !job.empty && scene.contains(#/(?i)\b(palm|thumb|fingertips?|one adult hand)\b/#)
         let small = "The product is a tiny accessory at its true real-life size, no bigger than an adult's palm, its front facing the camera and in sharp focus.\(tinyHand ? " Only that one natural hand and its wrist are in the frame, no face, no body, plain softly blurred background." : person ? " It is much smaller than the bag. The person is an adult cropped by the frame at the neck, in plain clothes, with a natural body." : "")"
         // 화장품 튜브처럼 손에 쥐는 상품은 "화면을 채우라"고 하면 손의 두 배로 그린다.
-        let sized = scene.contains(#/(?i)\b(as long as|no longer than|shorter than) (an|the|one)( adult)?('s)? (adult )?(open )?hand\b/#)
+        let sized = !job.empty && scene.contains(#/(?i)\b(as long as|no longer than|shorter than) (an|the|one)( adult)?('s)? (adult )?(open )?hand\b/#)
         let grip = "The product is a small handheld item at its true real-life size, no longer than the hand that holds it, so the hand looks large next to it. Its front faces the camera in sharp focus. Only one natural hand with five clearly separated fingers holds it, the head is outside the frame."
         let hand = "One natural adult hand with five clearly separated fingers, relaxed simple grip, no other hand and no body in the frame. The product is at its true real-life size next to the hand, its front fully visible."
         // 맛있게 먹는 표정은 얼굴이 보여야 전해진다.
@@ -51,7 +51,7 @@ extension ImageEngine {
         \(scene) \(job.space) The product: \(job.item.map { "exactly one single item, \($0.text)." } ?? product) \
         This is the exact product in the reference image: copy its shape, proportions, face, markings, pattern, colors, materials and number of parts without any change\(person ? "" : ", and show it from exactly the same side and viewing angle as the reference"). \
         \(studio ? "Pure white background, white floor, bright even studio light." : "Only the place, background and light are new.") No added text, tags or logos. \
-        \(job.person != nil ? chosen : job.action == .eat ? eating : sized ? grip : isHandOnly(scene) ? hand : tiny && !part ? small : person && !part ? worn : "") \
+        \(job.person != nil ? chosen : job.action == .eat ? eating : sized ? grip : !job.empty && isHandOnly(scene) ? hand : tiny && !part ? small : person && !part ? worn : "")\(job.empty ? Self.still : "") \
         \(job.dark
             ? "Moody low-key realistic premium advertising photograph filling the entire frame: the background is dark with deep soft shadows, while a large soft neutral white light from the front evenly covers the whole product from top to bottom. The product is bright and in its true color, every part clearly separated from the dark background."
             : "Bright, well exposed realistic premium advertising photograph filling the entire frame, the product clearly lit even in evening scenes, natural depth of field, neutral white balance that keeps the true color of the product.")
@@ -62,10 +62,13 @@ extension ImageEngine {
             .replacing(#/\b(short |thin |small )?(silver |metal )*ball[- ]?chain\b/#.ignoresCase()) { "short thin chain of tiny round \($0.output.0.lowercased().contains("silver") ? "silver " : "")beads" }
     }
 
+    /// 사람 없는 제품 이미지에 더하는 말. 사람을 가리키는 낱말을 적으면 오히려 그리므로 적지 않는다.
+    static let still = " A still life photograph of the product in a quiet, empty, unoccupied place."
+
     /// 필터에서 고른 사람을 그리게 하는 말.
     static func portrait(_ person: ShootPerson) -> String {
         """
-        There is only one person in the whole picture: \(person.english), \(person.act.isEmpty ? person.plainAct : person.act)\(person.mood). A fictional ordinary person clearly looking that age, in modest clothes without any print, nobody else in the background. \
+        There is only one person in the whole picture: \(person.english), \(person.act.isEmpty ? person.plainAct : person.act)\(person.mood). A fictional ordinary person clearly looking that age, in modest clothes without any print, alone in this place, every seat and path behind is empty. \
         The whole head and face are inside the frame with clear empty space above the hair, in focus, realistic skin texture, natural anatomy, natural hands with five fingers.
         """
     }

@@ -38,6 +38,9 @@ struct Shot { let key: String; let scene: String; let text: String; let ratio: C
 }
 
 extension Shot {
+    /// 사람이 나오면 안 되는 제품 이미지인지. 성별을 고르지 않았을 때다.
+    var isEmpty: Bool { solo && person == nil }
+
     /// 이 맥에서 그릴 크기.
     var pixels: (Int, Int) {
         // 크기를 키우면 시간이 그만큼 늘어난다. 페이지에 작게 놓이는 사진은 작게 만든다.

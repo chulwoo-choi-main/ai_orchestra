@@ -146,6 +146,15 @@ struct ProductCut {
             let x = i % w, y = i / w
             for (near, ok) in [(i - 1, x > 0), (i + 1, x < w - 1), (i - w, y > 0), (i + w, y < h - 1)] where ok && mask[near] == 255 && isGround(near, limit) { mask[near] = 0; next.append(near) }
         }
+        // 컵 손잡이 안쪽처럼 바깥과 이어지지 않은 바탕도 지운다. 흰 라벨과 헷갈리지 않게, 맥의 기능도 상품이 아니라고 본 곳만 지운다.
+        var inside = Grid(width: w, height: h)
+        inside.mark { mask[$0] == 255 && isGround($0, limit) }
+        let holes = inside.pieces(atLeast: 0).filter { $0.cells.count * 250 > w * h }
+        if !holes.isEmpty, let found = foreground(image) {
+            var product = Grid(width: w, height: h)
+            product.add(found, at: CGRect(x: 0, y: 0, width: w, height: h))
+            for hole in holes where hole.cells.count(where: { !product.isSolid($0) }) * 10 > hole.cells.count * 8 { for i in hole.cells { mask[i] = 0 } }
+        }
         return Grid.image(mask, w, h)
     }
 
@@ -212,6 +221,11 @@ private struct Grid {
         ctx.draw(image, in: CGRect(x: place.minX, y: CGFloat(h) - place.maxY, width: place.width, height: place.height))
         return made
     }
+
+    func isSolid(_ i: Int) -> Bool { px[i] > 127 }
+
+    /// 조건에 맞는 칸만 희게 칠한다.
+    mutating func mark(_ isOn: (Int) -> Bool) { for i in px.indices { px[i] = isOn(i) ? 255 : 0 } }
 
     mutating func add(_ image: CGImage, at place: CGRect) { px = values(image, place) }
 

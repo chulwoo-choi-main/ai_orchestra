@@ -16,15 +16,15 @@ extension ShotPainter {
     func job(_ i: Int, _ scene: String) -> ImageEngine.Job {
         if keeps(i) || pinned.contains(i) {
             let shot = shots[i], size = shot.pixels, stage = (cutout(i)?.product ?? printed[i % printed.count]).stage(size.0, size.1, space: shot.space, small: shot.small, turn: shot.solo && shot.person == nil ? 0 : i, person: shot.person != nil)
-            return ImageEngine.Job(scene: scene, space: "", width: stage.width, height: stage.height, dark: shot.dark, person: shot.person, printed: stage)
+            return ImageEngine.Job(scene: scene, space: "", width: stage.width, height: stage.height, dark: shot.dark, person: shot.person, empty: shot.isEmpty, printed: stage)
         }
         let shot = shots[i], size = shot.pixels, chosen = look?.pick(scene, turn: i, solo: shot.solo), wanted = chosen?.scene ?? scene
         // 색 이름이 없으면 회색으로 바래고, "slate blue"처럼 자세히 적어도 바랜다. 큰 색 이름만 넣어 그리고 진한 정도는 나중에 맞춘다.
         let scene = color?.family.map { name in
             wanted.replacing(#/^The same ((light|dark|deep|pale|soft|bright|muted|matte|glossy|navy|green|blue|purple|gray|grey|mint|olive|teal|slate|denim|sky|steel|dusty)([- ](?=\w)))*/#) { _ in "The same \(name) " }
         } ?? wanted
-        let spare = shot.person == nil && shot.action != .eat && ImageEngine.hasPerson(scene) ? size.1 / 7 / 16 * 16 : 0
-        return ImageEngine.Job(scene: scene, space: shot.space, width: size.0, height: size.1 + spare, item: chosen?.item, spare: spare, part: shot.part, action: shot.action, dark: shot.dark, person: shot.person)
+        let spare = !shot.solo && shot.person == nil && shot.action != .eat && ImageEngine.hasPerson(scene) ? size.1 / 7 / 16 * 16 : 0
+        return ImageEngine.Job(scene: scene, space: shot.space, width: size.0, height: size.1 + spare, item: chosen?.item, spare: spare, part: shot.part, action: shot.action, dark: shot.dark, person: shot.person, empty: shot.isEmpty)
     }
 
     /// 그린 이미지를 받아 얼굴 쪽을 자르고 색을 맞춘다.
@@ -37,7 +37,7 @@ extension ShotPainter {
 
     /// 다시 그릴 장면. 검사에서 받은 더 쉬운 장면(`fix`)으로 바꾸고, 쓸 수 없으면 처음 장면이나 가장 단순한 장면으로 그린다.
     private func scene(_ i: Int, fix: String) -> String {
-        let shot = shots[i], first = jobs[i].scene, usable = !fix.isEmpty && !fix.contains(#/[가-힣]/#)
+        let shot = shots[i], first = jobs[i].scene, usable = !fix.isEmpty && !fix.contains(#/[가-힣]/#) && !(shot.isEmpty && Studio.showsPerson(fix))
         // 가까이 찍은 장면은 전체 모습으로 바꾸지 않고, 같은 장면을 더 가까이 그린다.
         if shot.part != nil { return first }
         // 사람이 있는 장면은 장소를 그대로 두고, 행동만 가장 그리기 쉬운 것으로 바꾼다.
@@ -70,14 +70,14 @@ extension ShotPainter {
             jobs[i].part = shots[i].part?.closer
         }
         if let printed = jobs[i].printed, let stage = printed.reference(), let cover = printed.cover() {
-            let scene = shots[i].person == nil && Studio.isTouched(scene) ? (Studio.isTouched(jobs[i].scene) ? CopyWriter.plainScene : jobs[i].scene) : scene
+            let scene = !shots[i].solo && shots[i].person == nil && Studio.isTouched(scene) ? (Studio.isTouched(jobs[i].scene) ? CopyWriter.plainScene : jobs[i].scene) : scene
             // 치수를 적을 흰 배경 사진은 그릴 것이 없다.
             if shots[i].space.contains("pure white") {
                 (used[i], drawing, states[i]) = (scene, drawing + 1, .queued)
                 group.addTask { .drawn(i, printed.white()) }
                 return
             }
-            let prompt = ImageEngine.prompt(around: scene, dark: jobs[i].dark, person: jobs[i].person)
+            let prompt = ImageEngine.prompt(around: scene, dark: jobs[i].dark, person: jobs[i].person, empty: shots[i].isEmpty)
             let number = try await painter.add(stage: stage, cover: cover, prompt: prompt, hold: 1, quick: fast)
             used[i] = scene
             drawing += 1
@@ -97,7 +97,7 @@ extension ShotPainter {
         used[i] = tries[i] == 1 ? jobs[i].scene : scene
         drawing += 1
         states[i] = tries[i] > 1 ? .redo : .queued
-        let spare = jobs[i].spare, person = shots[i].person != nil || shots[i].action != nil || ImageEngine.hasPerson(used[i]) || used[i].contains(#/(?i)\b(hands?|palms?|fingers?|fingertips?|arms?)\b/#)
+        let spare = jobs[i].spare, person = shots[i].person != nil || shots[i].action != nil || !shots[i].solo && (ImageEngine.hasPerson(used[i]) || used[i].contains(#/(?i)\b(hands?|palms?|fingers?|fingertips?|arms?)\b/#))
         // 어두운 장면의 상품을 밝은 사진의 색에 맞추면 합성한 것처럼 떠 보인다.
         let dark = shots[i].dark
         group.addTask { [color, painter] in .drawn(i, try await Self.finished(number, spare: spare, color: dark ? nil : color, person: person, painter: painter)) }

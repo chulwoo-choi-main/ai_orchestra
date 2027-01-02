@@ -5,6 +5,7 @@ extension AppModel {
     var shootBlocker: String? {
         if photos.isEmpty { return "제품 사진을 먼저 올려 주세요" }
         if filters.isEmpty { return "필터를 하나 이상 골라 주세요" }
+        if ShootFilter.used(filters).isEmpty { return "성별을 고르거나 다른 필터를 골라 주세요" }
         if shootRun.phase.isWorking { return "만들고 있어요" }
         return isBusy ? "다른 작업이 끝나면 만들 수 있어요" : nil
     }
