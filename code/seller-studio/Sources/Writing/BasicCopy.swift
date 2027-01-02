@@ -5,8 +5,8 @@ import Foundation
 extension CopyWriter {
     // MARK: AI 없이 만들기
 
-    static func basicShorts(photos: [CGImage], info given: ProductInfo) -> ShortsCopy {
-        let info = HealthFood.safe(given), name = basicName(info), food = HealthFood(given)
+    static func basicShorts(photos: [CGImage], info given: ProductInfo) throws -> ShortsCopy {
+        let info = HealthFood.safe(given), name = try basicName(info), food = HealthFood(given)
         var lines = [(name, "\(name), 지금 만나 보세요.")]
         // 기능성 문구는 줄이면 안 되고 자막에는 길어서, 올릴 글에만 넣는다.
         lines += info.featureLines.filter { food?.functions.contains($0) != true }.prefix(4).map { ($0, $0) }
@@ -28,8 +28,8 @@ extension CopyWriter {
         return copy
     }
 
-    static func basicDetail(photos: [CGImage], info given: ProductInfo) -> DetailCopy {
-        let info = HealthFood.safe(given), name = basicName(info), food = HealthFood(given)
+    static func basicDetail(photos: [CGImage], info given: ProductInfo) throws -> DetailCopy {
+        let info = HealthFood.safe(given), name = try basicName(info), food = HealthFood(given)
         let accent = RGB.dominant(in: photos[0]), features = info.featureLines
         let shape = Shape(name)
         var sections: [DetailCopy.Section] = []
@@ -43,7 +43,7 @@ extension CopyWriter {
         var copy = DetailCopy(
             productName: name, headline: name, subheadline: "", heroScene: name,
             design: .init(concept: "", background: "#FFFFFF", surface: accent.mixed(.white, 0.9).hex, accent: accent.hex, pop: accent.mixed(.white, 0.62).hex,
-                          type: shape.pick(["impact", "friendly", "modern"], 3), shape: shape.pick(["soft", "round", "sharp"], 7), hero: shape.pick(DetailPage.heroLayouts, 5)),
+                          type: shape.pick(["impact", "friendly", "modern"], 3), shape: shape.pick(["soft", "round", "sharp"], 7), hero: shape.pick(heroes(for: photos[0]), 5)),
             sections: sections, faqs: [], specs: features.dropFirst(features.count > 1 ? 4 : 0).map { .init(label: "특징", value: $0) }, checkItems: missingInfo(info))
         PhotoUse.complete(&copy, count: photos.count)
         let text = text(of: copy)
@@ -52,7 +52,23 @@ extension CopyWriter {
         return copy
     }
 
-    private static func basicName(_ info: ProductInfo) -> String { info.name.trimmed.isEmpty ? "오늘의 상품" : info.name.trimmed }
+    /// AI 없이는 사진만 보고 이름을 알 수 없다. 지어낸 이름으로 만들지 않는다.
+    private static func basicName(_ info: ProductInfo) throws -> String {
+        let name = info.name.trimmed
+        guard !name.isEmpty else { throw AppError("AI 없이 만들려면 왼쪽에 상품명을 적어 주세요.") }
+        return name
+    }
+
+    /// 첫 화면의 구성 가운데 이 사진의 상품이나 사람이 잘리지 않는 것. 나눈 화면(split)은 세로로 긴 사진에만, 동그란 틀은 안에 다 들어가는 사진에만 쓴다.
+    static func heroes(for photo: CGImage) -> [String] {
+        DetailPage.heroLayouts.filter { layout in
+            switch layout {
+            case "split": CGFloat(photo.width) / CGFloat(photo.height) <= 0.5
+            case "circle": photo.productCropped(1).fitsCircle
+            default: true
+            }
+        }
+    }
 
     /// 이름에 따라 모양을 정해 상품마다 다르게 보이게 한다.
     private struct Shape {
@@ -63,7 +79,6 @@ extension CopyWriter {
 
     private static func missingInfo(_ info: ProductInfo) -> [String] {
         var items = ["AI 없이 만든 기본 문구예요. 문구를 고쳐서 다시 만들어 보세요."]
-        if info.name.trimmed.isEmpty { items.append("상품명을 적어 주세요.") }
         if info.featureLines.isEmpty { items.append("특징을 한 줄에 하나씩 적어 주세요.") }
         return items
     }

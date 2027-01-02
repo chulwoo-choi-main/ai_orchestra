@@ -26,7 +26,7 @@ struct DetailTab: View {
     }
 
     private var status: some View {
-        StatusArea(run: model.detailRun, hasPhotos: !model.photos.isEmpty,
+        StatusArea(run: model.detailRun, hasPhotos: !model.photos.isEmpty, isBusy: model.isBusy,
                    guide: "[상세페이지 만들기]를 누르면 쇼핑몰에 올릴 상세페이지를 만들어요.",
                    retry: { model.makeDetail(.ai) }, basic: { model.makeDetail(.basic) }, cancel: model.detailRun.cancel) { DetailResult(model: model) }
     }

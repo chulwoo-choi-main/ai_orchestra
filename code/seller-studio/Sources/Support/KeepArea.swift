@@ -38,6 +38,16 @@ struct KeepArea {
 }
 
 extension CGImage {
+    /// 사진에 적힌 글자의 자리. 좌표는 왼쪽 위에서부터 잰 픽셀이다.
+    var textBoxes: [CGRect] {
+        let text = VNRecognizeTextRequest(), w = CGFloat(width), h = CGFloat(height)
+        text.recognitionLanguages = ["ko-KR", "en-US"]
+        text.usesLanguageCorrection = false
+        try? VNImageRequestHandler(cgImage: self).perform([text])
+        return (text.results ?? []).filter { ($0.topCandidates(1).first.map { $0.confidence >= 0.3 && $0.string.count >= 2 }) ?? false }
+            .map { CGRect(x: $0.boundingBox.minX * w, y: (1 - $0.boundingBox.maxY) * h, width: $0.boundingBox.width * w, height: $0.boundingBox.height * h) }
+    }
+
     /// 가운데 동그라미로 잘라도 앞에 있는 물건이 온전한지. 등록한 사진은 상품 자리를 따로 알지 못하므로 맥의 배경 분리 기능으로 찾는다. 찾지 못하면 온전한 것으로 본다.
     var fitsCircle: Bool {
         let request = VNGenerateForegroundInstanceMaskRequest(), handler = VNImageRequestHandler(cgImage: self)

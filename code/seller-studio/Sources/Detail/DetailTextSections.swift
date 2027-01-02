@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 extension DetailSections {
     /// 이미지 없이 글로만 보여 주는 구역.
@@ -48,13 +48,24 @@ extension DetailSections {
     /// 가장 센 사실 하나를 화면 폭만큼 크게 쓴다. 나머지 항목은 아래에 작게 놓는다.
     private func spotlight(_ items: [String]) -> String {
         let (name, value) = pair(items[0]) ?? ("", items[0])
-        // 단위는 작게 써서 숫자가 먼저 보이게 한다. 글자 수에 맞춰 한 줄에 들어가는 가장 큰 크기를 쓴다.
-        let wide = value.reduce(0.0) { $0 + ($1.isNumber ? 0.58 : $1.isASCII ? 0.3 : 0.48) }
-        let size = min(300, Int(Double(width - 150) / max(1, wide))), long = size < 84
+        // 단위는 작게 써서 숫자가 먼저 보이게 한다.
+        let size = Self.bigSize(value, width: width), long = size < 84
         let big = long ? "<p class=\"big\" style=\"font-size:84px;white-space:normal;line-height:1.2\">\(rich(value))</p>"
             : "<p class=\"big\" style=\"font-size:\(size)px\">\(value.contains(#/[0-9]/#) ? rich(value).replacing(#/[^0-9.,~]+/#) { "<i>\($0.output)</i>" } : rich(value))</p>"
         let rest = items.dropFirst().map { item in pair(item).map { "<li><span>\(rich($0.0))</span><b>\(rich($0.1))</b></li>" } ?? "<li>\(rich(item))</li>" }.joined()
         return big + (name.isEmpty ? "" : "<p class=\"what\">\(rich(name))</p>") + (rest.isEmpty ? "" : "<ul>\(rest)</ul>")
+    }
+
+    /// 한 줄에 들어가는 가장 큰 글자 크기(px). 가장 굵은 폰트로 재므로 양식이 더 가는 글씨를 써도 넘치지 않는다.
+    /// 숫자가 있으면 나머지 글자는 CSS(`.spotlight .big i`)에서 0.46배로 쓴다.
+    static func bigSize(_ value: String, width: Int) -> Int {
+        let font = NSFont(name: "\(Settings.defaultFont)-Black", size: 100) ?? NSFont(name: "AppleSDGothicNeo-Heavy", size: 100) ?? .systemFont(ofSize: 100, weight: .black)
+        let hasNumber = value.contains(#/[0-9]/#)
+        let wide = value.reduce(0.0) { sum, letter in
+            let own = (String(letter) as NSString).size(withAttributes: [.font: font]).width / 100
+            return sum + (hasNumber && !String(letter).contains(#/[0-9.,~]/#) ? own * 0.46 : own)
+        }
+        return min(300, Int(Double(width - 130) / max(1, wide)))
     }
 
     /// 비율을 막대의 길이로 보여 준다. 가장 큰 값이 꽉 찬 막대이고, 나머지는 그에 견준 길이 그대로다.

@@ -13,11 +13,7 @@ extension Motion {
 
     /// 글자가 여러 군데 적힌 사진인지. 동영상 모델은 작은 글자를 뭉갠다.
     static func holdsText(_ image: CGImage) -> Bool {
-        let text = VNRecognizeTextRequest()
-        text.recognitionLanguages = ["ko-KR", "en-US"]
-        text.usesLanguageCorrection = false
-        try? VNImageRequestHandler(cgImage: image).perform([text])
-        return (text.results ?? []).filter { ($0.topCandidates(1).first.map { $0.confidence >= 0.3 && $0.string.count >= 2 }) ?? false }.count >= 3
+        image.textBoxes.count >= 3
     }
 
     /// 사진에 보이는 손의 수와, 사람이나 손이 보이는지.

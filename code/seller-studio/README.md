@@ -6,7 +6,9 @@
 
 `dist/셀러 스튜디오.app`을 더블클릭한다. 결과는 Orchestra의 `results/숏폼`, `results/상세페이지`, `results/제품 이미지`에 나뉘어 저장된다. 캡컷용 파일은 `results/캡컷`에 저장된다. 검사에서 떨어진 이미지는 까닭과 함께 `results/failedImage`에 모이고, 다음에 장면을 정할 때 참고한다. `results/`는 Git에 올라가지 않는다.
 
-코덱스(`codex`), 클로드(`claude` 또는 클로드 앱), 안티그래비티(`agy`) 중 하나 이상이 설치되고 로그인되어 있어야 한다. 앞의 AI가 한도에 걸리면 다음 AI가 이어받는다. 모두 쓸 수 없으면 [AI 없이 만들기]만 쓸 수 있다.
+코덱스(`codex`), 클로드(`claude` 또는 클로드 앱), 안티그래비티(`agy`) 중 하나 이상이 설치되고 로그인되어 있어야 한다. 앞의 AI가 한도에 걸리면 다음 AI가 이어받는다. 모두 쓸 수 없으면 [AI 없이 만들기]만 쓸 수 있다. 이때는 상품명을 적어야 한다.
+
+올린 사진과 상품 정보는 `~/Library/Application Support/SellerStudio/draft`에 저장해 앱을 다시 켜도 남는다. 다른 상품을 만들 때는 [모두 비우기]를 누른다.
 
 숏폼 음성은 말하듯 자연스러운 목소리 8개(여자 4개, 남자 4개) 중에서 고른다. 모두 VoxCPM2가 읽는다. 처음 값은 `settings.env`의 `VOICE_NAME`(F1)이다. 미리 듣기 소리는 `tools/voices`에 있고, 음성 모델이나 기본 빠르기를 바꾸면 앱 실행 파일에 `--cli voices --out tools/voices`를 붙여 다시 만든다. 목소리마다 기준 소리가 `tools/voices/reference`에 있다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 4GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
 
@@ -83,6 +85,8 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 
 `dist`의 앱을 바꾸지 않고 시험용 앱만 만들려면 `./build.sh --check 폴더`를 쓴다.
 
+전에 생긴 오류가 다시 생기지 않는지는 `./test.sh`로 확인한다(1분쯤). AI와 이미지 모델은 쓰지 않는다. 확인할 것은 `tests/main.swift`에 더한다.
+
 ## 코드 구성
 
 `Sources` 안을 역할별 폴더로 나눴다. 모두 한 앱으로 함께 컴파일하므로, 파일을 새로 만들면 `build.sh`가 알아서 넣는다. 파일 이름은 폴더가 달라도 겹치면 안 된다.
@@ -90,7 +94,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 폴더 | 하는 일 | 파일 |
 | --- | --- | --- |
 | `App` | 앱 시작, 상태, 만드는 순서 | `main`, `AppModel`(화면이 보여 주는 상태만), `MakingRun`(만들기 한 번의 진행, 시간, 멈춤과 실패), `WorkLog`(단계마다 시작하고 끝난 때), `Maker`(파일로 저장하기), `ProductFinder`(상품 찾기 상태), `UsageBoard`(남은 사용량 상태) |
-| | 버튼을 눌렀을 때 하는 일 | `PhotoActions`(사진), `CleanActions`(이물질), `ReferenceActions`(참고영상), `MakeShorts`, `MakeDetail`, `EditDetail`(상세페이지 편집 열기와 저장, 전에 만든 페이지 열기), `EditTexts`(상세페이지 글자 고치기와 새 글자 넣기), `MakeShoot`(제품 이미지), `CapCut`(캡컷에서 편집), `MakeCopy`(숏폼과 상세페이지가 함께 쓰는 순서) |
+| | 버튼을 눌렀을 때 하는 일 | `PhotoActions`(사진), `QuitGuard`(만드는 중에 끄기 전에 묻기), `DraftStore`(사진과 상품 정보를 저장해 다시 켜도 이어 쓰기), `CleanActions`(이물질), `ReferenceActions`(참고영상), `MakeShorts`, `MakeDetail`, `EditDetail`(상세페이지 편집 열기와 저장, 전에 만든 페이지 열기), `EditTexts`(상세페이지 글자 고치기와 새 글자 넣기), `MakeShoot`(제품 이미지), `CapCut`(캡컷에서 편집), `MakeCopy`(숏폼과 상세페이지가 함께 쓰는 순서) |
 | | 화면 없이 실행하는 `--cli` | `CommandLineTool`(명령 목록), `Arguments`(적은 값 읽기), `CommandJobs`(숏폼과 상세페이지 만들기), `CommandTrials`(기능 하나만 해 보기) |
 | `Views` | 화면 | `ContentView`(전체 배치), `Sidebar`(왼쪽 정보), `PageEditor`(상세페이지 편집), `TextEditPanel`(글자의 크기, 색상, 폰트 고치는 칸), `FontPicker`(설치된 폰트를 찾아 고르는 목록), `WordsField`(한글이 끊기지 않게 글을 적는 칸), `PageScroll`(상세페이지 스크롤), `PastPages`(전에 만든 페이지 목록), `PhotoThumbnail`, `UsagePanel`(AI 토큰 잔여량), `CleanPanel`(이물질 지우기와 원본 비교), `ShortsTab`·`DetailTab`(설정과 버튼), `ShortsResult`·`DetailResult`(결과와 문구 고치기), `VoicePicker`(목소리 고르기), `ReferenceBar`(참고영상 칸), `PrepPanel`(연출 이미지, 비교), `ResultViews`(영상과 페이지 미리보기), `ProgressViews`(진행 상황과 걸린 시간), `CommonViews`(함께 쓰는 부품) |
 | `Views/ProductImage` | 제품 이미지 만들기 탭 | `ProductImageTab`(전체 배치), `FindSection`(상품 찾기), `UploadSection`(사진), `FilterSection`(필터), `ShootResults`(결과), `SaveViews`(다운로드 버튼) |

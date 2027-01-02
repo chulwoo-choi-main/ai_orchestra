@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// 화면이 보여 주는 모든 상태. 하는 일은 기능별 파일(`PhotoActions`, `MakeShorts` 등)에 있다.
@@ -10,6 +11,16 @@ final class AppModel: ObservableObject {
     @Published var photos: [Photo] = []
     @Published var info = ProductInfo()
     @Published var notice: String?
+    private var saving: AnyCancellable?
+
+    /// 지난번에 넣은 사진과 상품 정보를 불러오고, 그 뒤로 바뀔 때마다 저장한다.
+    func openDraft() {
+        if let draft = DraftStore.load() { (photos, info) = (draft.photos, draft.info) }
+        saving = $photos.combineLatest($info).dropFirst().debounce(for: .seconds(0.5), scheduler: DispatchQueue.main).sink { DraftStore.save($0, $1) }
+    }
+
+    /// 다른 상품을 만들 수 있게 사진과 상품 정보를 비운다. 만든 결과는 남는다.
+    func clearDraft() { (photos, info) = ([], ProductInfo()) }
 
     /// 만들기 전에 사진에서 이물질과 워터마크를 지울지. 다음에 켤 때도 이어 쓴다.
     @Published var tidy = ImageEngine.isInstalled && UserDefaults.standard.object(forKey: "tidy") as? Bool ?? true { didSet { UserDefaults.standard.set(tidy, forKey: "tidy") } }

@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// 사진에서 이물질과 워터마크 지우기.
 extension AppModel {
@@ -37,6 +38,8 @@ extension AppModel {
         let photos = photos
         cleaning = "사진을 살펴보고 있어요"
         cleanTask = Task {
+            let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "이물질 지우기")
+            defer { ProcessInfo.processInfo.endActivity(awake) }
             _ = try? await clean(photos) { if self.cleaning != nil { self.cleaning = $0 } }
             cleaning = nil
         }

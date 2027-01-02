@@ -36,7 +36,7 @@ struct ShortsTab: View {
             ReferenceBar(model: model).disabled(model.isWorking)
             if model.voice { VoicePicker(model: model, preview: preview, open: pickerOpen).disabled(model.isWorking) }
             Divider()
-            StatusArea(run: model.shortsRun, hasPhotos: !model.photos.isEmpty,
+            StatusArea(run: model.shortsRun, hasPhotos: !model.photos.isEmpty, isBusy: model.isBusy,
                        guide: "[숏폼 생성]을 누르면 유튜브 쇼츠와 인스타그램 릴스에 올릴 영상을 만들어요.",
                        retry: { model.makeShorts(.ai) }, basic: { model.makeShorts(.basic) }, cancel: model.shortsRun.cancel) { ShortsResult(model: model) }
         }
