@@ -31,6 +31,7 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 1040, minHeight: 680)
+        .background(QuitGuardView())
         .sheet(isPresented: $installer.isShown) { SetupView(installer: installer, board: model.usage) }
         .onAppear { installer.open() }
         .alert("파일 추가 안내", isPresented: .init(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {

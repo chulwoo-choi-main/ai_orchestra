@@ -23,7 +23,7 @@ extension AppModel {
         switch source {
         case .ai: return try await newShorts(order, step)
         case .basic:
-            var copy = CopyWriter.basicShorts(photos: order.photos.map(picture), info: order.info)
+            var copy = try CopyWriter.basicShorts(photos: order.photos.map(picture), info: order.info)
             if order.reference != nil { copy.checkItems.insert("AI 없이 만들어서 참고영상의 구성은 따르지 못했어요.", at: 0) }
             return basic(copy, order.photos, images: Studio.fallback(copy, photos: real(order.photos)))
         case .edited:

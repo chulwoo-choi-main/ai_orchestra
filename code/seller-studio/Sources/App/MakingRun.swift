@@ -38,6 +38,9 @@ extension AppModel {
         self[keyPath: run].begin()
         self[keyPath: run].task = WorkLog.$current.withValue(self[keyPath: run].log) {
             Task {
+                // 만드는 동안 맥이 잠들지 않게 한다.
+                let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "만들기")
+                defer { ProcessInfo.processInfo.endActivity(awake) }
                 do {
                     try await work { self[keyPath: run].show($0) }
                     self[keyPath: run].finish()

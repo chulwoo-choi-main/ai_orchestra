@@ -5,6 +5,8 @@ struct Sidebar: View {
     @ObservedObject var model: AppModel
     @State private var targeted = false
     @State private var comparing: Photo?
+    @State private var clearing = false
+    private var isEmpty: Bool { model.photos.isEmpty && model.info.allText.trimmed.isEmpty }
 
     var body: some View {
         ScrollView {
@@ -13,6 +15,12 @@ struct Sidebar: View {
                     Text("상품 사진").font(.headline)
                     Spacer()
                     Text("\(model.photos.count)장").foregroundStyle(.secondary).monospacedDigit()
+                    Button("모두 비우기") { clearing = true }.controlSize(.small).disabled(isEmpty || model.isBusy)
+                        .help("다른 상품을 만들 때 사진과 상품 정보를 한 번에 비워요.")
+                        .confirmationDialog("사진과 상품 정보를 모두 비울까요?", isPresented: $clearing) {
+                            Button("모두 비우기", role: .destructive, action: model.clearDraft)
+                            Button("취소", role: .cancel) {}
+                        } message: { Text("만든 결과와 원본 사진 파일은 지우지 않아요.") }
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                     ForEach(Array(model.photos.enumerated()), id: \.element.id) { index, photo in PhotoThumbnail(model: model, photo: photo, index: index) { comparing = photo } }
@@ -36,7 +44,7 @@ struct Sidebar: View {
                 CleanPanel(model: model)
 
                 Text("상품 정보").font(.headline).padding(.top, 8)
-                Text("적은 내용만 사실로 써요. 크기, 소재, 구성, 관리 방법까지 자세히 적을수록 페이지가 길고 알차져요.").font(.caption).foregroundStyle(.secondary)
+                Text("적은 내용을 사실로 써요. 상세페이지에는 포장과 웹에서 확인한 사실도 들어가고, 출처는 결과 폴더의 \"상품 자료.txt\"에 적어요. 크기, 소재, 구성, 관리 방법까지 자세히 적을수록 페이지가 길고 알차져요.").font(.caption).foregroundStyle(.secondary)
                 InfoField(title: "상품명", hint: "예: 데일리 머그컵", text: $model.info.name, lines: 1...1)
                 InfoField(title: "특징 (한 줄에 하나씩)", hint: "예:\n크기 지름 8cm, 높이 9cm\n소재 세라믹\n용량 350ml\n구성 머그컵 1개\n관리 부드러운 수세미로 세척", text: $model.info.features, lines: 7...12)
                 if HealthFood(model.info) != nil {
