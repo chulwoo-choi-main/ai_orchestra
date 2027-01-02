@@ -5,14 +5,14 @@ import Foundation
 extension Studio {
     /// 문구를 쓰고 이미지를 만든다. 문구를 쓰는 동안 이미지 모델을 미리 켜 두고, 이미지를 그리는 동안 문구를 사실과 대조한다. `fast`면 떨어진 이미지를 다시 그리지 않는다.
     /// `ready`는 사실 확인까지 끝난 문구로 미리 할 일(음성 녹음)이다. 이미지를 그리는 동안 한다.
-    /// `after`는 문구를 쓰기 전에 끝나야 하는 일(비교)이다. 그동안에도 상품 모습을 읽고 이미지를 미리 그린다.
+    /// `after`는 문구를 쓰기 전에 끝나야 하는 일(비교)이고, 찾은 사실을 더한 상품 정보를 돌려주면 그것으로 문구를 대조한다. 그동안에도 상품 모습을 읽고 이미지를 미리 그린다.
     static func create<Copy: SellingCopy>(info: ProductInfo, photos: [CGImage], fast: Bool = false, step: @escaping @Sendable (String) -> Void,
-                                          after: @escaping @Sendable () async throws -> Void = {},
+                                          after: @escaping @Sendable () async throws -> ProductInfo? = { nil },
                                           ready: @escaping @Sendable (Copy) async -> Void = { _ in },
                                           write: @escaping @Sendable () async throws -> Copy) async throws -> (copy: Copy, images: [String: Asset]) {
         @Sendable func finish(_ draft: Copy, _ draw: () async throws -> Drawn) async throws -> (Copy, [String: Asset]) {
             async let checked = WorkLog.step("문구 사실 확인") {
-                let copy = try await draft.checked(info: info, photos: photos)
+                let copy = try await draft.checked(info: after() ?? info, photos: photos)
                 await ready(copy)
                 return copy
             }
@@ -41,7 +41,7 @@ extension Studio {
             return (copy, images)
         }
         @Sendable func compose() async throws -> Copy {
-            try await after()
+            _ = try await after()
             step("2/4 이 상품만의 디자인과 문구를 정하고 있어요\n1분쯤 걸려요")
             return try await WorkLog.step("디자인과 문구", write)
         }

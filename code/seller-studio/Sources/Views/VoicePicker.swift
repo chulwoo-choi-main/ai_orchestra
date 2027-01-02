@@ -20,9 +20,8 @@ struct VoicePicker: View {
                 Button(open ? "접기" : "목소리 고르기") { open.toggle() }
             }
             if open {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
-                    ForEach(Voice.kinds) { card($0) }
-                }
+                group("말하듯 자연스러운 목소리", "녹음이 30초~1분쯤 더 걸려요", Voice.natural, columns: 4)
+                group("또박또박 읽는 목소리", "빠르게 만들어요", Voice.clear, columns: 5)
                 HStack(spacing: 12) {
                     Text("말 빠르기").font(.callout)
                     Slider(value: $model.speaker.speed, in: Voice.speeds, step: 0.05).labelsHidden().accessibilityLabel("말 빠르기")
@@ -36,6 +35,18 @@ struct VoicePicker: View {
     }
 
     private var speed: String { String(format: "%.2f배", model.speaker.speed) }
+
+    private func group(_ title: String, _ note: String, _ kinds: [Voice.Kind], columns: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title).font(.caption.bold())
+                Text(note).font(.caption).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
+                ForEach(kinds) { card($0) }
+            }
+        }
+    }
 
     private func card(_ kind: Voice.Kind) -> some View {
         let picked = model.speaker.id == kind.id

@@ -24,7 +24,7 @@ extension AppModel {
             return basic(copy, photos, images: Studio.fallback(copy, photos: real(photos)))
         case .edited:
             guard var copy = detailCopy else { throw CancellationError() }
-            copy.checkItems = HealthFood.rechecked(copy.checkItems, text: CopyWriter.text(of: copy), info: info)
+            copy.checkItems = HealthFood.rechecked(copy.checkItems, text: CopyWriter.text(of: copy), info: info.told(prep?.market))
             return Draft(copy: copy, images: detailImages, market: prep?.market)
         }
     }
@@ -38,7 +38,7 @@ extension AppModel {
         try Task.checkCancellation()
         let pictures = photos.map(picture), recent = DesignHistory.detail.recent
         let write: @Sendable () async throws -> DetailCopy = { try await CopyWriter.detail(photos: pictures, info: info, market: comparing.value.market, recent: recent) }
-        let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, step: step, write: write) { Studio.fallback($0, photos: real(photos)) }
+        let (copy, images) = try await written(photos: pictures, info: info, after: comparing, notes: cleaned, studied: true, step: step, write: write) { Studio.fallback($0, photos: real(photos)) }
         return Draft(copy: copy, images: images, market: try await comparing.value.market)
     }
 }

@@ -14,6 +14,10 @@ struct DetailCopy: Codable, Sendable {
         /// 이야기 순서의 이름(`DetailPlan.stories`).
         var story: String?
         var look: Look?
+        /// 양식의 이름(`DetailFormat`). 없으면 예전 모양으로 그린다.
+        var format: String?
+        /// 배경을 지워 쓰는 등록 사진의 번호(1부터). 깨끗하게 오려지는 사진이 없으면 nil.
+        var cut: Int?
     }
     /// 구역을 보여 주는 모양. 만들 때마다 무작위로 정하고, 문구를 고쳐 다시 만들 때는 그대로 쓴다.
     struct Look: Codable {
@@ -63,14 +67,14 @@ struct DetailCopy: Codable, Sendable {
         headline = f("제목", headline); subheadline = f("설명", subheadline); highlights = highlights?.map { f("짧은 장점", $0) }
         for i in sections.indices {
             sections[i].label = f("작은 말", sections[i].label); sections[i].title = f("제목", sections[i].title); sections[i].body = f("본문", sections[i].body)
-            sections[i].items = sections[i].items.map { f(["detail": "디테일", "compare": "비교", "number": "숫자", "size": "치수"][sections[i].layout] ?? "항목", $0) }
+            sections[i].items = sections[i].items.map { f(["detail": "디테일", "around": "디테일", "reasons": "디테일", "meter": "숫자", "spotlight": "숫자", "compare": "비교", "number": "숫자", "size": "치수"][sections[i].layout] ?? "항목", $0) }
         }
         for i in faqs.indices { faqs[i].question = f("질문", faqs[i].question); faqs[i].answer = f("답", faqs[i].answer) }
         for i in specs.indices { specs[i].value = f("상품 정보", specs[i].value) }
     }
 
     /// 디자인을 한 줄로 줄인 것. 다음 상품이 같은 구성이 되지 않게 AI에게 알려 준다.
-    var signature: String { "이야기 \(design.story ?? ""), 첫 화면 \(design.hero), 글씨 \(design.type), 강조색 \(design.accent), 구성 \(sections.map(\.layout).joined(separator: ">")), \(design.look?.signature ?? "")" }
+    var signature: String { "\(design.format.map { "양식 \($0), " } ?? "")이야기 \(design.story ?? ""), 첫 화면 \(design.hero), 글씨 \(design.type), 강조색 \(design.accent), 구성 \(sections.map(\.layout).joined(separator: ">")), \(design.look?.signature ?? "")" }
 
     /// 만들 이미지 목록. 열쇠는 "hero" 또는 "구역번호-장면번호".
     private func shot(_ key: String, _ scene: String, _ text: String, _ layout: String) -> Shot {
@@ -91,7 +95,8 @@ struct DetailCopy: Codable, Sendable {
         return Shot(key: key, scene: scene, text: text, ratio: DetailPage.imageLayouts[layout] ?? 1, space: space, small: key != "hero" && ["split", "scenes", "gallery", "detail", "part"].contains(layout), captioned: ["worn", "scenes"].contains(layout), action: eaten ? .eat : nil)
     }
     var shots: [Shot] {
-        [shot("hero", heroScene, "\(headline) \(subheadline)", design.hero)]
+        // 오려 낸 상품으로 꾸미는 첫 화면은 그릴 이미지가 없다.
+        (design.hero == "stage" && design.cut != nil ? [] : [shot("hero", heroScene, "\(headline) \(subheadline)", design.hero)])
             + sections.enumerated().flatMap { i, s in
                 s.scenes.enumerated().compactMap { n, scene in
                     if let photos = s.photos, photos.indices.contains(n), photos[n] > 0 { return nil }

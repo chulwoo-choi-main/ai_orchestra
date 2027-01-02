@@ -8,10 +8,12 @@ enum Studio {
         var prep = Prep(key: key, market: reuse?.market)
         // 같은 상품을 며칠 안에 다시 만들면 저장한 비교를 쓴다.
         if prep.market == nil { prep.market = MarketStore.load(key) }
+        // 상품 조사를 넣기 전에 저장한 비교에는 조사 결과가 없다.
+        if search, prep.market?.study == nil { prep.market = nil }
         if prep.market == nil, search {
-            step("1/4 쿠팡, 스마트스토어, 유튜브에서 비슷한 상품과 영상을 비교하고 있어요\n30초쯤 걸려요")
+            step("1/4 쿠팡, 스마트스토어, 유튜브에서 비슷한 상품을 비교하고, 이 상품의 공식 페이지와 정보를 찾고 있어요\n1~2분 걸려요")
             do {
-                prep.market = try await WorkLog.step("비슷한 상품 비교") { try await research(photos: photos, info: info) }
+                prep.market = try await WorkLog.step("상품 조사와 비교") { try await research(photos: photos, info: info) }
                 prep.market.map { MarketStore.save($0, key) }
             } catch is CancellationError { throw CancellationError() } catch let error as QuotaError {
                 prep.outOfQuota = true
@@ -24,15 +26,16 @@ enum Studio {
     }
 
     private static func research(photos: [CGImage], info: ProductInfo) async throws -> MarketReport {
-        // 먼저 사진을 보고 검색할 말을 정한다.
-        struct Query: Codable { var query: String }
-        let query: Query = try await CopyWriter.ask(CopyWriter.facts(info) + """
+        // 먼저 사진을 보고 검색할 말을 정하고, 포장의 글자를 읽는다.
+        let label = try await ProductResearch.label(photos: photos, info: info)
+        async let studied = ProductResearch.study(label, photos: photos, info: info)
+        var report = try await similar(String(label.query.replacingOccurrences(of: "\"", with: " ").prefix(60)))
+        report.study = try await studied
+        return report
+    }
 
-        첨부한 사진 속 판매 상품을 한국 쇼핑몰에서 찾을 때 쓸 검색어를 하나 만드세요. 종류, 색, 확인된 특징을 담아 30자 이내로 씁니다.
-        브랜드 이름과 소품은 넣지 않습니다. 명령 실행이나 파일 읽기는 하지 말고 바로 답하세요.
-        """, schema: Schema.object([("query", Schema.string)]), photos: Array(photos.prefix(2)), side: 512)
-
-        let word = query.query.replacingOccurrences(of: "\"", with: " ").prefix(60)
+    /// 비슷한 상품과 그 영상을 찾는다.
+    private static func similar(_ word: String) async throws -> MarketReport {
         let schema = Schema.object([
             ("products", Schema.array(Schema.object(["name", "market", "price", "appeal", "url"].map { ($0, Schema.string) }))),
             ("priceRange", Schema.string), ("sellingPoints", Schema.strings), ("buyerQuestions", Schema.strings), ("pageTips", Schema.strings),

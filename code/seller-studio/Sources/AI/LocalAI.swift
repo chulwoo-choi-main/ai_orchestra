@@ -5,8 +5,8 @@ enum LocalAI: String, CaseIterable, Sendable {
     case image, video, voice
 
     var name: String { switch self { case .image: "이미지"; case .video: "동영상"; case .voice: "음성" } }
-    var model: String { switch self { case .image: "FLUX.2"; case .video: "LTX-Video"; case .voice: "Supertonic" } }
-    var isInstalled: Bool { switch self { case .image: ImageEngine.isInstalled; case .video: Motion.isInstalled; case .voice: Audio.isInstalled } }
+    var model: String { switch self { case .image: "FLUX.2"; case .video: "LTX-Video"; case .voice: "Supertonic, VoxCPM2" } }
+    var isInstalled: Bool { switch self { case .image: ImageEngine.isInstalled; case .video: Motion.isInstalled; case .voice: Audio.Engine.clear.isInstalled || Audio.Engine.natural.isInstalled } }
 
     /// "오늘 12장"처럼 화면에 보여 줄 말.
     var today: String {

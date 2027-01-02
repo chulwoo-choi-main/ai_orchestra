@@ -39,6 +39,12 @@ struct ShopPage: Sendable {
 
     /// 페이지를 열어 읽는다. 옮겨 간 주소마다 그 쇼핑몰이 자동 접속을 허락하는지 먼저 확인한다.
     static func open(_ start: URL) async throws -> ShopPage {
+        let page = try await load(start)
+        return try read(page.html, at: page.url)
+    }
+
+    /// 페이지의 HTML과, 옮겨 간 마지막 주소.
+    static func load(_ start: URL) async throws -> (html: String, url: URL) {
         var url = start
         for _ in 0..<6 {
             url = secure(url)
@@ -59,9 +65,16 @@ struct ShopPage: Sendable {
             if (300..<400).contains(http.statusCode), let place = http.value(forHTTPHeaderField: "Location"), let next = link(place, on: url) { url = next; continue }
             if [401, 403, 406, 429, 503].contains(http.statusCode) { throw Problem.blocked(url) }
             guard http.statusCode == 200, reply.0.count < 12_000_000 else { throw Problem.notProduct }
-            return try read(text(reply.0, http), at: url)
+            return (text(reply.0, http), url)
         }
         throw Problem.notProduct
+    }
+
+    /// HTML에서 화면에 보이는 글과, 그림을 설명하는 글만 남긴다.
+    static func words(_ html: String) -> String {
+        let notes = html.matches(of: #/(?i)(?:alt|content)="([^"]{4,400})"/#).map { String($0.output.1) }.joined(separator: " ")
+        let text = html.replacing(#/(?is)<(script|style|noscript)[^>]*>.*?</\1>/#, with: " ").replacing(#/<[^>]+>/#, with: " ")
+        return (text + " " + notes).replacingOccurrences(of: "&nbsp;", with: " ").replacingOccurrences(of: "&amp;", with: "&").replacing(#/\s+/#, with: " ")
     }
 
     /// 한글 주소나 "//"로 시작하는 주소도 읽는다.

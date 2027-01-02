@@ -12,7 +12,7 @@ SOURCES=()
 while IFS= read -r file; do SOURCES+=("$file"); done < <(find Sources -name "*.swift" | sort)
 swiftc -O -wmo -num-threads 6 -swift-version 5 -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/SellerStudio" "${SOURCES[@]}"
 
-cp settings.env install-*.sh tools/voice.py tools/image.py tools/video.py "$APP/Contents/Resources/"
+cp settings.env install-*.sh tools/voice.py tools/voice_lines.py tools/voice_natural.py tools/image.py tools/video.py "$APP/Contents/Resources/"
 cp -R tools/voices "$APP/Contents/Resources/voices"
 swift tools/icon.swift "$WORK/icon.png"
 for s in 16 32 128 256 512; do

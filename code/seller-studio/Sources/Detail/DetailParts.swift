@@ -21,7 +21,9 @@ extension DetailSections {
         return "<p class=\"body\">\(rich(text))</p>"
     }
     func heading(_ label: String, _ text: String, _ body: String, hero: Bool) -> String {
-        (label.trimmed.isEmpty ? "" : "<p class=\"label\">\(esc(label))</p>") + title(text, hero ? "h1" : "h2") + words(body)
+        let inner = (label.trimmed.isEmpty ? "" : "<p class=\"label\">\(esc(label))</p>") + title(text, hero ? "h1" : "h2") + words(body)
+        // 양식마다 제목과 글의 자리를 옮길 수 있게 묶는다.
+        return format == nil || inner.isEmpty ? inner : "<header>\(inner)</header>"
     }
     /// "이름: 내용" 형식을 나눈다.
     func pair(_ item: String) -> (String, String)? {

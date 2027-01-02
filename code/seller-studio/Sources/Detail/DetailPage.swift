@@ -4,12 +4,14 @@ import Foundation
 /// 상품마다 다른 상세페이지의 HTML을 만든다. 색, 글씨 느낌, 구역의 종류와 순서는 `DetailCopy`가 정한다.
 enum DetailPage {
     /// 이미지가 들어가는 구성과, 만들 이미지의 가로÷세로 비율.
-    static let imageLayouts: [String: CGFloat] = ["poster": 0.8, "caption": 0.8, "split": 0.62, "overlap": 1, "frame": 1.25, "circle": 1, "slant": 0.95, "scenes": 0.85, "point": 1, "gallery": 1, "worn": 0.85, "detail": 1, "process": 1, "size": 1]
+    static let imageLayouts: [String: CGFloat] = ["poster": 0.8, "caption": 0.8, "split": 0.62, "overlap": 1, "frame": 1.25, "circle": 1, "slant": 0.95, "scenes": 0.85, "point": 1, "gallery": 1, "worn": 0.85, "detail": 1, "process": 1, "size": 1, "tiles": 1.25]
     /// 사진마다 설명이 하나씩 붙는 구성.
     static let photoLists = ["scenes", "gallery", "worn", "detail", "process"]
     static let heroLayouts = ["poster", "caption", "split", "overlap", "circle", "slant", "frame"]
+    /// 크게 강조하거나 사실을 모아 보여 주는 구성. 양식이 있는 페이지에서만 쓴다.
+    static let strongLayouts = ["spotlight", "meter", "reasons", "around"]
     static let itemLayouts = ["cards", "steps", "bubbles", "stickers", "checks", "compare", "number", "table"]
-    static let layouts = ["poster", "caption", "split", "overlap", "frame", "circle", "slant", "scenes", "point", "gallery", "worn", "detail", "process", "size", "statement"] + itemLayouts
+    static let layouts = ["poster", "caption", "split", "overlap", "frame", "circle", "slant", "scenes", "point", "gallery", "worn", "detail", "process", "size", "tiles", "statement"] + itemLayouts + strongLayouts
 
     static func html(copy: DetailCopy, info: ProductInfo, images: [String: Asset], width: Int) -> String {
         let palette = DetailPalette(copy.design), look = copy.design.look ?? .init()
@@ -20,8 +22,8 @@ enum DetailPage {
         <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=\(width)">
         <title>\(HTMLText.esc(copy.productName))</title>
         <style>
-        \(DetailStyle.css(copy.design, page: palette.page.hex, width: width))
-        </style></head><body class="\(look.classes)">
+        \(DetailStyle.css(copy.design, page: copy.design.format == "bento" ? palette.surface.mixed(palette.accent, 0.12).hex : palette.page.hex, width: width))
+        </style></head><body class="\(look.classes)\(copy.design.format.map { " k-\($0)" } ?? "")">
         \(parts.filter { !$0.isEmpty }.joined(separator: "\n"))
         </body></html>
         """
@@ -31,7 +33,7 @@ enum DetailPage {
 
     /// 첫 화면, 장점 띠, 이야기 구역을 순서대로 만든다.
     private static func story(_ copy: DetailCopy, images: [String: Asset], palette: DetailPalette, look: DetailCopy.Look, width: Int) -> [String] {
-        var sections = DetailSections(palette: palette, width: width, look: look, last: copy.sections.count), points = 0
+        var sections = DetailSections(palette: palette, width: width, look: look, last: copy.sections.count, format: copy.design.format, cut: images["cut"]?.image), points = 0
         var parts = [sections.block(copy.design.hero, copy.productName, copy.headline, copy.subheadline, [], images["hero"].map { [$0.image] } ?? [], hero: true, 0)]
         // 장점 띠는 첫 화면 바로 아래나, 이야기가 조금 나온 뒤에 놓는다.
         let strip = marks(copy, palette, look)

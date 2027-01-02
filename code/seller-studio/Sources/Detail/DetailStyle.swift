@@ -100,6 +100,7 @@ enum DetailStyle {
         .notice{padding:40px 60px 64px;font-size:21px;line-height:1.6;color:var(--mute)}
         .notice b{font-size:26px;color:var(--text)}
         \(shapes(soft: soft, center: center))
+        \(FormatStyle.css(d.format, soft: soft))
         """
     }
 

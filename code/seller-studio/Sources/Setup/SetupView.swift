@@ -27,7 +27,7 @@ struct SetupView: View {
                 }
             }
             if !SetupItem.video.fits {
-                Text("이 맥은 메모리가 16GB보다 작아서 이미지 모델과 동영상 모델은 설치하지 않아요. 나머지 기능은 그대로 쓸 수 있어요.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text("이 맥은 메모리가 16GB보다 작아서 말하듯 읽는 음성 모델, 이미지 모델, 동영상 모델은 설치하지 않아요. 나머지 기능은 그대로 쓸 수 있어요.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Text("AI는 클로드, 코덱스, 안티그래비티 중 한 곳만 로그인해도 돼요. 로그인은 브라우저에서 직접 해 주세요.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {

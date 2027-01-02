@@ -7,9 +7,9 @@ final class DetailWeb: NSObject, WKNavigationDelegate {
     let web: WKWebView, width: Int
     private var loaded: CheckedContinuation<Void, Error>?
 
-    init(width: Int) {
+    init(width: Int, config: WKWebViewConfiguration = .init()) {
         self.width = width
-        web = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 1200))
+        web = WKWebView(frame: CGRect(x: 0, y: 0, width: width, height: 1200), configuration: config)
         super.init()
         web.navigationDelegate = self
     }

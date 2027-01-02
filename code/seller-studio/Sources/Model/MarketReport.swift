@@ -12,6 +12,8 @@ struct MarketReport: Codable {
     struct Video: Codable { var title: String; var channel: String; var views: String; var hook: String; var flow: String; var url: String }
     var videos: [Video]?
     var videoTips: [String]?
+    /// 이 상품 자체를 조사한 결과. 조사하지 않았으면 nil.
+    var study: ProductStudy?
 
     /// 문구를 쓰는 AI에게 넘길 요약. 상품명과 링크는 빼서 남의 상표가 문구에 섞이지 않게 한다.
     var summary: String {
@@ -66,4 +68,18 @@ struct Prep {
     /// 빠진 단계를 판매자에게 알리는 말.
     var notes: [String] = []
     var outOfQuota = false
+}
+
+extension ProductInfo {
+    /// 상품을 조사해 확인한 사실을 더한 정보.
+    func told(_ market: MarketReport?) -> ProductInfo {
+        var info = self
+        info.found = market?.study?.lines ?? []
+        // 판매자가 그 항목의 숫자를 적었으면 그 숫자를 쓰면 된다.
+        info.differ = (market?.study?.differ ?? []).filter { item in
+            let name = item.split(separator: ":").first.map { String($0).trimmed } ?? item
+            return !ownLines.contains { $0.contains(name) && $0.contains(#/[0-9]/#) }
+        }
+        return info
+    }
 }

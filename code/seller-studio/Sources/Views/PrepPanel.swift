@@ -46,8 +46,10 @@ private struct MarketPanel: View {
     let market: MarketReport
 
     var body: some View {
-        DisclosureGroup("비슷한 상품 비교") {
+        DisclosureGroup("상품 자료와 비슷한 상품") {
             VStack(alignment: .leading, spacing: 12) {
+                if let study = market.study { facts(study) }
+                Text("비슷한 상품").font(.callout.bold())
                 ForEach(Array(market.products.enumerated()), id: \.offset) { _, product in item(product.name, product.url, "\(product.market) · \(product.price)", product.appeal) }
                 Text("가격대: \(market.priceRange)").font(.callout)
                 Text("구매자가 궁금해하는 점").font(.callout.bold())
@@ -63,6 +65,22 @@ private struct MarketPanel: View {
             .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
         }
         .font(.headline)
+    }
+
+    /// 이 상품을 조사해 찾은 사실과 그 출처.
+    @ViewBuilder private func facts(_ study: ProductStudy) -> some View {
+        Text("이 상품의 자료").font(.callout.bold())
+        if study.facts.isEmpty { Text("이 상품의 자료를 찾지 못했어요. 상품명을 포장에 적힌 그대로 적으면 더 잘 찾아요.").font(.callout).foregroundStyle(.secondary) }
+        ForEach(Array(study.facts.enumerated()), id: \.offset) { _, fact in
+            VStack(alignment: .leading, spacing: 2) {
+                Text("• \(ProductStudy.line(fact))").font(.callout)
+                if let url = URL(string: fact.source), url.scheme == "https" { Link(url.host() ?? "출처", destination: url).font(.caption) } else { Text(fact.source).font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+        if !study.unsure.isEmpty {
+            Text("확인 안 됨 (문구에 쓰지 않았어요)").font(.callout.bold())
+            ForEach(Array(study.unsure.enumerated()), id: \.offset) { Text("• \(ProductStudy.line($0.element))").font(.callout).foregroundStyle(.secondary) }
+        }
     }
 
     private func item(_ name: String, _ address: String, _ note: String, _ text: String) -> some View {

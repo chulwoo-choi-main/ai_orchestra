@@ -28,6 +28,7 @@ extension Assistant {
         let last = result.output.split(separator: "\n").reversed().lazy
             .compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }.first { $0["type"] as? String == "result" }
         if let value = last?["structured_output"], JSONSerialization.isValidJSONObject(value) { return try JSONSerialization.data(withJSONObject: value) }
+        CommandLog.note("[클로드의 답] \(last?["subtype"] ?? "없음") \((last?["result"] as? String ?? "").prefix(300)) \(result.errors.suffix(300)) \(result.output.suffix(last == nil ? 600 : 0))")
         throw explain((last?["result"] as? String ?? "") + "\n" + result.errors, .claude)
     }
 

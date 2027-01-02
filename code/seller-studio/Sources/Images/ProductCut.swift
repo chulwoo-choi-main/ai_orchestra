@@ -32,6 +32,55 @@ struct ProductCut {
 
     private init(photo: CGImage, mask: CGImage, score: Double) { (self.photo, self.mask, self.score) = (photo, mask, score) }
 
+    /// 상품만 찍힌 사진에서 자리를 스스로 찾아 오린다. 사람이 있거나 조금이라도 뜯겼으면 nil이다.
+    static func alone(_ whole: CGImage) -> ProductCut? {
+        guard person(whole) == nil, let found = foreground(whole) else { return nil }
+        var grid = Grid(width: whole.width, height: whole.height)
+        grid.add(found, at: CGRect(x: 0, y: 0, width: whole.width, height: whole.height))
+        grid.keepPieces()
+        guard let extent = grid.extent else { return nil }
+        let w = CGFloat(whole.width), h = CGFloat(whole.height)
+        // 화면 끝에 닿았으면 잘린 상품이다.
+        guard extent.minX > w * 0.01, extent.minY > h * 0.01, extent.maxX < w * 0.99, extent.maxY < h * 0.99, !hasMore(whole, outside: extent.insetBy(dx: -w * 0.02, dy: -h * 0.02)) else { return nil }
+        let box = CGRect(x: extent.minX / w, y: extent.minY / h, width: extent.width / w, height: extent.height / h)
+        let best = [0.12, 0.3].compactMap { cut(whole, box: box, margin: $0, person: nil, by: foreground) }.max { $0.score < $1.score }
+        CommandLog.note("[상품만 오리기] 온전한 정도 \(String(format: "%.2f", best?.score ?? 0))")
+        return best.flatMap { $0.score >= 0.8 && !$0.fades(into: whole) && max($0.photo.width, $0.photo.height) >= 300 ? $0 : nil }
+    }
+
+    /// 둘레의 색이 사진의 바탕과 비슷한 곳이 많은지. 흰 바탕의 흰 상자처럼 경계가 흐리면 가장자리가 뜯긴다.
+    private func fades(into whole: CGImage) -> Bool {
+        let scale = min(1, 500 / Double(max(photo.width, photo.height))), w = max(4, Int(Double(photo.width) * scale)), h = max(4, Int(Double(photo.height) * scale))
+        func pixels(_ image: CGImage, _ w: Int, _ h: Int) -> [[Int]]? {
+            guard let ctx = makeContext(w, h) else { return nil }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            guard let px = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+            return (0..<w * h).map { i in (0..<3).map { Int(px[i / w * ctx.bytesPerRow + i % w * 4 + $0]) } }
+        }
+        guard let back = pixels(whole, 60, 60), let colors = pixels(photo, w, h), let cover = pixels(mask, w, h) else { return true }
+        let rim = (0..<60).flatMap { [back[$0], back[59 * 60 + $0]] }, ground = (0..<3).map { c in rim.map { $0[c] }.sorted()[rim.count / 2] }
+        var edge = 0, near = 0
+        for y in 3..<h - 3 { for x in 3..<w - 3 where cover[y * w + x][0] > 127 && [-3, 3, -3 * w, 3 * w].contains(where: { cover[y * w + x + $0][0] < 128 }) {
+            edge += 1
+            if zip(colors[y * w + x], ground).allSatisfy({ abs($0 - $1) < 22 }) { near += 1 }
+        } }
+        CommandLog.note("[상품만 오리기] 바탕에 묻힌 둘레 \(edge == 0 ? 100 : near * 100 / edge)%")
+        return near * 100 > edge * 6
+    }
+
+    /// 오려 낸 자리 밖에도 바탕과 뚜렷이 다른 것이 있는지. 키링의 줄처럼 가는 부분은 자주 빠진다.
+    private static func hasMore(_ image: CGImage, outside box: CGRect) -> Bool {
+        let scale = 400 / Double(max(image.width, image.height)), w = max(1, Int(Double(image.width) * scale)), h = max(1, Int(Double(image.height) * scale))
+        guard let ctx = makeContext(w, h) else { return true }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let px = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return true }
+        func color(_ x: Int, _ y: Int) -> [Int] { (0..<3).map { Int(px[y * ctx.bytesPerRow + x * 4 + $0]) } }
+        let rim = (0..<w).flatMap { [color($0, 0), color($0, h - 1)] }, ground = (0..<3).map { c in rim.map { $0[c] }.sorted()[rim.count / 2] }
+        var count = 0
+        for y in 0..<h { for x in 0..<w where !box.contains(CGPoint(x: Double(x) / scale, y: Double(y) / scale)) && zip(color(x, y), ground).contains(where: { abs($0 - $1) > 55 }) { count += 1 } }
+        return count > 12
+    }
+
     private static func cut(_ whole: CGImage, box: CGRect, margin: Double?, person: CGImage?, by find: (CGImage) -> CGImage?) -> ProductCut? {
         let full = CGRect(x: 0, y: 0, width: whole.width, height: whole.height), place = box.place(in: whole)
         func around(_ margin: Double) -> CGRect { let pad = max(place.width, place.height) * margin; return place.insetBy(dx: -pad, dy: -pad).intersection(full).integral }

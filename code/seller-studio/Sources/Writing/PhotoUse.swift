@@ -115,12 +115,14 @@ extension ShortsCopy {
 
 extension DetailCopy {
     func placed(_ photos: [Asset]) -> [String: Asset] {
-        Dictionary(uniqueKeysWithValues: sections.enumerated().flatMap { i, s in
+        var cut: [String: Asset] = [:]
+        if let n = design.cut, photos.indices.contains(n - 1), let image = StageCut.image(photos[n - 1].image) { cut["cut"] = Asset(image: image, staged: false) }
+        return cut.merging(sections.enumerated().flatMap { i, s in
             s.scenes.indices.compactMap { n in
                 if let p = s.photos, p.indices.contains(n), photos.indices.contains(p[n] - 1) { return ("\(i)-\(n)", photos[p[n] - 1]) }
                 guard let spots = s.spots, spots.indices.contains(n), let cut = spots[n].part.square(from: photos.map(\.image)) else { return nil }
                 return ("\(i)-\(n)", Asset(image: cut, staged: false))
             }
-        })
+        }) { a, _ in a }
     }
 }

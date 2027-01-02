@@ -13,7 +13,7 @@ extension Studio {
             do {
                 let report: T = try await searchByClaude(prompt, schema: schema)
                 if valid(report) { return report }
-            } catch is CancellationError { throw CancellationError() } catch {}
+            } catch is CancellationError { throw CancellationError() } catch { CommandLog.note("[클로드 검색 실패] \(error.localizedDescription)") }
             throw reason
         }
     }

@@ -27,12 +27,46 @@ extension DetailSections {
             return section("number", numberRows(items))
         case "table" where !items.isEmpty:
             return section("info", "<table>\(list { _, t in pair(t).map { "<tr><th>\(rich($0.0))</th><td>\(rich($0.1))</td></tr>" } ?? "<tr><td colspan=\"2\">\(rich(t))</td></tr>" })</table>")
+        case "spotlight" where !items.isEmpty:
+            return section("spotlight", spotlight(items))
+        case "meter" where !items.isEmpty:
+            return section("meter", meter(items))
+        case "reasons" where !items.isEmpty:
+            return section("reasons", "<ol>\(list { n, t in "<li><i>\(n + 1)</i><div>\(pair(t).map { "<b>\(rich($0.0))</b><p>\(rich($0.1))</p>" } ?? "<b>\(rich(t))</b>")</div></li>" })</ol>")
+        case "around" where items.count > 1:
+            guard let cut else { return section("reasons", "<ol>\(list { n, t in "<li><i>\(n + 1)</i><div>\(pair(t).map { "<b>\(rich($0.0))</b><p>\(rich($0.1))</p>" } ?? "<b>\(rich(t))</b>")</div></li>" })</ol>") }
+            let cells = items.prefix(6).enumerated().map { n, t in "<div class=\"\(n % 2 == 0 ? "l" : "r")\" style=\"grid-row:\(n / 2 + 1)\">\(pair(t).map { "<b>\(rich($0.0))</b>\(rich($0.1))" } ?? "<b>\(rich(t))</b>")</div>" }.joined()
+            return section("around", "<div class=\"ring\"><img alt=\"\" src=\"\(HTMLText.clear(cut))\">\(cells)</div>")
         default:
             let extra = items.isEmpty ? "" : "<ul>\(list { _, t in "<li>\(rich(t))</li>" })</ul>"
             // 마지막 구역은 짙은 바탕으로 마무리한다.
             strong = (layout == "statement" || i == last) && !before
             return "<section class=\"statement\(strong ? "" : " plain")\" style=\"\(palette.tone(strong ? accent : calm))\">\(head)\(extra)</section>"
         }
+    }
+
+    /// 가장 센 사실 하나를 화면 폭만큼 크게 쓴다. 나머지 항목은 아래에 작게 놓는다.
+    private func spotlight(_ items: [String]) -> String {
+        let (name, value) = pair(items[0]) ?? ("", items[0])
+        // 단위는 작게 써서 숫자가 먼저 보이게 한다. 글자 수에 맞춰 한 줄에 들어가는 가장 큰 크기를 쓴다.
+        let wide = value.reduce(0.0) { $0 + ($1.isNumber ? 0.58 : $1.isASCII ? 0.3 : 0.48) }
+        let size = min(300, Int(Double(width - 150) / max(1, wide))), long = size < 84
+        let big = long ? "<p class=\"big\" style=\"font-size:84px;white-space:normal;line-height:1.2\">\(rich(value))</p>"
+            : "<p class=\"big\" style=\"font-size:\(size)px\">\(value.contains(#/[0-9]/#) ? rich(value).replacing(#/[^0-9.,~]+/#) { "<i>\($0.output)</i>" } : rich(value))</p>"
+        let rest = items.dropFirst().map { item in pair(item).map { "<li><span>\(rich($0.0))</span><b>\(rich($0.1))</b></li>" } ?? "<li>\(rich(item))</li>" }.joined()
+        return big + (name.isEmpty ? "" : "<p class=\"what\">\(rich(name))</p>") + (rest.isEmpty ? "" : "<ul>\(rest)</ul>")
+    }
+
+    /// 비율을 막대의 길이로 보여 준다. 가장 큰 값이 꽉 찬 막대이고, 나머지는 그에 견준 길이 그대로다.
+    private func meter(_ items: [String]) -> String {
+        let rows = items.compactMap { item in pair(item).flatMap { p in Self.percent(p.1).map { (name: p.0, text: p.1.replacing(#/[0-9]{4,}(?=\s*%)/#) { (Int($0.output) ?? 0).formatted(.number.locale(Locale(identifier: "ko_KR"))) }, value: $0) } } }
+        let most = max(1, rows.map(\.value).max() ?? 1, rows.allSatisfy { $0.value <= 100 } ? 100 : 1)
+        return "<ul>\(rows.map { "<li><p><span>\(rich($0.name))</span><b>\(rich($0.text))</b></p><div><i style=\"width:\(String(format: "%.1f", max(1.5, $0.value / most * 100)))%\"></i></div></li>" }.joined())</ul>"
+    }
+
+    /// "1,000%"의 1000. 비율이 아니면 nil.
+    static func percent(_ text: String) -> Double? {
+        text.firstMatch(of: #/([0-9][0-9,]*(?:\.[0-9]+)?)\s*%/#).flatMap { Double($0.output.1.replacingOccurrences(of: ",", with: "")) }
     }
 
     private func compareRows(_ items: [String]) -> String {

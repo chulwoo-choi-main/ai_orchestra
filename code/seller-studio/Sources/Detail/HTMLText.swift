@@ -1,8 +1,17 @@
 import CoreGraphics
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 /// 문구와 사진을 HTML에 넣을 수 있는 글로 바꾼다.
 enum HTMLText {
+    /// 배경이 투명한 그림.
+    static func clear(_ image: CGImage) -> String {
+        let data = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return "" }
+        CGImageDestinationAddImage(dest, image, nil)
+        return CGImageDestinationFinalize(dest) ? "data:image/png;base64," + (data as Data).base64EncodedString() : ""
+    }
     static func source(_ image: CGImage) -> String {
         "data:image/jpeg;base64," + (image.fitted(maxSide: 1600)?.jpeg(quality: 0.88) ?? Data()).base64EncodedString()
     }

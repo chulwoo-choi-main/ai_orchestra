@@ -16,7 +16,7 @@ struct HealthFood: Sendable {
     private let name: String, lines: [String]
 
     init?(_ info: ProductInfo) {
-        let text = info.name + "\n" + info.features
+        let text = ([info.name] + info.featureLines).joined(separator: "\n")
         let isGeneral = text.contains(#/일반 ?식품|기타 ?가공품|캔디류|당류 ?가공품|음료류|혼합 ?음료|건강 ?기능 ?식품(이|은)? ?아/#)
         let isFunctional = !isGeneral && text.contains(#/건강 ?기능 ?식품/#)
         guard !Self.isTool(info.name), isFunctional || Self.isSupplement(text) else { return nil }
@@ -120,6 +120,7 @@ struct HealthFood: Sendable {
         guard let food = HealthFood(info) else { return info }
         var info = info
         info.features = info.featureLines.filter { food.cautions.contains($0) || (food.banned(in: $0) + food.loose(in: $0)).isEmpty }.joined(separator: "\n")
+        info.found = []
         return info
     }
 

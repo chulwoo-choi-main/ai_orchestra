@@ -65,7 +65,7 @@ extension CopyWriter {
         \(long.map { "\($0 + 1). [\(copy.scenes[$0].guide!.voice)자 이내] \(copy.scenes[$0].narration)" }.joined(separator: "\n"))
 
         - 가장 중요한 뜻 하나만 남기고, 원래 문장에 없는 내용은 더하지 않습니다. 수량이나 조건("3만원 이상")이 있는 혜택은 조건까지 남기거나 혜택을 통째로 뺍니다.
-        - 소리 내어 읽기 자연스러운 완성된 해요체 문장 하나로 씁니다. 숫자와 영어는 원래처럼 한글로 둡니다.
+        - 아는 사람에게 말하듯 편한 해요체 문장 하나로 씁니다. 숫자와 영어는 원래처럼 한글로 둡니다.
         """
         let reply: Reply? = try? await ask(prompt, schema: Schema.object([("items", Schema.array(Schema.object([("number", Schema.integer), ("short", Schema.string)])))]), photos: [])
         for item in reply?.items ?? [] {

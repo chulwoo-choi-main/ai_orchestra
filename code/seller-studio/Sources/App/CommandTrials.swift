@@ -52,6 +52,15 @@ extension CommandLineTool {
         for product in result.linkOnly { print("링크만: \(product.name.prefix(50)) | \(product.market) | \(product.price) | \(product.url)") }
     }
 
+    /// 상품 자체를 조사한 결과만 본다.
+    static func study(_ args: Arguments) async throws {
+        let photos = try args.photos(), start = Date()
+        let label = try await ProductResearch.label(photos: photos, info: args.info)
+        print("읽은 이름: \(label.brand) \(label.name) / 검색어: \(label.query) / \(Int(Date().timeIntervalSince(start)))초")
+        let study = try await ProductResearch.study(label, photos: photos, info: args.info)
+        print("\(study.fileText)\n\(Int(Date().timeIntervalSince(start)))초\n\(study.summary)")
+    }
+
     static func shoot(_ args: Arguments) async throws {
         let filters = try args.values("--filter").map { name in
             guard let filter = ShootFilter(rawValue: name) else { throw AppError("없는 필터예요: \(name)") }

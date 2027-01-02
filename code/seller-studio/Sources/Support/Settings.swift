@@ -10,6 +10,7 @@ enum Settings {
     static let imageEngine = url("IMAGE_ENGINE_DIR")
     static let videoEngine = url("VIDEO_ENGINE_DIR")
     static let voiceEngine = url("VOICE_ENGINE_DIR")
+    static let voiceNatural = url("VOICE_NATURAL_DIR")
 
     // AI 프로그램
     static let codexPaths = list("CODEX_PATHS")
@@ -101,7 +102,7 @@ enum Settings {
 
     /// 모든 값을 한 번씩 읽어 잘못된 것이 있으면 바로 멈춘다.
     static func check() {
-        _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, videoEngine, voiceEngine)
+        _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, videoEngine, voiceEngine, voiceNatural)
         _ = (codexPaths, claudePaths, antigravityPaths, capcutID, codexModels, claudeModel)
         _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest, usageTimeout, usageRefresh)
         _ = (referenceSize, secondReferenceSize, passScore, fastImages, redraws, lessonsSameProduct, lessonsOtherProducts)

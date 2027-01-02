@@ -42,6 +42,8 @@ struct DetailPlan {
     ]
 
     let stories: [Story], color: String, way: String, ending: String, rest: [String], look: DetailCopy.Look
+    /// AI가 고를 양식.
+    let formats: [DetailFormat]
 
     /// `recent`에 나온 이야기와 바로 전 모양은 되도록 피한다.
     static func random(recent: [String]) -> DetailPlan {
@@ -55,7 +57,7 @@ struct DetailPlan {
         // 자주 되풀이되는 글 구성은 매번 몇 가지를 쉬게 한다.
         let rest = ["bubbles", "cards", "stickers", "steps", "checks", "compare"].shuffled().prefix(3)
         let ending = endings.filter { e in !rest.contains { e.contains("(\($0))") } }.randomElement()!
-        return DetailPlan(stories: Array(fresh.shuffled().prefix(4)), color: colors.randomElement()!, way: ways.randomElement()!, ending: ending, rest: Array(rest), look: look)
+        return DetailPlan(stories: Array(fresh.shuffled().prefix(3)), color: colors.randomElement()!, way: ways.randomElement()!, ending: ending, rest: Array(rest), look: look, formats: DetailFormat.candidates(recent: recent))
     }
 
     /// AI에 보내는 말.

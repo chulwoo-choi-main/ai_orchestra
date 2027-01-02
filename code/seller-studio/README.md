@@ -8,13 +8,14 @@
 
 코덱스(`codex`), 클로드(`claude` 또는 클로드 앱), 안티그래비티(`agy`) 중 하나 이상이 설치되고 로그인되어 있어야 한다. 앞의 AI가 한도에 걸리면 다음 AI가 이어받는다. 모두 쓸 수 없으면 [AI 없이 만들기]만 쓸 수 있다.
 
-숏폼 음성은 Supertonic 3의 목소리 10개 중에서 고른다. 처음 값은 `settings.env`의 `VOICE_NAME`(F1)이다. 미리 듣기 소리는 `tools/voices`에 있고, 음성 모델이나 기본 빠르기를 바꾸면 앱 실행 파일에 `--cli voices --out tools/voices`를 붙여 다시 만든다. 애플 실리콘 맥에서 처음 한 번 설치한다(약 0.6GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
+숏폼 음성은 말하듯 자연스러운 목소리 4개(VoxCPM2)와 또박또박 읽는 목소리 10개(Supertonic 3) 중에서 고른다. 처음 값은 `settings.env`의 `VOICE_NAME`(F1)이다. 미리 듣기 소리는 `tools/voices`에 있고, 음성 모델이나 기본 빠르기를 바꾸면 앱 실행 파일에 `--cli voices --out tools/voices`를 붙여 다시 만든다. 말하듯 읽는 목소리의 기준 소리는 `tools/voices/natural`에 있다. 애플 실리콘 맥에서 처음 한 번 설치한다(약 0.6GB, 말하듯 읽는 목소리는 약 4GB와 메모리 16GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
 
 ```bash
 ./install-voice.sh
+./install-voice-natural.sh
 ```
 
-설치 위치는 `~/Library/Application Support/SellerStudio/voice-supertonic`이고, 지우려면 이 폴더를 삭제한다.
+설치 위치는 `~/Library/Application Support/SellerStudio/voice-supertonic`과 `voice-natural`(약 4GB)이고, 지우려면 이 폴더들을 삭제한다.
 
 이미지는 이 맥에서 FLUX.2 klein 4B로 만든다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 6GB). 설치하지 않으면 안티그래비티로 만들며, 안티그래비티에는 사용 한도가 있다.
 
@@ -46,13 +47,13 @@
 ./package.sh
 ```
 
-설치 파일에는 앱만 들어 있다(약 3MB). 설치를 마치면 앱이 열리고, 빠진 것을 하나씩 인터넷에서 받아 설치한다. 모두 약 18GB이고 작은 것부터 받는다.
+설치 파일에는 앱만 들어 있다(약 3MB). 설치를 마치면 앱이 열리고, 빠진 것을 하나씩 인터넷에서 받아 설치한다. 모두 약 22GB이고 작은 것부터 받는다.
 
 | 항목 | 설치하는 곳 | 스크립트 |
 | --- | --- | --- |
 | 프리텐다드 폰트 4종 | `~/Library/Fonts` | `install-fonts.sh` |
 | 클로드, 코덱스, 안티그래비티 | 공식 설치 프로그램이 정한 곳(`~/.local/bin`) | `install-ai.sh` |
-| 음성, 이미지, 동영상 모델 | `~/Library/Application Support/SellerStudio` | `install-voice.sh`, `install-image.sh`, `install-video.sh` |
+| 음성, 이미지, 동영상 모델 | `~/Library/Application Support/SellerStudio` | `install-voice.sh`, `install-voice-natural.sh`, `install-image.sh`, `install-video.sh` |
 
 - 필요한 맥: 애플 실리콘(M1 이상), macOS 14 이상, 저장 공간 약 25GB. 메모리가 16GB보다 작으면 이미지와 동영상 모델은 설치하지 않는다.
 - 이미 있는 것은 건너뛴다. 멈추거나 앱을 꺼도 다음에 이어서 받는다. 왼쪽 아래 [필요한 것 설치]로 창을 다시 연다.
@@ -75,7 +76,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 
 1. `settings.env`에서 값을 바꾼다. 값마다 설명이 적혀 있다.
 2. `./build.sh`로 다시 빌드한다. 빠지거나 잘못 적은 값이 있으면 어느 값인지 알려 주고 멈추며, 전에 만든 앱은 그대로 남는다.
-3. 모델이나 설치 위치를 바꿨으면 `install-image.sh`, `install-video.sh`, `install-voice.sh`도 다시 실행한다.
+3. 모델이나 설치 위치를 바꿨으면 `install-image.sh`, `install-video.sh`, `install-voice.sh`, `install-voice-natural.sh`도 다시 실행한다.
 
 비밀번호나 API 키는 적지 않는다. AI에게 보내는 지시문과 디자인 수치(글자 크기, 여백, 영상 크기)는 서로 맞물려 있어 각 코드 안에 둔다.
 
@@ -94,17 +95,17 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | | 화면 없이 실행하는 `--cli` | `CommandLineTool`(명령 목록), `Arguments`(적은 값 읽기), `CommandJobs`(숏폼과 상세페이지 만들기), `CommandTrials`(기능 하나만 해 보기) |
 | `Views` | 화면 | `ContentView`(전체 배치), `Sidebar`(왼쪽 정보), `PageEditor`(상세페이지 편집), `TextEditPanel`(글자의 크기, 색상, 폰트 고치는 칸), `FontPicker`(설치된 폰트를 찾아 고르는 목록), `WordsField`(한글이 끊기지 않게 글을 적는 칸), `PageScroll`(상세페이지 스크롤), `PastPages`(전에 만든 페이지 목록), `PhotoThumbnail`, `UsagePanel`(AI 토큰 잔여량), `CleanPanel`(이물질 지우기와 원본 비교), `ShortsTab`·`DetailTab`(설정과 버튼), `ShortsResult`·`DetailResult`(결과와 문구 고치기), `VoicePicker`(목소리 고르기), `ReferenceBar`(참고영상 칸), `PrepPanel`(연출 이미지, 비교), `ResultViews`(영상과 페이지 미리보기), `ProgressViews`(진행 상황과 걸린 시간), `CommonViews`(함께 쓰는 부품) |
 | `Views/ProductImage` | 제품 이미지 만들기 탭 | `ProductImageTab`(전체 배치), `FindSection`(상품 찾기), `UploadSection`(사진), `FilterSection`(필터), `ShootResults`(결과), `SaveViews`(다운로드 버튼) |
-| `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `Shot`(만들 이미지 하나), `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `DesignHistory`, `Voice`(목소리 목록), `ShootFilter`(제품 이미지 필터), `ShootPerson`(제품 이미지에 나올 사람의 나이, 행동) |
+| `Model` | 자료형 | `ProductInfo`, `Photo`, `Asset`, `Shot`(만들 이미지 하나), `ShortsCopy`, `DetailCopy`, `SellingCopy`, `MarketReport`, `ProductStudy`(찾은 사실과 강점), `DesignHistory`, `Voice`(목소리 목록), `ShootFilter`(제품 이미지 필터), `ShootPerson`(제품 이미지에 나올 사람의 나이, 행동) |
 | `AI` | AI 부르기 | `Assistant`(차례와 이어받기), `Codex`, `Claude`, `Antigravity`, `LocalAI`(이 맥의 AI가 오늘 만든 수), `Usage`(남은 사용량)와 AI마다 읽는 법 `CodexUsage`, `ClaudeUsage`, `AntigravityUsage` |
-| `Market` | 비슷한 상품과 유튜브 영상 비교, 판매 중인 상품 찾기 | `Studio`(비교), `WebSearch`(웹 검색), `MarketStore`(비교 결과를 저장해 다시 쓰기), `ProductSearch`(상품 찾기), `ShopPage`(상품 페이지 열기), `ShopPageReader`(이름, 가격, 이미지 주소 읽기), `ShopImage`(이미지 받기), `Robots`(robots.txt 확인) |
-| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `ShortsWriter`·`DetailWriter`(답 받기), `DetailTidy`(상세페이지 답 다듬기), `CopyCheck`(다듬기와 사실 확인의 순서), `Polish`·`PolishPrompt`(말투 다듬기), `FactCheck`(사실 대조), `ClaimScan`(적지 않은 숫자와 표현 찾기), `HealthFood`(건강기능식품 광고 규정), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기), `PhotoUse`(등록한 사진을 빠짐없이 넣기) |
+| `Market` | 비슷한 상품과 유튜브 영상 비교, 판매 중인 상품 찾기 | `Studio`(비교), `ProductResearch`(이 상품의 공식 페이지와 사실 찾기), `PageShot`(찾은 페이지를 화면으로 찍기), `WebSearch`(웹 검색), `MarketStore`(비교 결과를 저장해 다시 쓰기), `ProductSearch`(상품 찾기), `ShopPage`(상품 페이지 열기), `ShopPageReader`(이름, 가격, 이미지 주소 읽기), `ShopImage`(이미지 받기), `Robots`(robots.txt 확인) |
+| `Writing` | 문구 | `CopyWriter`(공통 지시문), `Storyboard`(숏폼 구성안), `ShortsPrompt`·`DetailPrompt`(AI에 보내는 지시문과 답 형식), `SpokenStyle`(숏폼 음성의 말투), `ShortsWriter`·`DetailWriter`(답 받기), `DetailTidy`(상세페이지 답 다듬기), `CopyCheck`(다듬기와 사실 확인의 순서), `Polish`·`PolishPrompt`(말투 다듬기), `FactCheck`(사실 대조), `ClaimScan`(적지 않은 숫자와 표현 찾기), `HealthFood`(건강기능식품 광고 규정), `TextCleanup`, `ProductLook`(상품 모습 읽기), `BasicCopy`(AI 없이 만들기), `PhotoUse`(등록한 사진을 빠짐없이 넣기) |
 | `Images` | 이미지 만들기 | `Illustrator`(전체 순서), `PhotoShoot`(필터로 제품 이미지 만들기), `FoodPeople`(영양 상품의 먹는 장면에 사람 넣기), `ScenePlan`(장면 미리 검토), `ShotPainter`(그리기와 검사 순서), `ShotDrawing`(장면 하나 그리기), `ProductCut`(사진에서 상품만 온전하게 오려 내기. 흰 배경은 바탕색을 따라, 나머지는 맥의 기능으로 오린다), `ProductLight`(모델이 그린 상품에서 빛을 읽어 사진 속 글자에 입히기), `PrintedProduct`(오린 상품을 새 배경에 얹고 그림자와 빛 맞추기, 부분을 잘라 키우기), `StandingProduct`(위에서 찍은 컵을 먼저 세워 그리기), `ShotFallback`(그리지 않고 채우기), `ImageCheck`(검사), `FailedImages`(떨어진 이미지 기록), `ImageEngine`(이 맥의 모델), `ImagePrompt`(모델에 보내는 말), `ImagePhotos`(모델에 넣을 사진 자르기), `AntigravityImages`(모델이 없을 때) |
 | | 이물질과 워터마크 지우기 | `PhotoCleaner`(순서), `CleanFind`(찾기), `CleanErase`(지우기), `CleanCheck`(확인), `CleanStore`(저장) |
 | `Reference` | 숏폼 참고영상 | `ReferenceVideo`(장면이 바뀌는 때 찾기, 화면 뽑기), `ReferenceOutline`(장면마다 구성 읽기) |
 | `Shorts` | 영상 만들기 | `ShortsRenderer`(시작점), `Reel`(장면 순서와 길이), `ReelMotion`(장면에 동영상 넣기), `SceneBuilder`(장면 구성마다 사진과 글자 놓기), `SceneTypes`(자료형), `Footage`(사진과 동영상을 이어 주기), `ShortsText`(글자), `ShortsFrame`(프레임 그리기), `ShortsFile`(파일 쓰기), `EditParts`(편집 앱용으로 나누어 저장) |
 | | 사진을 동영상으로 | `Motion`(순서), `MotionBatch`(엔진에 맡기기), `MotionCheck`(검사), `MotionText`(움직임 설명), `Smoother`(매끄럽게) |
 | | 소리 | `Audio`(섞기와 저장), `VoiceRecorder`(광고 음성), `Music`(배경음악), `VoicePreview`(미리 듣기) |
-| `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailPlan`(이야기 순서와 모양 뽑기), `PageCut`(만든 페이지에서 영역을 잘라 내고 고친 구역 붙이기), `TextSheet`(페이지의 글자를 찾아 고치고 다시 그리기), `PageText`(글자의 모양과 자리), `PageRecord`(편집 기록), `DetailWeb`(HTML을 열고 그림으로 바꾸기), `PastPage`(결과 폴더에 있는 전에 만든 페이지), `DetailSections`(사진이 있는 구역), `DetailTextSections`(글만 있는 구역), `DetailParts`(제목, 본문, 사진), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
+| `Detail` | 상세페이지 | `DetailPage`(구역 순서), `DetailPlan`(이야기 순서와 모양 뽑기), `DetailFormat`(페이지 양식 8가지와 고르는 규칙), `FormatStyle`(양식마다의 CSS), `StageCut`(첫 화면에 세울 상품 오리기), `PageCut`(만든 페이지에서 영역을 잘라 내고 고친 구역 붙이기), `TextSheet`(페이지의 글자를 찾아 고치고 다시 그리기), `PageText`(글자의 모양과 자리), `PageRecord`(편집 기록), `DetailWeb`(HTML을 열고 그림으로 바꾸기), `PastPage`(결과 폴더에 있는 전에 만든 페이지), `DetailSections`(사진이 있는 구역), `DetailTextSections`(글만 있는 구역), `DetailParts`(제목, 본문, 사진), `DetailPalette`(색), `DetailStyle`(CSS), `HTMLText`(글과 사진을 HTML로), `DetailRenderer`(이미지로 저장), `SizeChart`(치수 그림) |
 | `Setup` | 처음 설치 | `SetupItem`(설치할 것과 설치됐는지), `Installer`(차례로 설치, 멈추기, 이어받기), `SetupView`(설치 창과 AI 로그인) |
 | `Support` | 함께 쓰는 도구 | `Settings`, `Tool`(외부 프로그램 실행), `Output`(저장 이름), `Downloads`(다운로드 폴더에 저장), `AppFolder`(앱이 기억하는 파일의 자리), `ImageTools`(열기, 크기, 저장), `ImageCrop`(상품에 맞춰 자르기), `ImageMeasure`(밝기와 색 재기), `ImageColor`(색 맞추기), `Box`(사진 속 자리), `RGB`, `Clock`(시간 쓰기), `AppError`, `CommandLog`(`--cli`로 시험할 때 남기는 기록) |
 
@@ -114,6 +115,8 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | --- | --- |
 | 숏폼 문구와 장면을 정하는 지시문 | `Writing/ShortsPrompt`, 구성안은 `Writing/Storyboard` |
 | 상세페이지의 이야기 순서와 무작위로 뽑는 모양 | `Detail/DetailPlan`, 모양을 그리는 곳은 `Detail/DetailStyle` |
+| 상세페이지 양식 넣기와 고치기 | `Detail/DetailFormat`(쓰는 때와 첫 화면), `Detail/FormatStyle`(CSS) |
+| 상품을 찾아 사실을 고르는 기준 | `Market/ProductResearch` |
 | 상세페이지 문구를 정하는 지시문 | `Writing/DetailPrompt` |
 | 상세페이지에 새 구역 모양 넣기 | `Detail/DetailPage`(이름), `Detail/DetailSections`나 `Detail/DetailTextSections`(HTML), `Detail/DetailStyle`(CSS), `Writing/DetailPrompt`(쓰는 때) |
 | 등록한 사진을 나누는 규칙, 한 장면에 이을 사진 수 | `Writing/PhotoUse` |
@@ -133,4 +136,4 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 링크만 보여 줄 쇼핑몰, 상품마다 보여 줄 이미지 수 | `settings.env`의 `LINK_ONLY_SHOPS`, `SHOP_IMAGES` |
 | 옅은 색 상품의 색 맞추기 | `Support/ImageColor`의 `matched` |
 
-앱 밖에서 도는 엔진은 `tools/image.py`(이미지), `tools/video.py`(동영상), `tools/voice.py`(음성)다. 설정은 앱이 환경 변수로 넘긴다.
+앱 밖에서 도는 엔진은 `tools/image.py`(이미지), `tools/video.py`(동영상), `tools/voice.py`(또박또박 읽는 음성), `tools/voice_natural.py`(말하듯 읽는 음성)다. 두 음성 엔진이 함께 쓰는 일은 `tools/voice_lines.py`에 있다. 설정은 앱이 환경 변수로 넘긴다.

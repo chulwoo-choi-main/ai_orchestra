@@ -14,6 +14,7 @@ extension CopyWriter {
         for i in copy.sections.indices {
             var section = filled(copy.sections[i])
             chooseLayout(&section, once: &once)
+            fit(&section, to: copy.design)
             choosePictures(&section, before: before)
             copy.sections[i] = section
             before = section.layout
@@ -45,10 +46,11 @@ extension CopyWriter {
     }
 
     private static func tidyHero(_ copy: inout DetailCopy, recent: [String]) {
-        let heroes = DetailPage.heroLayouts
-        if !heroes.contains(copy.design.hero) { copy.design.hero = "poster" }
+        // 오려 낸 상품이 없으면 그것으로 꾸미는 첫 화면을 쓸 수 없다.
+        let heroes = (DetailFormat.named(copy.design.format)?.heroes ?? DetailPage.heroLayouts).filter { $0 != "stage" || copy.design.cut != nil }
+        if !heroes.contains(copy.design.hero) { copy.design.hero = heroes.randomElement() ?? "poster" }
         if let last = recent.last, last.contains("첫 화면 \(copy.design.hero),"), let i = heroes.firstIndex(of: copy.design.hero) {
-            copy.design.hero = heroes[(i + 2) % heroes.count]
+            copy.design.hero = heroes[(i + 1) % heroes.count]
         }
         if copy.heroScene.trimmed.isEmpty { copy.heroScene = plainScene }
         // 지니지 않는 상품에 사람을 그리면 손과 얼굴이 어색해 거의 버려지므로 장면에서 사람을 뺀다.
@@ -83,14 +85,27 @@ extension CopyWriter {
         if s.layout == "compare" { s.items.removeAll { $0.split(separator: ">").count != 2 } }
         // 큰 숫자 자리에 숫자가 없으면 카드로 보여 준다.
         if s.layout == "number", !s.items.allSatisfy({ $0.contains(":") && $0.contains(#/[0-9]/#) }) { s.layout = "cards" }
+        // 막대는 모두 비율일 때만 길이를 견줄 수 있다.
+        if s.layout == "meter", s.items.count < 2 || !s.items.allSatisfy({ $0.contains(":") && DetailSections.percent($0) != nil }) { s.layout = "cards" }
+        if s.layout == "spotlight", s.items.isEmpty { s.layout = "statement" }
+        if s.layout == "tiles", s.items.count < 2 { s.layout = "frame" }
         // 눈에 띄는 구성은 한 번만 써야 힘이 있다.
-        if ["compare", "number", "stickers", "bubbles"].contains(s.layout), !once.insert(s.layout).inserted { s.layout = s.layout == "compare" ? "statement" : "cards" }
+        if ["compare", "number", "stickers", "bubbles", "meter", "around", "tiles", "reasons"].contains(s.layout), !once.insert(s.layout).inserted { s.layout = s.layout == "compare" ? "statement" : s.layout == "tiles" ? "frame" : "cards" }
         if s.layout == "statement", s.items.contains(where: { $0.contains(">") }) { s.items = [] }
-        if DetailPage.itemLayouts.contains(s.layout), s.items.count < 2 { s.layout = "statement" }
+        if DetailPage.itemLayouts.contains(s.layout), s.layout != "spotlight", s.items.count < 2 { s.layout = "statement" }
         if ["scenes", "gallery", "detail", "process"].contains(s.layout), s.scenes.count < 2 { s.layout = "frame" }
         if s.layout == "size", s.items.isEmpty { s.layout = "frame" }
         // 두 칸씩 놓으므로 홀수면 빈칸이 생긴다.
         if s.layout == "gallery", s.scenes.count % 2 == 1 { s.scenes.removeLast() }
+    }
+
+    /// 양식과 맞지 않는 구성을 비슷한 일을 하는 구성으로 바꾼다.
+    private static func fit(_ s: inout DetailCopy.Section, to design: DetailCopy.Design) {
+        if s.layout == "around", design.cut == nil { s.layout = "reasons" }
+        guard let format = DetailFormat.named(design.format), format.avoid.contains(s.layout) else { return }
+        s.layout = ["table": "reasons", "compare": "reasons", "bubbles": "statement", "stickers": "cards", "checks": "reasons"][s.layout] ?? "frame"
+        if s.layout == "reasons", s.items.contains(where: { $0.contains(">") }) { s.items = s.items.map { $0.split(separator: ">").map { String($0).trimmed }.joined(separator: ": ") } }
+        if s.layout == "statement" { s.items = Array(s.items.prefix(3)) }
     }
 
     /// 구성에 맞게 이미지 수를 맞춘다. `before`는 바로 앞 구역의 구성이다.

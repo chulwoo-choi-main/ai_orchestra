@@ -6,14 +6,17 @@ struct DetailSections {
     let palette: DetailPalette, width: Int, look: DetailCopy.Look
     /// 마지막 구역의 번호.
     let last: Int
+    /// 양식의 이름과, 배경을 지운 상품.
+    let format: String?, cut: CGImage?
     /// 짙은 바탕이 연달아 나오지 않게 한다. 색이 자주 바뀌면 어수선해 보인다.
     var strong = true
 
-    init(palette: DetailPalette, width: Int, look: DetailCopy.Look, last: Int) { (self.palette, self.width, self.look, self.last) = (palette, width, look, last) }
+    init(palette: DetailPalette, width: Int, look: DetailCopy.Look, last: Int, format: String?, cut: CGImage?) { (self.palette, self.width, self.look, self.last, self.format, self.cut) = (palette, width, look, last, format, cut) }
 
     /// 구역의 바탕과 그 위에 놓는 칸의 색.
     func ground(_ i: Int) -> (calm: RGB, card: RGB) {
-        switch look.rhythm {
+        if let own = FormatStyle.ground(format, i, palette) { return own }
+        return switch look.rhythm {
         case "white": (palette.page, palette.surface)
         case "soft": i % 3 == 0 ? (palette.page, palette.surface) : (palette.surface, palette.page)
         case "block": i % 4 == 2 ? (palette.tint, palette.page) : i % 4 == 0 ? (palette.surface, palette.page) : (palette.page, palette.surface)
@@ -26,10 +29,11 @@ struct DetailSections {
         defer { if !pics.isEmpty { strong = hero } }
         if layout == "point" { return point(label, name, body, items, pics.first, i) }
         let head = heading(label, name, body, hero: hero)
+        if layout == "stage", let cut { return stage(cut, head, kind: hero ? " hero" : "") }
         guard let pic = pics.first else { return textBlock(layout, head, items, i) }
         let calm = ground(i).calm, ratio = DetailPage.imageLayouts[layout] ?? 1
         // 첫 화면에서는 같은 구성도 더 짙은 바탕을 쓴다.
-        let kind = hero ? " hero" : "", soft = palette.tone(hero ? pop : calm), deep = palette.tone(hero ? accent : calm)
+        let kind = hero ? " hero" : format != nil && i % 2 == 0 ? " flip" : "", soft = palette.tone(hero ? pop : calm), deep = palette.tone(hero ? accent : calm)
         switch layout {
         case "poster", "caption": return bleed(pic, ratio, head, kind + " " + layout, textFirst: layout == "poster")
         case "split":
@@ -45,6 +49,7 @@ struct DetailSections {
         case "detail": return detail(pics, items, head, i)
         case "process": return process(pics, ratio, items, head, i)
         case "size": return size(pic, items, head)
+        case "tiles": return tiles(pic, ratio, items, head, i)
         default: return "<section class=\"frame\(kind)\" style=\"\(palette.tone(calm))\"><div class=\"text\">\(head)</div>\(img(pic, ratio))</section>"
         }
     }
@@ -70,9 +75,28 @@ struct DetailSections {
         let cut = pic.productCropped(ratio)
         var edge = cut.edgeColor(top: top)
         // 어중간하게 어두운 색은 탁해 보인다. 아주 어두운 사진이 아니면 밝은 색으로 옅어지게 한다.
-        if edge.luminance > 0.06 { while edge.luminance < 0.78 { edge = edge.mixed(.white, 0.2) } }
+        if palette.isDark { edge = palette.page } else if edge.luminance > 0.06 { while edge.luminance < 0.78 { edge = edge.mixed(.white, 0.2) } }
         let photo = "<img alt=\"\" src=\"\(source(cut.faded(into: edge, top: top)))\">", text = "<div class=\"text\">\(head)</div>"
         return "<section class=\"bleed\(name)\" style=\"\(palette.tone(edge))\">\(top ? text + photo : photo + text)</section>"
+    }
+
+    /// 배경을 지운 상품을 색 바탕에 크게 세운다.
+    private func stage(_ cut: CGImage, _ head: String, kind: String) -> String {
+        let bg = switch format {
+        case "night": palette.page
+        case "quiet", "report": palette.surface
+        case "campaign": palette.accent
+        default: palette.pop
+        }
+        let ink = RGB(r: 0, g: 0, b: 0), floor = palette.isDark ? palette.surface : bg.mixed(bg.luminance > 0.7 ? palette.accent : ink, 0.1)
+        return "<section class=\"stage\(kind)\" style=\"\(palette.tone(bg));--floor:\(floor.hex);--shade:\(palette.isDark ? palette.accent.mixed(palette.page, 0.72).hex : floor.mixed(ink, 0.16).hex)\">\(head)<div class=\"show\"><img alt=\"\" src=\"\(HTMLText.clear(cut))\"></div></section>"
+    }
+
+    /// 사진 한 장과 짧은 사실을 타일로 모은다. 항목은 "이름: 사실" 형식.
+    private func tiles(_ pic: CGImage, _ ratio: CGFloat, _ items: [String], _ head: String, _ i: Int) -> String {
+        let (calm, card) = ground(i)
+        let cells = items.map { item in pair(item).map { "<div><span>\(rich($0.0))</span><b>\(rich($0.1))</b></div>" } ?? "<div><b>\(rich(item))</b></div>" }.joined()
+        return "<section class=\"tiles\" style=\"\(palette.tone(calm));--card:\(card.hex)\">\(head)<div class=\"mix\">\(img(pic, ratio))\(cells)</div></section>"
     }
 
     private func scenes(_ pics: [CGImage], _ ratio: CGFloat, _ items: [String], _ head: String, _ i: Int) -> String {
