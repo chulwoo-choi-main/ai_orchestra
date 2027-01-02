@@ -9,14 +9,16 @@ extension CopyWriter {
         let better = await polish(copy.lines, info: info, photos: photos)
         copy.rewrite { polished.contains($0) ? better[$1.trimmed] ?? $1 : $1 }
         await then(&copy)
-        let (fixes, note) = await fixes(copy.lines.map(\.text), info: info, photos: photos)
+        let dosage = Dosage(info, name: copy.productName), before = copy.lines.map(\.text)
+        let (fixes, note) = await fixes(before, info: info, dosage: dosage, photos: photos)
         try Task.checkCancellation()
         let food = HealthFood(info)
         copy.rewrite { _, text in
             let text = withoutForeign(withoutGaps(withoutLimit(fixes[text.trimmed] ?? text, info: info)), info: info)
-            return food?.withoutBanned(text) ?? text
+            let safe = food?.withoutBanned(text) ?? text
+            return dosage?.withoutInvented(safe) ?? safe
         }
-        return (copy, note)
+        return (copy, note + (dosage?.notes(draft: (draft.lines.map(\.text) + before).joined(separator: "\n"), text: copy.lines.map(\.text).joined(separator: "\n")) ?? []))
     }
 
     static func checked(_ copy: ShortsCopy, info: ProductInfo, photos: [CGImage]) async throws -> ShortsCopy {

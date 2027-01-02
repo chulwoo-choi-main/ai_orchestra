@@ -60,27 +60,47 @@ extension ShortsRenderer {
         return out
     }
 
-    /// 칸에 맞는 크기를 찾아 줄을 나눈다. 줄 길이는 서로 비슷하게 맞춘다.
+    /// 줄이 바뀌면 뜻이 끊기는 두 낱말인지. "한 번", "이 가방", "먹을 수"처럼 붙여 읽는 말이다.
+    private static func sticks(_ word: String, _ next: String) -> Bool {
+        let last = word.split(whereSeparator: \.isWhitespace).last.map(String.init) ?? word, first = next.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? next
+        return last.wholeMatch(of: #/한|두|세|네|한두|두세|서너|다섯|여섯|일곱|여덟|아홉|열|첫|몇|매|이|그|저|새|안|못/#) != nil
+            || (last.wholeMatch(of: #/[0-9][0-9,.~]*/#) != nil && first.contains(#/^[가-힣A-Za-z%]/#))
+            || first.wholeMatch(of: #/(?:수|때|것|뿐|줄|적|만큼)(?:가|이|도|는|은|를|을|만|마다|까지|에|에는)?[,.?!]*/#) != nil
+    }
+
+    /// 낱말의 폭으로 줄을 나눈다. 줄 수는 가장 적게 하고, 그 안에서 줄 길이를 비슷하게 맞추되 쉼표 뒤에서 먼저 바꾼다.
+    static func rows(_ words: [String], widths: [CGFloat], space: CGFloat, width: CGFloat) -> [[Int]] {
+        guard !words.isEmpty else { return [] }
+        // best[i]는 i번째 낱말 앞까지 나눈 가장 좋은 방법. 붙여 읽는 말을 끊는 것은 다른 길이 없을 때만 한다.
+        var best: [(cuts: Int, rows: Int, cost: CGFloat, from: Int)?] = [(0, 0, 0, 0)]
+        for end in 1...words.count {
+            var found: (cuts: Int, rows: Int, cost: CGFloat, from: Int)?
+            for start in 0..<end {
+                let length = widths[start..<end].reduce(0, +) + space * CGFloat(end - start - 1)
+                // 칸보다 긴 낱말은 혼자 한 줄에 둔다.
+                guard length <= width || end - start == 1, let old = best[start] else { continue }
+                let isCut = end < words.count && sticks(words[end - 1], words[end]), pause = end < words.count && words[end - 1].contains(#/[,.?!]$/#)
+                let slack = max(0, width - length) / width
+                let new = (cuts: old.cuts + (isCut ? 1 : 0), rows: old.rows + 1, cost: old.cost + slack * slack - (pause ? 0.15 : 0), from: start)
+                if found.map({ (new.cuts, new.rows, new.cost) < ($0.cuts, $0.rows, $0.cost) }) ?? true { found = new }
+            }
+            best.append(found)
+        }
+        var rows: [[Int]] = [], end = words.count
+        while end > 0, let step = best[end] { rows.insert(Array(step.from..<end), at: 0); end = step.from }
+        return rows
+    }
+
+    /// 칸에 맞는 크기를 찾아 줄을 나눈다.
     private static func lines(_ words: [(text: String, strong: Bool)], look: Look, width: CGFloat, height: CGFloat, size: CGFloat) -> (lines: [[Int]], widths: [CGFloat], size: CGFloat, step: CGFloat) {
         var size = size
         while true {
             let widths = words.map { NSAttributedString(string: $0.text, attributes: attributes(look, size: size, color: .ink)).size().width }
             let space = size * 0.24, step = size * 1.24
-            func wrap(_ limit: CGFloat) -> [[Int]] {
-                var rows: [[Int]] = [[]], x: CGFloat = 0
-                for (i, w) in widths.enumerated() {
-                    if x > 0, x + w > limit { rows.append([]); x = 0 }
-                    rows[rows.count - 1].append(i)
-                    x += w + space
-                }
-                return rows
-            }
-            let rows = wrap(width), widest = widths.max() ?? 0
-            if (CGFloat(rows.count) * step <= height && widest <= width) || size < 34 {
-                var limit = width
-                while limit - 16 > widest, wrap(limit - 16).count == rows.count { limit -= 16 }
-                return (wrap(limit), widths, size, step)
-            }
+            let rows = rows(words.map(\.text), widths: widths, space: space, width: width)
+            // 붙여 읽는 말이 한 줄에 안 들어가면 글자를 줄인다.
+            let isCut = rows.dropLast().contains { sticks(words[$0.last!].text, words[$0.last! + 1].text) }
+            if (CGFloat(rows.count) * step <= height && (widths.max() ?? 0) <= width && !isCut) || size < 34 { return (rows, widths, size, step) }
             size *= 0.95
         }
     }

@@ -34,6 +34,11 @@ struct HealthFood: Sendable {
         name.contains(#/(?:보관함|보관통|정리함|약통|케이스|디스펜서|절편기|착즙기|제조기|커터|절단기|분쇄기|쉐이커|텀블러|인형|피규어|티셔츠|키링|스티커|캔들|방향제)(?:\s*\S{0,6})?$/#)
     }
 
+    /// 먹는 상품인지. 상품명에 성분만 있고 먹는 것이라고 적지 않았어도 먹는 것으로 본다. 섭취 횟수를 살필 때 쓴다.
+    static func isTaken(name: String, text: String) -> Bool {
+        !isTool(name.trimmed) && (isSupplement(text) || text.contains(#/섭취|캡슐|먹는|마시는|드세요|구미|젤리|스쿱|비타민|콜라겐|마그네슘|히알루론산|칼슘|아연|글루타치온|유산균|[0-9] ?(?:정|포|스틱)(?![가-힣])/#))
+    }
+
     /// 영양 성분을 내세우는 먹는 상품인지. 같은 성분의 화장품과 동물용 상품은 다른 규정을 따르므로 뺀다.
     private static func isSupplement(_ text: String) -> Bool {
         let eaten = text.contains(#/섭취|캡슐|먹는|마시는|드세요|구미|젤리|스쿱|[0-9] ?(정|포|스틱)/#)
