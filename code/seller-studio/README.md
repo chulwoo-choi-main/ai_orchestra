@@ -8,14 +8,13 @@
 
 코덱스(`codex`), 클로드(`claude` 또는 클로드 앱), 안티그래비티(`agy`) 중 하나 이상이 설치되고 로그인되어 있어야 한다. 앞의 AI가 한도에 걸리면 다음 AI가 이어받는다. 모두 쓸 수 없으면 [AI 없이 만들기]만 쓸 수 있다.
 
-숏폼 음성은 말하듯 자연스러운 목소리 4개(VoxCPM2)와 또박또박 읽는 목소리 10개(Supertonic 3) 중에서 고른다. 처음 값은 `settings.env`의 `VOICE_NAME`(F1)이다. 미리 듣기 소리는 `tools/voices`에 있고, 음성 모델이나 기본 빠르기를 바꾸면 앱 실행 파일에 `--cli voices --out tools/voices`를 붙여 다시 만든다. 말하듯 읽는 목소리의 기준 소리는 `tools/voices/natural`에 있다. 애플 실리콘 맥에서 처음 한 번 설치한다(약 0.6GB, 말하듯 읽는 목소리는 약 4GB와 메모리 16GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
+숏폼 음성은 말하듯 자연스러운 목소리 8개(여자 4개, 남자 4개) 중에서 고른다. 모두 VoxCPM2가 읽는다. 처음 값은 `settings.env`의 `VOICE_NAME`(F1)이다. 미리 듣기 소리는 `tools/voices`에 있고, 음성 모델이나 기본 빠르기를 바꾸면 앱 실행 파일에 `--cli voices --out tools/voices`를 붙여 다시 만든다. 목소리마다 기준 소리가 `tools/voices/reference`에 있다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 4GB). 설치하지 않으면 음성 안내를 끄고 만들 수 있다. 라이선스에 따라 영상과 업로드 문구에 AI 음성이라고 표시한다.
 
 ```bash
 ./install-voice.sh
-./install-voice-natural.sh
 ```
 
-설치 위치는 `~/Library/Application Support/SellerStudio/voice-supertonic`과 `voice-natural`(약 4GB)이고, 지우려면 이 폴더들을 삭제한다.
+설치 위치는 `~/Library/Application Support/SellerStudio/voice-natural`이고, 지우려면 이 폴더를 삭제한다.
 
 이미지는 이 맥에서 FLUX.2 klein 4B로 만든다. 메모리 16GB 이상인 애플 실리콘 맥에서 처음 한 번 설치한다(약 6GB). 설치하지 않으면 안티그래비티로 만들며, 안티그래비티에는 사용 한도가 있다.
 
@@ -53,9 +52,9 @@
 | --- | --- | --- |
 | 프리텐다드 폰트 4종 | `~/Library/Fonts` | `install-fonts.sh` |
 | 클로드, 코덱스, 안티그래비티 | 공식 설치 프로그램이 정한 곳(`~/.local/bin`) | `install-ai.sh` |
-| 음성, 이미지, 동영상 모델 | `~/Library/Application Support/SellerStudio` | `install-voice.sh`, `install-voice-natural.sh`, `install-image.sh`, `install-video.sh` |
+| 음성, 이미지, 동영상 모델 | `~/Library/Application Support/SellerStudio` | `install-voice.sh`, `install-image.sh`, `install-video.sh` |
 
-- 필요한 맥: 애플 실리콘(M1 이상), macOS 14 이상, 저장 공간 약 25GB. 메모리가 16GB보다 작으면 이미지와 동영상 모델은 설치하지 않는다.
+- 필요한 맥: 애플 실리콘(M1 이상), macOS 14 이상, 저장 공간 약 25GB. 메모리가 16GB보다 작으면 음성, 이미지, 동영상 모델은 설치하지 않는다.
 - 이미 있는 것은 건너뛴다. 멈추거나 앱을 꺼도 다음에 이어서 받는다. 왼쪽 아래 [필요한 것 설치]로 창을 다시 연다.
 - AI 로그인은 설치 창의 [로그인]을 눌러 사용자가 직접 한다. 한 곳만 해도 된다.
 - 결과는 홈 폴더의 `셀러스튜디오`에 저장된다.
@@ -76,7 +75,7 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 
 1. `settings.env`에서 값을 바꾼다. 값마다 설명이 적혀 있다.
 2. `./build.sh`로 다시 빌드한다. 빠지거나 잘못 적은 값이 있으면 어느 값인지 알려 주고 멈추며, 전에 만든 앱은 그대로 남는다.
-3. 모델이나 설치 위치를 바꿨으면 `install-image.sh`, `install-video.sh`, `install-voice.sh`, `install-voice-natural.sh`도 다시 실행한다.
+3. 모델이나 설치 위치를 바꿨으면 `install-image.sh`, `install-video.sh`, `install-voice.sh`도 다시 실행한다.
 
 비밀번호나 API 키는 적지 않는다. AI에게 보내는 지시문과 디자인 수치(글자 크기, 여백, 영상 크기)는 서로 맞물려 있어 각 코드 안에 둔다.
 
@@ -136,4 +135,4 @@ Xcode가 필요하다. `dist/`는 Git에 올라가지 않으므로 새로 내려
 | 링크만 보여 줄 쇼핑몰, 상품마다 보여 줄 이미지 수 | `settings.env`의 `LINK_ONLY_SHOPS`, `SHOP_IMAGES` |
 | 옅은 색 상품의 색 맞추기 | `Support/ImageColor`의 `matched` |
 
-앱 밖에서 도는 엔진은 `tools/image.py`(이미지), `tools/video.py`(동영상), `tools/voice.py`(또박또박 읽는 음성), `tools/voice_natural.py`(말하듯 읽는 음성)다. 두 음성 엔진이 함께 쓰는 일은 `tools/voice_lines.py`에 있다. 설정은 앱이 환경 변수로 넘긴다.
+앱 밖에서 도는 엔진은 `tools/image.py`(이미지), `tools/video.py`(동영상), `tools/voice.py`(음성)다. 음성을 문장별로 녹음하고 길이를 확인하는 일은 `tools/voice_lines.py`에 있다. 설정은 앱이 환경 변수로 넘긴다.

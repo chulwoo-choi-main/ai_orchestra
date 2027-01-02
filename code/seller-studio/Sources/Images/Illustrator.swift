@@ -4,17 +4,13 @@ import Foundation
 /// 숏폼 장면과 상세페이지 구역마다 설명에 맞는 이미지를 새로 만들고, 등록한 사진을 정해진 자리에 놓는다.
 extension Studio {
     /// 문구를 쓰고 이미지를 만든다. 문구를 쓰는 동안 이미지 모델을 미리 켜 두고, 이미지를 그리는 동안 문구를 사실과 대조한다. `fast`면 떨어진 이미지를 다시 그리지 않는다.
-    /// `ready`는 사실 확인까지 끝난 문구로 미리 할 일(음성 녹음)이다. 이미지를 그리는 동안 한다.
     /// `after`는 문구를 쓰기 전에 끝나야 하는 일(비교)이고, 찾은 사실을 더한 상품 정보를 돌려주면 그것으로 문구를 대조한다. 그동안에도 상품 모습을 읽고 이미지를 미리 그린다.
     static func create<Copy: SellingCopy>(info: ProductInfo, photos: [CGImage], fast: Bool = false, step: @escaping @Sendable (String) -> Void,
                                           after: @escaping @Sendable () async throws -> ProductInfo? = { nil },
-                                          ready: @escaping @Sendable (Copy) async -> Void = { _ in },
                                           write: @escaping @Sendable () async throws -> Copy) async throws -> (copy: Copy, images: [String: Asset]) {
         @Sendable func finish(_ draft: Copy, _ draw: () async throws -> Drawn) async throws -> (Copy, [String: Asset]) {
             async let checked = WorkLog.step("문구 사실 확인") {
-                let copy = try await draft.checked(info: after() ?? info, photos: photos)
-                await ready(copy)
-                return copy
+                try await draft.checked(info: after() ?? info, photos: photos)
             }
             step("3/4 설명에 어울리는 이미지 \(draft.shots.count)장을 만들고 있어요")
             let real = draft.placed(photos.map { Asset(image: $0, staged: false) })

@@ -10,7 +10,6 @@ enum Settings {
     static let imageEngine = url("IMAGE_ENGINE_DIR")
     static let videoEngine = url("VIDEO_ENGINE_DIR")
     static let voiceEngine = url("VOICE_ENGINE_DIR")
-    static let voiceNatural = url("VOICE_NATURAL_DIR")
 
     // AI 프로그램
     static let codexPaths = list("CODEX_PATHS")
@@ -94,15 +93,15 @@ enum Settings {
         return speed
     }()
 
-    /// 이미지·동영상·음성 엔진(파이썬)에 환경 변수로 넘기는 값. 여기서 먼저 확인해 엔진이 도중에 멈추지 않게 한다.
+    /// 이미지·동영상 엔진(파이썬)에 환경 변수로 넘기는 값. 여기서 먼저 확인해 엔진이 도중에 멈추지 않게 한다.
     static let engineEnvironment = [
-        "IMAGE_STEPS": "\(number("IMAGE_STEPS", in: 1...50))", "VOICE_STEPS": "\(number("VOICE_STEPS", in: 1...100))",
+        "IMAGE_STEPS": "\(number("IMAGE_STEPS", in: 1...50))",
         "VIDEO_STEPS": "\(number("VIDEO_STEPS", in: 4...7))",
     ]
 
     /// 모든 값을 한 번씩 읽어 잘못된 것이 있으면 바로 멈춘다.
     static func check() {
-        _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, videoEngine, voiceEngine, voiceNatural)
+        _ = (resultsFolder, fallbackFolder, failedFolder, imageEngine, videoEngine, voiceEngine)
         _ = (codexPaths, claudePaths, antigravityPaths, capcutID, codexModels, claudeModel)
         _ = (answerTimeout, searchTimeout, antigravityImageTimeout, imageEngineTimeout, videoEngineTimeout, voiceEngineTimeout, quotaRest, usageTimeout, usageRefresh)
         _ = (referenceSize, secondReferenceSize, passScore, fastImages, redraws, lessonsSameProduct, lessonsOtherProducts)
