@@ -37,6 +37,29 @@ struct KeepArea {
     }
 }
 
+extension CGImage {
+    /// 가운데 동그라미로 잘라도 앞에 있는 물건이 온전한지. 등록한 사진은 상품 자리를 따로 알지 못하므로 맥의 배경 분리 기능으로 찾는다. 찾지 못하면 온전한 것으로 본다.
+    var fitsCircle: Bool {
+        let request = VNGenerateForegroundInstanceMaskRequest(), handler = VNImageRequestHandler(cgImage: self)
+        guard (try? handler.perform([request])) != nil, let found = request.results?.first,
+              let mask = try? found.generateScaledMaskForImage(forInstances: found.allInstances, from: handler) else { return true }
+        CVPixelBufferLockBaseAddress(mask, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(mask) else { return true }
+        let w = CVPixelBufferGetWidth(mask), h = CVPixelBufferGetHeight(mask), line = CVPixelBufferGetBytesPerRow(mask), radius = Double(min(w, h)) / 2
+        var all = 0, cut = 0
+        for y in stride(from: 0, to: h, by: 4) {
+            let row = base.advanced(by: y * line).assumingMemoryBound(to: Float.self)
+            for x in stride(from: 0, to: w, by: 4) where row[x] > 0.5 {
+                all += 1
+                if hypot(Double(x) - Double(w) / 2, Double(y) - Double(h) / 2) > radius { cut += 1 }
+            }
+        }
+        // 그림자나 가장자리의 작은 오차는 잘린 것으로 보지 않는다.
+        return Double(cut) <= Double(all) * 0.005
+    }
+}
+
 private extension CGImage {
     /// 흰 자리를 둘러싼 네모.
     func whiteArea(in size: CGSize) -> CGRect {
