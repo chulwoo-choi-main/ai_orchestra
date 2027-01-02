@@ -12,7 +12,7 @@ import AppKit
 ///   [--texts 고칠 수 있는 글자 보기] [--edit '{"1000":{"text":"새 글","size":80,"color":"#cc0000","font":"AppleMyungjo","weight":700,"italic":true}}']   번호 끝 세 자리가 900부터면 새 글자: {"1900":{"text":"새 글자","spot":{"x":60,"y":80,"size":40,"color":"#171a21","accent":"#cc0000"}}}
 /// SellerStudio --cli find --name 상품명 [--out 폴더]   판매 중인 상품과 이미지를 찾는다. `--url 주소`면 그 페이지만 읽는다
 /// SellerStudio --cli study --photo a.jpg [--name 상품명]   이 상품의 공식 페이지와 사실을 조사한다
-/// SellerStudio --cli shoot --photo a.jpg --name .. --filter 카페 [--filter 어두운] [--count 4] --out 폴더   제품 이미지를 만든다
+/// SellerStudio --cli shoot --photo a.jpg --name .. --filter 카페 [--filter 어두운] [--count 4] --out 폴더   제품 이미지를 만든다. --filter가 없으면 --features에 적은 특징을 살린다
 /// SellerStudio --cli voices --out 폴더   목소리마다 미리 듣기 소리를 만든다
 /// SellerStudio --cli cuts --reference 참고영상.mp4 [--out 폴더]   참고영상에서 장면이 바뀌는 때를 찾는다
 /// SellerStudio --cli look --photo a.jpg   사진 속 상품을 AI가 어떻게 읽는지 본다

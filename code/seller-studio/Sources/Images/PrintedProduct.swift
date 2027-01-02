@@ -65,6 +65,11 @@ struct PrintedProduct: @unchecked Sendable {
             let w = Double(photo.width) / Double(width), h = Double(photo.height) / Double(height), scale = min(0.36 / w, 0.4 / h) * [1, 0.88, 0.94][turn % 3] * shrink, middle = [0.29, 0.31, 0.3][turn % 3]
             return Stage(product: self, width: width, height: height, place: CGRect(x: middle - w * scale / 2, y: 0.9 - h * scale, width: w * scale, height: h * scale), small: small)
         }
+        // 쇼핑몰 대표 이미지는 상품이 화면을 거의 채우고 한가운데에 있다.
+        if space.contains("fills most of the square") {
+            let w = Double(photo.width) / Double(width), h = Double(photo.height) / Double(height), scale = min(0.84 / w, 0.84 / h)
+            return Stage(product: self, width: width, height: height, place: CGRect(x: 0.5 - w * scale / 2, y: 0.5 - h * scale / 2, width: w * scale, height: h * scale), small: small)
+        }
         let centered = space.contains("centered"), side = centered ? 0 : [0, -0.06, 0.06][turn % 3], near = centered ? 1 : [1, 0.86, 0.94, 1, 0.8][turn % 5]
         // 세로로 긴 화면과 위에 글자가 오는 화면은 상품을 아래에 둔다.
         // 숏폼에서 두 줄 자막과 작은 설명이 상품 윗부분에 닿지 않게 한다.

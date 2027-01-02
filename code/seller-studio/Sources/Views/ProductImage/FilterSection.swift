@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 3. 필터와 장수를 고르고 만들기를 시작한다.
+/// 3. 필터를 고르거나 특징을 적고, 장수를 정해 만들기를 시작한다.
 struct FilterSection: View {
     @ObservedObject var model: AppModel
     /// 만들기를 누른 뒤에 할 일.
@@ -11,7 +11,7 @@ struct FilterSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                SectionHeading(text: "3. 필터 고르기", hint: "묶음마다 여러 개를 고르면 섞어서 만들어요")
+                SectionHeading(text: "3. 필터 고르기 또는 특징 적기", hint: model.filters.isEmpty ? "필터를 고르지 않으면 적은 특징을 살려서 만들어요" : "묶음마다 여러 개를 고르면 섞어서 만들어요. 모두 끄면 특징으로 만들 수 있어요")
                 Spacer()
                 if !model.filters.isEmpty { Button("모두 끄기") { model.filters = [] }.controlSize(.small) }
             }
@@ -22,11 +22,15 @@ struct FilterSection: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Flow(spacing: 8) { ForEach(group.filters, content: chip) }
                             if group.filters == ShootFilter.sexes, !people {
-                                Text("고르지 않으면 사람 없이 만들어요. 연령대와 생활 모습은 성별을 골라야 쓸 수 있어요.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text("고르지 않으면 사람 없이 만들어요. 연령대는 성별을 골라야 쓸 수 있어요.").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
                 }
+            }
+            if model.filters.isEmpty {
+                InfoField(title: "살릴 특징 (한 줄에 하나씩)", hint: "예:\n상큼한 오렌지 맛\n가방에 쏙 들어가는 크기\n부드러운 면 소재", text: $model.info.features, lines: 4...8)
+                Text("왼쪽 '특징'과 같은 칸이에요. 특징마다 어울리는 소품과 장소를 골라 사람 없이 만들어요.\(model.info.ownLines.count > model.shootCount ? " 특징이 장수보다 많아서 눈에 잘 보이는 것부터 만들어요." : "")").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 14) {
                 Stepper("장수 \(model.shootCount)장", value: $model.shootCount, in: 1...Settings.shootMax).monospacedDigit().fixedSize()

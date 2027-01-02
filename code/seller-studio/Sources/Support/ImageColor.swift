@@ -42,6 +42,51 @@ extension CGImage {
         return ctx.makeImage() ?? self
     }
 
+    /// 화면 가장자리와 이어진 거의 흰 배경을 완전한 흰색으로 맞춘다. 상품과 그림자는 그대로 둔다.
+    /// 오린 상품을 놓은 이미지처럼 가장자리가 이미 순백이면 손대지 않는다.
+    func whitened() -> CGImage {
+        guard let ctx = makeContext(width, height) else { return self }
+        ctx.draw(self, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let raw = ctx.data else { return self }
+        let px = raw.assumingMemoryBound(to: UInt8.self), row = ctx.bytesPerRow, low = 240, full = 251
+        func isPure(_ x: Int, _ y: Int) -> Bool { let p = px + y * row + x * 4; return min(p[0], p[1], p[2]) == 255 }
+        if (0..<width).allSatisfy({ isPure($0, 0) && isPure($0, height - 1) }), (0..<height).allSatisfy({ isPure(0, $0) && isPure(width - 1, $0) }) { return self }
+        // 흰 상품은 가장자리도 배경만큼 밝아서, 맥이 찾은 상품 자리에는 번지지 않게 한다.
+        let product = subject()
+        var seen = [Bool](repeating: false, count: width * height), next: [Int] = []
+        func visit(_ x: Int, _ y: Int) {
+            guard x >= 0, y >= 0, x < width, y < height, !seen[y * width + x], product?[y * width + x] != true else { return }
+            let p = px + y * row + x * 4
+            guard Int(min(p[0], p[1], p[2])) >= low else { return }
+            seen[y * width + x] = true
+            next.append(y * width + x)
+        }
+        for x in 0..<width { visit(x, 0); visit(x, height - 1) }
+        for y in 0..<height { visit(0, y); visit(width - 1, y) }
+        while let at = next.popLast() {
+            let x = at % width, y = at / width, p = px + y * row + x * 4
+            // 그림자가 끝나는 곳에 금이 생기지 않게 조금씩 밝힌다.
+            for c in 0..<3 { p[c] = UInt8(min(255, low + (Int(p[c]) - low) * (255 - low) / (full - low))) }
+            visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1)
+        }
+        return ctx.makeImage() ?? self
+    }
+
+    /// 맥이 찾은 상품 자리. 찾지 못하면 nil.
+    private func subject() -> [Bool]? {
+        let request = VNGenerateForegroundInstanceMaskRequest(), handler = VNImageRequestHandler(cgImage: self)
+        guard (try? handler.perform([request])) != nil, let found = request.results?.first,
+              let mask = try? found.generateScaledMaskForImage(forInstances: found.allInstances, from: handler) else { return nil }
+        CVPixelBufferLockBaseAddress(mask, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(mask), CVPixelBufferGetWidth(mask) == width, CVPixelBufferGetHeight(mask) == height else { return nil }
+        let line = CVPixelBufferGetBytesPerRow(mask)
+        return (0..<height).flatMap { y in
+            let p = base.advanced(by: y * line).assumingMemoryBound(to: Float.self)
+            return (0..<width).map { p[$0] > 0.3 }
+        }
+    }
+
     /// 연분홍처럼 옅은 한 가지 색 상품의 색을 사진에서 읽은 색에 맞춘다. 이미지 모델은 옅은 색을 살구색이나 진한 분홍으로 그릴 때가 많다.
     /// 배경에도 비슷한 색이 많으므로 맥의 배경 분리 기능으로 상품 자리만 고친다. 저녁 장면의 분위기가 남도록 바꾸는 폭을 정해 둔다.
     func matched(to color: RGB) -> CGImage {

@@ -59,7 +59,8 @@ struct ShotPainter {
         }
         // 사람 앞에 놓기만 하는 상품은 새로 그릴 까닭이 없다. 새로 그리면 눈이나 뿔의 수가 바뀌곤 한다.
         // 얼굴과 잔무늬가 많은 피규어도 그렇다. 새로 그린 것은 거의 다 떨어지고 결국 오린 상품으로 다시 그리게 된다.
-        pinned = Set(shots.indices.filter { shots[$0].solo && (shots[$0].person.map { !$0.isWearing } ?? (look?.isIntricate == true)) && cutout($0).map { !$0.hangs } == true })
+        // 흰 배경은 오린 상품을 놓기만 하면 배경이 완전한 흰색이 된다.
+        pinned = Set(shots.indices.filter { shots[$0].solo && (shots[$0].space.contains("pure white") || shots[$0].person.map { !$0.isWearing } ?? (look?.isIntricate == true)) && cutout($0).map { !$0.hangs } == true })
         jobs = shots.indices.map { job($0, shots[$0].scene) }
         prompts = try await ImageEngine.prompts(jobs, product: product, photos: photos)
         return try await withThrowingTaskGroup(of: Event.self) { group in
