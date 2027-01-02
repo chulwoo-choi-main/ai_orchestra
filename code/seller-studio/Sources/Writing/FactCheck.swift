@@ -9,12 +9,12 @@ extension CopyWriter {
                                  "눈부심", "눈이 편", "숙면", "건강", "위생", "고급", "프리미엄", "완벽", "특별", "휴대", "미끄", "흔들림"]
 
     /// 다 쓴 문구를 판매자가 적은 정보, 사진과 다시 대조해 근거 없는 말을 고친다. 이미지를 그리는 동안 함께 돌린다.
-    static func verify(_ texts: [String], info: ProductInfo, dosage: Dosage? = nil, photos: [CGImage]) async throws -> [String: String] {
+    static func verify(_ texts: [String], info: ProductInfo, food: HealthFood?, dosage: Dosage?, photos: [CGImage]) async throws -> [String: String] {
         struct Reply: Codable { struct Item: Codable { var number: Int; var problem: String; var fixed: String }; var items: [Item] }
         let lines = NSOrderedSet(array: texts.map(\.trimmed).filter { !$0.isEmpty }).array.compactMap { $0 as? String }
         guard !lines.isEmpty else { return [:] }
         // 눈으로 훑으면 놓치기 쉬운 효능과 사용감 낱말은 미리 찾아 짚어 준다.
-        let source = info.allText, food = HealthFood(info)
+        let source = info.allText
         let doubts = lines.enumerated().compactMap { line -> String? in
             let words = claims.filter { line.element.contains($0) && !source.contains($0) } + (food.map { $0.banned(in: line.element) + $0.loose(in: line.element) } ?? [])
                 + (dosage.map { $0.invented(in: line.element) + $0.unsure(in: line.element) } ?? [])
@@ -47,9 +47,9 @@ extension CopyWriter {
     }
 
     /// 고칠 문구와, 판매자에게 알릴 말. 확인하지 못해도 이어서 만든다.
-    static func fixes(_ texts: [String], info: ProductInfo, dosage: Dosage? = nil, photos: [CGImage]) async -> ([String: String], [String]) {
+    static func fixes(_ texts: [String], info: ProductInfo, food: HealthFood?, dosage: Dosage?, photos: [CGImage]) async -> ([String: String], [String]) {
         do {
-            let fixes = try await verify(texts, info: info, dosage: dosage, photos: photos)
+            let fixes = try await verify(texts, info: info, food: food, dosage: dosage, photos: photos)
             return (fixes, fixes.isEmpty ? [] : ["적은 정보로 확인할 수 없는 문구 \(fixes.count)개를 찾아 고쳤어요."])
         } catch { return ([:], ["문구의 사실 확인을 마치지 못했어요. 올리기 전에 직접 확인해 주세요. (\(error.localizedDescription))"]) }
     }

@@ -52,7 +52,7 @@ extension Studio {
                 }()
                 var written = try await compose()
                 let made = try await ready
-                let isPrinted = made.look?.prints.isEmpty == false, isFood = HealthFood(info) != nil, isLive = (written as? ShortsCopy)?.isLive == true
+                let isPrinted = made.look?.prints.isEmpty == false, isFood = HealthFood(info, name: written.productName) != nil, isLive = (written as? ShortsCopy)?.isLive == true
                 if isPrinted {
                     written.putWordsOnTop()
                     if var short = written as? ShortsCopy, isLive { short.standBehind(food: isFood); if let short = short as? Copy { written = short } }

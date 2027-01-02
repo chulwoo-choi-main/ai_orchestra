@@ -15,13 +15,15 @@ struct HealthFood: Sendable {
     let directions: [String], cautions: [String]
     private let name: String, lines: [String]
 
-    init?(_ info: ProductInfo) {
-        let text = ([info.name] + info.featureLines).joined(separator: "\n")
+    /// `given`은 판매자가 상품명을 적지 않았을 때 AI가 사진을 보고 지은 이름이다.
+    init?(_ info: ProductInfo, name given: String = "") {
+        let called = info.name.trimmed.isEmpty ? given : info.name
+        let text = ([called] + info.featureLines).joined(separator: "\n")
         let isGeneral = text.contains(#/일반 ?식품|기타 ?가공품|캔디류|당류 ?가공품|음료류|혼합 ?음료|건강 ?기능 ?식품(이|은)? ?아/#)
         let isFunctional = !isGeneral && text.contains(#/건강 ?기능 ?식품/#)
-        guard !Self.isTool(info.name), isFunctional || Self.isSupplement(text) else { return nil }
+        guard !Self.isTool(called), isFunctional || Self.isSupplement(text) || Self.isNamedFood(called, text: text) else { return nil }
         kind = isFunctional ? .functional : isGeneral ? .general : .unknown
-        name = info.name.trimmed
+        name = called.trimmed
         lines = info.featureLines
         let functions = isGeneral ? [] : info.featureLines.filter { $0.contains(Self.approved) && !$0.contains(Self.always) }
         let cautions = info.featureLines.filter { !functions.contains($0) && !$0.contains(Self.praise) && ($0.contains(#/주의|이상 ?사례|알레르기|알러지|특이 ?체질|임산부|수유부/#) || $0.contains(Self.advice)) }
@@ -32,6 +34,12 @@ struct HealthFood: Sendable {
     /// 약통이나 절편기처럼 영양제를 담거나 다루는 물건인지.
     private static func isTool(_ name: String) -> Bool {
         name.contains(#/(?:보관함|보관통|정리함|약통|케이스|디스펜서|절편기|착즙기|제조기|커터|절단기|분쇄기|쉐이커|텀블러|인형|피규어|티셔츠|키링|스티커|캔들|방향제)(?:\s*\S{0,6})?$/#)
+    }
+
+    /// 상품명에 영양 성분이 있고, 바르거나 쓰는 물건이라는 말이 없는지. 특징을 적지 않으면 먹는 것인지 알 수 없으므로, 규정을 놓치지 않게 먹는 것으로 본다.
+    private static func isNamedFood(_ name: String, text: String) -> Bool {
+        name.contains(#/비타민|콜라겐|마그네슘|히알루론산|칼슘|아연|글루타치온|(?i:vitamin|collagen|magnesium|glutathione)/#)
+            && !text.contains(#/강아지|고양이|반려|애견|화장품|크림|세럼|앰플|에센스|로션|마스크|샴푸|비누|바르|토너|스킨|미스트|패드|패치|팩(?:$|\s)|밤(?:$|\s)|멀티밤|립밤|클렌|트리트먼트|헤어|바디|치약|가글|쿠션|파운데이션|선스틱|필터|샤워|램프|냄비|프라이팬|도금|합금|전지|배터리|비료|이불|양말|(?i:cream|serum|ampoule|essence|lotion|mask|shampoo|soap|toner|mist|patch)/#)
     }
 
     /// 먹는 상품인지. 상품명에 성분만 있고 먹는 것이라고 적지 않았어도 먹는 것으로 본다. 섭취 횟수를 살필 때 쓴다.
@@ -213,7 +221,7 @@ extension HealthFood {
     }
 
     /// 판매자가 문구를 직접 고친 뒤 다시 만들 때, 전의 경고를 지우고 고친 문구로 다시 살핀다.
-    static func rechecked(_ items: [String], text: String, info: ProductInfo) -> [String] {
-        (HealthFood(info)?.warning(for: text) ?? []) + items.filter { !$0.hasPrefix(warningMark) }
+    static func rechecked(_ items: [String], text: String, info: ProductInfo, name: String) -> [String] {
+        (HealthFood(info, name: name)?.warning(for: text) ?? []) + items.filter { !$0.hasPrefix(warningMark) }
     }
 }
